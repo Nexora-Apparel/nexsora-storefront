@@ -490,3 +490,13 @@ Updated: 2026-12-09
 - Added migration 0006 to remove the database constraint that forced all three verification timestamps to be populated before publication. Existing timestamp values and product records are preserved.
 - This simplifies the owner's workflow; it does not verify supplier stock, shipping eligibility, costs, or image licensing. Those remain operational responsibilities and must be checked before accepting customer orders.
 - Changes are on `development/storefront-build`; Preview migration/deployment and runtime checks are pending. Production was not changed.
+
+
+### Publication simplification — Preview database verification
+
+- Corrected migration 0006 to target the actual PostgreSQL-generated constraint name `products_check1` (the first migration attempt targeted a non-existent name and made no schema change).
+- Applied `ALTER TABLE products DROP CONSTRAINT IF EXISTS products_check1` to Preview Neon branch `br-wandering-heart-aw72hnsu`.
+- Read-only verification confirms the publication verification constraint is absent. The independent positive-price and non-negative supplier-cost constraints remain.
+- Existing verification timestamp columns and their historical values were retained; the publication path no longer writes fabricated verification timestamps.
+- The latest READY Preview deployment found during verification is `dpl_9ojmk1xAfq8oDYQjbEpbkkVvQrDd`, source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`, URL `https://nexsora-storefront-hmpscrwpd-nexora-apparel.vercel.app`. It includes the sequential product-editor/API changes. The migration-file correction is documentation/schema-only and does not change deployed runtime code.
+- Production database and Production deployment remain unchanged. Full authenticated browser test of the owner product editor has not been completed.
