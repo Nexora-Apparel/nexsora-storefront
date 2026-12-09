@@ -397,7 +397,7 @@ homepageMediaForm.addEventListener("submit",async event=>{
       const altText=String(homepageMediaForm.elements[slot.alt].value||"").trim();
       if(altText.length<5)throw new Error("Each image needs a descriptive alt text of at least 5 characters.");
       if(!file)continue;
-      if(file.size>5*1024*1024)throw new Error("Each image must be 5 MB or smaller.");
+      if(file.size>3*1024*1024)throw new Error("Each image must be 3 MB or smaller.");
       if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use JPEG, PNG or WebP images.");
       const data=await readImageAsBase64(file);
       await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({imageKey:slot.key,contentType:file.type,data,altText})});
