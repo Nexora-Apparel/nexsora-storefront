@@ -411,3 +411,12 @@ Updated: 2026-12-09
 - Preview Neon schema read confirms `products.dsers_sku` is NOT NULL and has the expected NXS-prefixed generated default.
 - Authenticated export downloads and a real DSers CSV import were not tested because no owner browser session was available in the smoke-test context and no DSers account is connected. No order data exists; checkout remains disabled.
 - Production database main branch has not received migration 0004; do not promote this application code to Production until migration 0004 is applied to main and runtime checks pass.
+
+
+### Production schema preparation — DSers SKU migration
+
+Updated: 2026-12-09
+
+- Applied additive migration 0004 to Production Neon main branch `br-sparkling-scene-aw9rrrrt`. No product, customer, order or admin records were inserted or changed.
+- Read-only verification confirms `products.dsers_sku` exists on main, is NOT NULL, and has the NXS-prefixed generated default. The unique index was created by the migration.
+- Preview and Production database schemas now both support the merged DSers product export code. This does not enable checkout, create products, provision the Production owner or promote the storefront.
