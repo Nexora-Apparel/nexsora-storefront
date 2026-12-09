@@ -448,3 +448,24 @@ Updated: 2026-12-09
 - Recommended implementation path: apply for DSers Channel App developer access; build the NEXSORA Channel App integration against the approved sandbox and current API contracts; implement product push from DSers to NEXSORA, order list/detail APIs, status/fulfillment update APIs, idempotency, webhook/polling reconciliation, and error handling. Separately validate supplier automation with DSers Agent/Alibaba if owner requires only payment approval. Until DSers confirms these supplier-side capabilities for the selected source, AliExpress workflow must retain manual Place Order + Pay steps.
 - Official sources checked 2026-12-09: https://www.dsers.dev/api/channel_app_api ; https://www.dsers.dev/ ; https://www.dsers.dev/auth_service ; https://help.dsers.com/auto-sync-tracking-numbers-to-your-store/ ; https://help.dsers.com/dsers-settings-modules-overview-and-how-to-navigate/ ; https://www.dsers.com/en/integration .
 - No DSers developer application has been submitted, no DSers account is connected, and no live/sandbox API call has been tested. Do not claim the full automation is implemented or available yet.
+
+
+## Stage: Storefront completion audit — 2026-12-09
+
+- Repository access confirmed: `Nexora-Apparel/nexsora-storefront`; active working branch: `development/storefront-build`; Vercel project: `nexsora-storefront`.
+- Latest Vercel Preview deployment discovered for the working branch: `dpl_Ef24dHvyastvy56gbBXzrZ3E2D5M`, state READY, source commit `11e3d38c4ce7f4efc27b811f9df93f70ffc1640f`, preview URL `https://nexsora-storefront-pyhcqbr2o-nexora-apparel.vercel.app`.
+- Source audit confirms homepage, shop, product detail, cart, FAQ, policies, admin workspace, monolithic API, Neon-backed catalogue, review intake/moderation, and DSers CSV export code are present in the development branch.
+- Confirmed incomplete launch blockers in source and existing ledger: homepage still says the store is coming soon; catalogue contains zero published products; published policy records are zero; cart checkout is intentionally disabled; server-side payment initialization/callback/verification is not implemented; no order/customer message operations are fully connected in the admin overview.
+- The current checkout status handler is only a fail-closed readiness/config endpoint and is not a payment processor. Existing UI uses USD throughout; Nigeria NGN localization and the future Squad international payment route are not implemented.
+- Existing trust/policy editor supports shipping, returns, privacy, terms and contact content, but content must be accurate to verified US/EU supplier fulfilment and selected launch countries before publication.
+- Existing review submission/moderation and DSers CSV workflow are implemented in source; DSers Channel App approval/API access remains pending. Do not represent either full DSers automation or payment processing as live.
+- Public HTTP inspection of the new Preview URL could not be completed from the web inspection client; deployment READY confirms deployment state, not live functional acceptance. Prior ledger records a successful 15-path smoke test on an earlier Preview, but later code changes still require fresh runtime validation.
+- No application source or production configuration changed during this audit. This entry records findings only.
+
+### Completion sequence from this audit
+1. Verify current Preview runtime and run the latest source validation workflow.
+2. Complete the real catalogue using verified products, supplier mapping, images/rights, destination stock and shipping costs.
+3. Finalize and publish accurate store policies for the actual initial US/EU delivery countries.
+4. Complete customer order lifecycle and admin operations.
+5. Implement payment architecture only after store data and fulfilment rules are stable: Paystack for Nigeria and Squad for eligible international USD checkout, with server-side initialization, webhook verification, idempotency and currency-safe order records.
+6. Complete browser/mobile, security and end-to-end acceptance before production promotion.
