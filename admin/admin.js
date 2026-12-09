@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
 const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();}
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
@@ -341,4 +341,70 @@ orderList.addEventListener("click",async event=>{
  button.disabled=true;button.textContent="Saving…";
  try{await request("/api/admin/orders",{method:"PATCH",body:JSON.stringify(payload)});showOrdersMessage("Fulfilment details saved.");await loadOrders();}
  catch(error){showOrdersMessage(error.status===409?"Order update blocked. Confirm payment verification and the permitted next status.":"Could not save fulfilment details. Refresh and try again.",true);button.disabled=false;button.textContent="Save fulfilment details";}
+});
+
+
+// Homepage media manager: uploads remain owner-authenticated and public URLs expose no private inventory.
+const homepageMediaForm=document.querySelector("#homepage-media-form");
+const homepageMediaMessage=document.querySelector("#homepage-media-message");
+const homepageMediaButton=document.querySelector("#save-homepage-media");
+const homepageSlots=[
+  {key:"hero",file:"heroImage",alt:"heroAlt",preview:"hero-image-preview",fallback:"NEXSORA everyday essentials"},
+  {key:"home",file:"homeImage",alt:"homeAlt",preview:"home-image-preview",fallback:"Home essentials collection"},
+  {key:"lifestyle",file:"lifestyleImage",alt:"lifestyleAlt",preview:"lifestyle-image-preview",fallback:"Lifestyle finds collection"},
+  {key:"care",file:"careImage",alt:"careAlt",preview:"care-image-preview",fallback:"Personal care collection"}
+];
+function homepageMediaNotice(message,isError=false){homepageMediaMessage.textContent=message;homepageMediaMessage.hidden=!message;homepageMediaMessage.classList.toggle("error",isError);}
+function setHomepagePreview(slot,url,alt){
+  const image=document.getElementById(slot.preview);
+  if(!image)return;
+  if(url){image.src=url;image.alt=alt||slot.fallback;image.hidden=false;}
+  else{image.removeAttribute("src");image.hidden=true;}
+}
+async function loadHomepageMedia(){
+  try{
+    const data=await request("/api/admin/homepage");
+    const c=data.content||{};
+    const fields={
+      hero:["hero_image_url","hero_image_alt"],
+      home:["home_collection_image_url","home_collection_image_alt"],
+      lifestyle:["lifestyle_collection_image_url","lifestyle_collection_image_alt"],
+      care:["care_collection_image_url","care_collection_image_alt"]
+    };
+    for(const slot of homepageSlots){
+      const [urlKey,altKey]=fields[slot.key];
+      homepageMediaForm.elements[slot.alt].value=c[altKey]||slot.fallback;
+      setHomepagePreview(slot,c[urlKey],c[altKey]);
+    }
+    homepageMediaNotice("");
+  }catch(error){homepageMediaNotice("Homepage images could not be loaded. Check your owner session and database connection.",true);}
+}
+function readImageAsBase64(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");
+    reader.onerror=()=>reject(new Error("The image file could not be read."));
+    reader.readAsDataURL(file);
+  });
+}
+homepageMediaForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  homepageMediaButton.disabled=true;
+  homepageMediaButton.textContent="Saving images…";
+  try{
+    for(const slot of homepageSlots){
+      const file=homepageMediaForm.elements[slot.file].files[0];
+      const altText=String(homepageMediaForm.elements[slot.alt].value||"").trim();
+      if(altText.length<5)throw new Error("Each image needs a descriptive alt text of at least 5 characters.");
+      if(!file)continue;
+      if(file.size>5*1024*1024)throw new Error("Each image must be 5 MB or smaller.");
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use JPEG, PNG or WebP images.");
+      const data=await readImageAsBase64(file);
+      await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({imageKey:slot.key,contentType:file.type,data,altText})});
+      setHomepagePreview(slot,URL.createObjectURL(file),altText);
+      homepageMediaForm.elements[slot.file].value="";
+    }
+    homepageMediaNotice("Homepage images saved. Refresh the public homepage to view the latest images.");
+  }catch(error){homepageMediaNotice(error.message||"Could not save homepage images. Check storage and try again.",true);}
+  finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage images";}
 });
