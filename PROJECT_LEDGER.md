@@ -662,3 +662,16 @@ Updated: 2026-12-09
 - Preserved existing catalogue layout, category routing, product records, product prices, stock values, publication states, cart behavior, and checkout configuration.
 - Source commit: `461adad5346e539f5d685697505e9138be0ce3b9`.
 - No database, supplier, fulfilment, policy, payment, or Production changes were made.
+
+
+## Stage: Private supplier inventory requirements — 2026-12-09
+
+- Owner clarified that the supplier reports approximately 18,000 units of stock and that the supplier ships worldwide, including the previously specified US, EU, AU, UK and other destinations.
+- The exact supplier stock quantity is private operational data. It must never appear in public product API responses, storefront HTML, product pages, collection cards, structured metadata, customer emails, or checkout responses.
+- Owner-only admin inventory may display the supplier quantity. Customer-facing availability remains a coarse status only (for example, In stock / Out of stock); never show exact counts, low-stock counts, or supplier inventory figures.
+- Keep supplier inventory separate from NEXSORA's sellable/public stock status. Supplier quantity is an upstream snapshot, not a guaranteed reservation and not proof that a specific destination/variant can still be ordered at checkout.
+- Destination coverage is configured against the supplier's stated worldwide service and the owner's supplied destination variants. At manual fulfilment, verify the selected variant, ship-to country, available shipping method, cost and estimate in DSers before placing the supplier order. Do not advertise identical delivery times or charges worldwide.
+- Fulfilment remains manual through DSers while API access/review is unresolved. Supplier/carrier generates tracking; owner records tracking in NEXSORA Admin and sends the shipment email manually.
+- No database field, admin UI, public API, stock quantity, supplier mapping, checkout, or Production configuration was changed in this requirements-recording step. The 18,000 figure has not been assigned to a specific product/variant in the database.
+- Implementation requirement: add an owner-authenticated supplier inventory field and admin-only display, keep public catalogue projection allow-listed and unchanged, validate non-negative integer quantities, and ensure inventory is never serialized by public handlers. Do not automatically decrement supplier quantity because no DSers inventory-sync/API integration is active.
+- Status: requirements recorded; implementation and tests remain pending.
