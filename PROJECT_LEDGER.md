@@ -535,3 +535,12 @@ Updated: 2026-12-09
 - GitHub Actions run `48316292324` (run #96) passed for source commit `b2da98b72bf429f07fb322a5c83f1872c8a4cd85`.
 - Vercel Preview deployment was not created: Vercel returned HTTP 402, resource `api-deployments-free-per-day`, with retry-after 86,400 seconds (>100 deployments in the current 24-hour window).
 - Production was not targeted or changed. The source fix is committed and CI-validated but is not yet deployed; the existing Preview URL still serves the previous build until Vercel permits a new deployment.
+
+
+## Stage: Display compare-at price on product detail — 2026-12-09
+
+- Finding: the public product API returned `compareAtUsdCents: 1999` for the Portable Mini Garment Steamer, but `src/product.js` rendered only `priceUsdCents`.
+- Change: product detail now renders a higher compare-at price as a struck-through amount beside the current selling price; it omits the compare-at amount when absent or not higher than the selling price.
+- Product data was not changed. Current price remains $15.99 and compare-at price remains $19.99.
+- Commit: `390e2f4ae1c0ae0fd0c5de5bbf3ce359fd2be495`.
+- Deployment and CI validation: pending.
