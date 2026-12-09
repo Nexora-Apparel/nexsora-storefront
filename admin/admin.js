@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
-const titles={overview:"Store overview",products:"Products",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();}
+const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
@@ -253,4 +253,61 @@ reviewList.addEventListener("click",async event=>{
   showReviewMessage(error.status===401?"Your owner session has expired. Sign in again.":"Review could not be saved. Refresh and try again.",true);
   button.disabled=false;button.textContent="Save review";
  }
+});
+
+
+// Manual fulfilment: only payment-verified orders are listed or mutable.
+const orderList=document.querySelector("#order-list");
+const ordersMessage=document.querySelector("#orders-message");
+let orderCache=[];
+let orderSequence=0;
+function showOrdersMessage(message,isError=false){
+ ordersMessage.textContent=message;ordersMessage.hidden=!message;ordersMessage.classList.toggle("error",isError);
+}
+function orderAddress(value){
+ if(!value)return "Shipping address not recorded";
+ if(typeof value==="string"){try{value=JSON.parse(value);}catch{return "Shipping address unavailable";}}
+ return [value.name,value.address1||value.address,value.address2,value.city,value.province||value.state,value.zip,value.country,value.mobile].filter(Boolean).join(", ");
+}
+function renderOrder(order){
+ const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
+ const items=(order.items||[]).map(item=>escapeHtml(item.name)+" × "+Number(item.quantity)).join("<br>");
+ return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
+  '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
+  '<div class="review-card-meta"><span>'+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
+  '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
+  '<div class="editor-grid">'+
+   '<label>Supplier order reference<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Supplier order ID"></label>'+
+   '<label>Carrier<input data-carrier maxlength="100" value="'+escapeHtml(order.fulfillment_carrier||'')+'" placeholder="Carrier name"></label>'+
+   '<label>Tracking number<input data-tracking maxlength="160" value="'+escapeHtml(order.tracking_number||'')+'" placeholder="Tracking number"></label>'+
+   '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
+  '</div><label>Internal fulfilment notes<textarea data-fulfilment-notes rows="2" maxlength="2000" placeholder="Private supplier or fulfilment notes">'+escapeHtml(order.fulfillment_notes||'')+'</textarea></label>'+
+  (allowed?'<label>Next stage<select data-next-status><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
+  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button></div></article>';
+}
+async function loadOrders(){
+ const sequence=++orderSequence;
+ orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3></div>';
+ const params=new URLSearchParams(),q=document.querySelector("#order-search").value.trim(),status=document.querySelector("#order-status").value;
+ if(q)params.set("q",q);if(status)params.set("status",status);
+ try{
+  const data=await request("/api/admin/orders"+(params.size?"?"+params.toString():""));
+  if(sequence!==orderSequence)return;
+  orderCache=data.orders||[];
+  orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Payment-verified customer orders will appear here. Unverified or unpaid orders cannot be fulfilled from this workspace.</p></div>';
+ }catch(error){
+  if(sequence!==orderSequence)return;
+  orderList.innerHTML='<div class="empty-state"><h3>Order queue unavailable</h3><p>Could not load orders. Check your owner session and database connection.</p></div>';
+ }
+}
+["order-search","order-status"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",loadOrders));
+document.querySelector("#refresh-orders").addEventListener("click",loadOrders);
+orderList.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-save-order]");if(!button)return;
+ const card=button.closest("[data-order-card]"),id=card?.dataset.orderCard;if(!id)return;
+ const payload={id,supplierOrderReference:card.querySelector("[data-supplier-ref]").value,fulfillmentCarrier:card.querySelector("[data-carrier]").value,trackingNumber:card.querySelector("[data-tracking]").value,trackingUrl:card.querySelector("[data-tracking-url]").value,fulfillmentNotes:card.querySelector("[data-fulfilment-notes]").value};
+ const next=card.querySelector("[data-next-status]");if(next)payload.status=next.value;
+ button.disabled=true;button.textContent="Saving…";
+ try{await request("/api/admin/orders",{method:"PATCH",body:JSON.stringify(payload)});showOrdersMessage("Fulfilment details saved.");await loadOrders();}
+ catch(error){showOrdersMessage(error.status===409?"Order update blocked. Confirm payment verification and the permitted next status.":"Could not save fulfilment details. Refresh and try again.",true);button.disabled=false;button.textContent="Save fulfilment details";}
 });
