@@ -340,3 +340,24 @@ Updated: 2026-12-09
 4. Verify Paystack international card acceptance, USD processing and settlement to the Nigerian business.
 5. Configure accurate USD pricing, shipping/tax disclosures, returns, privacy and terms for the actual launch countries.
 6. Publish only products with verified supplier stock, international delivery, product specifications and image rights.
+
+
+## Fulfilment strategy decision: DSers + overseas warehouses
+
+Updated: 2026-12-09
+
+- Owner has confirmed DSers as NEXSORA's intended sourcing and order-fulfilment platform for the US and European target markets.
+- Source products through DSers/AliExpress and select supplier variants with genuine US or relevant European/local warehouse stock where available. Use destination-specific supplier mapping (Advanced Mapping) so US orders route to US-stock suppliers and European orders route to suitable EU/nearby-stock suppliers.
+- Warehouse availability is supplier-, product-, variant-, destination- and date-specific. Verify exact variant stock, Ship From, Ship To, shipping method, shipping charge and current delivery estimate before publishing or accepting an order. A warehouse label alone is not a delivery guarantee; DSers documentation says delivery depends on stock, processing and shipping service, and it does not automatically switch to another country's supplier mapping when local stock runs out.
+- DSers is the sourcing/order-management automation layer; physical storage, packing, dispatch, returns and actual delivery are performed by the selected AliExpress supplier or agent/fulfilment partner, not by DSers itself.
+- NEXSORA uses a custom-built Vercel/Neon storefront, not a currently connected standard DSers channel. DSers lists several native integrations and an Open API, but a plug-and-play connection to this custom storefront has not been verified. Before launch, choose and test a supported integration route: DSers Open API/custom connector if available and approved, or a documented manual/semi-automated order workflow with tracking updates. Do not claim automatic fulfilment until end-to-end sync is implemented and tested.
+- Supplier selection standard: prefer US/EU warehouse stock; verify exact SKU/variant, stock status, ship-to eligibility, shipping method/cost, delivery estimate, tracking, packaging/branding, returns address and refund handling. Maintain a backup supplier for each published SKU; note DSers country mapping does not automatically fail over when a local supplier runs out.
+- Start with the US and only those European countries for which shipping, taxes/duties, consumer returns and payment acceptance have been verified. Do not advertise blanket 'worldwide' or 'all Europe' shipping.
+- Previous Nigeria-only supplier leads are excluded from the launch supply pool unless a supplier separately proves reliable international fulfilment under these requirements.
+
+### Next DSers implementation sequence
+1. Confirm the initial target countries (US first, then selected European countries).
+2. Build a product sourcing scorecard using DSers results: landed cost, exact ship-from warehouse, stock, ship-to country, shipping method/cost, delivery estimate, tracking, supplier history and return terms.
+3. Select one test product and map its exact variant separately for each target market.
+4. Verify the custom storefront ↔ DSers order import, supplier order placement, tracking sync and failure handling before enabling live checkout.
+5. Keep products unpublished until a real fulfilment test validates delivery and returns.
