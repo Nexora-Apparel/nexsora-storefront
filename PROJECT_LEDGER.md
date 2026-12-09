@@ -598,3 +598,14 @@ Updated: 2026-12-09
 - Public policies remain unpublished. Do not publish until the owner confirms the return conditions and supplier/carrier evidence supports the 1–7-day estimate for each launch destination.
 - Contact: `hello@shopnexsora.store` and the existing WhatsApp support link.
 - Database transaction succeeded; follow-up row verification and CI/deployment are pending. Checkout remains disabled; Production is unchanged.
+
+
+## Stage: DSers destination-coverage review — 2026-12-09
+
+- Owner states the intended fulfilment reach is the United States, European Union, Australia, United Kingdom and worldwide.
+- Attempted to open the supplied account URL `https://m.dsers.com/application/import_list`; it is not publicly accessible in this session, so the signed-in Import List and its product-specific shipping data could not be inspected.
+- Reviewed DSers public documentation. Import List supports checking product shipping details and changing destination country to inspect destination-specific costs; DSers instructs sellers to inspect Shipping Info by SKU and country for available methods, costs and delivery times.
+- DSers Country-Based Supplier Selection supports different supplier/warehouse mappings by destination market, and an optional Global mapping for destinations without specific mappings. DSers states actual delivery depends on stock, processing time and shipping service; it does not guarantee a global shipping method or a universal delivery time.
+- Therefore, worldwide reach is recorded as the owner's intended market scope, not independently verified coverage for every country or every product. The 1–7-day policy estimate is not yet supported for every destination.
+- Next verification input required from the account: screenshots/export of the relevant product's Import List > Shipping Info for representative destinations (US, UK, EU destination countries, Australia and additional global destinations), showing SKU/variant, Ship From, supported method, shipping charge and estimated delivery range. A single “Global” rule is not evidence that every destination is served.
+- Existing Shipping & Returns policy drafts remain unpublished. Checkout remains disabled. Production is unchanged.
