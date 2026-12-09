@@ -777,3 +777,15 @@ Updated: 2026-12-09
 - Vercel environment-variable inventory was reviewed without decrypting secrets. Blob token is configured for Preview, Production and Development. Database integration variables are scoped to Preview and Production; Paystack keys are configured only for Production. Encrypted values were not inspected or copied, and this audit does not claim their runtime validity. GA4 measurement ID is Production-scoped.
 - Release decision: NO-GO for Production promotion. Required before launch: apply and verify additive migrations 0008 and 0009 on Production through a controlled migration process; establish Production owner account using a one-time setup flow and remove its setup token; separately seed/import only approved catalogue and policy data after owner review; verify Production environment integration values without exposing secrets; then run runtime checks against a Production candidate before alias promotion. Do not copy Preview user credentials or private data blindly.
 - No application source, database, environment variables, domains, DNS, payment settings, or deployment aliases were changed by this audit. No Production migration or deployment was run.
+
+
+## Stage: Homepage image removal controls
+
+Updated: 2026-12-09
+
+- Added an owner-only Remove saved image action for each of the four homepage image slots (hero, home essentials, lifestyle finds, personal care).
+- Removal clears the matching database URL and alt text so the storefront immediately falls back to its original built-in artwork.
+- The handler attempts to delete the corresponding Vercel Blob object after clearing the public reference; Blob cleanup failure does not restore the image to the storefront.
+- Removal is protected by the existing owner session and same-origin write checks, and each removal is recorded in the audit log.
+- The admin asks for confirmation before removal and hides the action when no saved image exists.
+- Source changes are on the development branch. Preview deployment and authenticated end-to-end removal remain pending.
