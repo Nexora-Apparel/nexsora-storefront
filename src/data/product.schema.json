@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexsora-storefront.vercel.app/schemas/product.schema.json",
+  "title": "NEXSORA Product",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "slug",
+    "name",
+    "description",
+    "category",
+    "priceUsdCents",
+    "image",
+    "imageAlt",
+    "active",
+    "stockStatus"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 1200
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "home",
+        "lifestyle",
+        "personal-care"
+      ]
+    },
+    "priceUsdCents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "compareAtUsdCents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "image": {
+      "type": "string",
+      "format": "uri"
+    },
+    "imageAlt": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 180
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "stockStatus": {
+      "type": "string",
+      "enum": [
+        "in-stock",
+        "out-of-stock",
+        "preorder"
+      ]
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "compareAtUsdCents"
+        ]
+      },
+      "then": {
+        "properties": {
+          "compareAtUsdCents": {
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    }
+  ]
+}
