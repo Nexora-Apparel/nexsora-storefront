@@ -586,3 +586,15 @@ Updated: 2026-12-09
 - Preview Neon migration 0007 confirmed all seven fulfilment metadata columns. Production database, production deployment and live payment settings remain unchanged.
 - No real Preview orders exist; state transitions and generated email content have not been exercised against a genuine paid order. Do not treat email drafts as sent messages.
 - Corrected previous pending status: fulfilment implementation and email-draft source validation are now complete on Preview. Physical supplier fulfilment and email delivery remain manual and untested.
+
+
+## Stage: Shipping and returns policy drafts — 2026-12-09
+
+- Owner-provided terms: a 30-day return/refund request window and an estimated 1–7-day delivery period, with possible delays caused by destination location or transport issues.
+- Saved two **private, unpublished drafts** to Neon Preview branch `br-wandering-heart-aw72hnsu`: `shipping` and `returns`. No Production database records were changed.
+- Shipping draft states an estimated 1–7 days after dispatch, explicitly not a guaranteed delivery date. It explains that destination, carrier, customs/local processing where applicable, weather, backlogs and transport interruptions can extend delivery time, and directs customers to support with their order number.
+- Returns draft allows customers to contact NEXSORA within 30 days after delivery to request a return/refund, asks them to contact support before sending an item back, and explains that requests are reviewed and approved refunds depend on the payment provider. It preserves non-excludable consumer rights.
+- No unconfirmed return-shipping fee, item-condition restriction, guaranteed refund-processing period, universal country coverage or supplier delivery promise was added.
+- Public policies remain unpublished. Do not publish until the owner confirms the return conditions and supplier/carrier evidence supports the 1–7-day estimate for each launch destination.
+- Contact: `hello@shopnexsora.store` and the existing WhatsApp support link.
+- Database transaction succeeded; follow-up row verification and CI/deployment are pending. Checkout remains disabled; Production is unchanged.
