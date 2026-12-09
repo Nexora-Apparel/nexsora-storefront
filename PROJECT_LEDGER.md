@@ -142,3 +142,56 @@ Updated: 2026-12-09
 3. Add order/email matching before applying verified-purchase status.
 4. Add centralized abuse/rate controls before enabling public submissions.
 5. Validate CI, deploy preview and runtime-test the complete review workflow.
+
+
+## Stage: Public Reviews & Ratings — implemented and preview deployed
+
+Updated: 2026-12-09
+
+### Customer-facing review system
+- Added public monolith route `GET/POST /api/reviews` in `lib/handlers/reviews.js`.
+- GET returns only owner-published reviews for a published product, with server-calculated average rating and review count.
+- POST validates product UUID, name, email, rating (1–5), and review length (20–2,000 chars); same-origin writes only; honeypot field; duplicate email/product submissions blocked for 90 days.
+- Every new review is inserted as `pending` and `unverified`. No customer submission can publish itself.
+- Rate limiting is database-backed: maximum 3 attempts per normalized email and 10 per source IP per rolling hour. Only SHA-256 pseudonym keys are stored in the limiter table; raw IP is not stored there.
+- Public product detail pages now render published review cards, calculated stars/average/count, owner replies, and a customer submission form.
+- Customer-facing copy states that email is not displayed publicly and verified-purchase status requires a separate verification check.
+- Purchase verification is deliberately not auto-assigned from an email/order match; email ownership verification is not yet implemented.
+
+### Database
+- Added `database/migrations/0002_review_intake_rate_limits.sql`.
+- Prepared and tested migration on temporary Neon branch `br-withered-darkness-awqx0eqp`; table existence confirmed.
+- Applied migration to Neon main branch `br-sparkling-scene-aw9rrrrt`; Neon confirmed `review_submission_limits` exists alongside `reviews`, `products`, `orders`, and `order_items`.
+- Migration ID: `92aba297-355e-48ee-91e2-e1e4a6d49d32`; temporary branch deleted after successful application.
+
+### Admin workspace
+- Review manager lists customer submissions and supports search, rating/status filters, moderation states (pending/published/rejected/flagged), owner replies, and audit logging.
+- Updated admin status copy to reflect that public intake and moderation are implemented.
+
+### Validation and deployment
+- Expanded `.github/workflows/validate-storefront.yml` to syntax-check every JavaScript file in both `api/` and `lib/`, plus browser modules and admin JavaScript.
+- GitHub Actions run `48273790911` for commit `018751e37d43e8a09972fda9fb3d321bb6307241` completed successfully.
+- Vercel preview deployment `dpl_HH58NSbNWJdTGebe3FiGLS6ULeii` is READY for commit `018751e37d43e8a09972fda9fb3d321bb6307241`.
+- Preview URL: `https://nexsora-storefront-4tlqfef40-nexora-apparel.vercel.app`.
+- Build logs report `Build Completed` and `Deployment completed`.
+- Production domain was not changed. Runtime HTTP/browser smoke tests could not be completed from this session because the preview host was not accessible to the web inspection client; READY confirms build/deployment, not end-to-end runtime behavior.
+
+### Key commits
+- `45ee560e21b3687714d789c913082f747d580b5b` — add review rate-limit migration.
+- `d46b0c9dde8465c6fb4d6ed0a8edff74eafdc1fd` — add public review intake/listing handler.
+- `4c4448cd2b42ff1732b3a93593ef411ad50801c8` — route public reviews through monolith.
+- `a96587394f3fb5bcfe492fb252ff79dd1090f067` — add product page reviews section and form.
+- `9b249c119c01b0990292e17fa50f92e043582fb5` — connect product page review rendering/submission.
+- `bd3d65c250622e7718e2d267a705ce1b3c3fff34` — style public review section.
+- `0a67555f71986aeea05f67824133d965d00b07fc` — validate product before consuming review rate limit.
+- `018751e37d43e8a09972fda9fb3d321bb6307241` — enforce separate email/IP limits; current successful preview deployment.
+- `6913d390f18c5eeb862a12f28d4039d6eb242752` — expand CI to validate all monolith handler modules.
+
+### Remaining release gates
+1. Runtime-test public review GET/POST, admin moderation/replies, product CRUD, image upload, policies and authentication on the preview deployment.
+2. Fix the known admin setup transaction atomicity issue and add login/setup rate limiting.
+3. Complete centralized rate limiting for other public write endpoints before they are enabled.
+4. Verify product suppliers, stock, shipping, image rights and publish real catalogue items.
+5. Publish accurate store policies and verify contact mailbox delivery.
+6. Verify Paystack USD acceptance/settlement and end-to-end payment handling before enabling checkout.
+7. Promote to production only after these release gates pass.
