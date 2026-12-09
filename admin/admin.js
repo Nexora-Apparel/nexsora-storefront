@@ -256,7 +256,21 @@ reviewList.addEventListener("click",async event=>{
 });
 
 
-// Manual fulfilment: only payment-verified orders are listed or mutable.
+
+function paymentEmailDraft(order){
+ const first=(order.customer_name||"there").split(" ")[0];
+ const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+" × "+item.quantity),"Total paid: "+usd.format(order.total_usd_cents/100),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
+ return lines.join("\n");
+}
+function shippingEmailDraft(order){
+ const first=(order.customer_name||"there").split(" ")[0];
+ return ["Subject: Your NEXSORA order "+order.order_number+" has shipped","","Hello "+first+",","","Your NEXSORA order "+order.order_number+" has been marked as shipped.","","Carrier: "+(order.fulfillment_carrier||"Not provided"),"Tracking number: "+(order.tracking_number||"Not provided"),...(order.tracking_url?["Track your parcel: "+order.tracking_url]:[]),"","If tracking information does not appear immediately, check again with the carrier later. For help, contact hello@shopnexsora.store.","","NEXSORA Customer Support"].join("\n");
+}
+function deliveredEmailDraft(order){
+ const first=(order.customer_name||"there").split(" ")[0];
+ return ["Subject: Your NEXSORA order "+order.order_number+" is marked delivered","","Hello "+first+",","","The carrier/order record for your NEXSORA order "+order.order_number+" has been marked as delivered.","","If you have not received the parcel, reply to this email so we can investigate with the carrier.","","Thank you for shopping with NEXSORA.","","NEXSORA Customer Support"].join("\n");
+}
+\n// Manual fulfilment: only payment-verified orders are listed or mutable.
 const orderList=document.querySelector("#order-list");
 const ordersMessage=document.querySelector("#orders-message");
 let orderCache=[];
@@ -283,7 +297,12 @@ function renderOrder(order){
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
   '</div><label>Internal fulfilment notes<textarea data-fulfilment-notes rows="2" maxlength="2000" placeholder="Private supplier or fulfilment notes">'+escapeHtml(order.fulfillment_notes||'')+'</textarea></label>'+
   (allowed?'<label>Next stage<select data-next-status><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
-  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button></div></article>';
+  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button></div>'+
+  '<div class="policy-editor-note"><strong>Customer email drafts · manual send</strong><p>Copy a draft below and send it from your verified support mailbox. No email is sent by this workspace.</p>'+
+  (order.payment_verified_at?'<label>Payment confirmation<textarea readonly rows="5" data-email-payment>'+escapeHtml(paymentEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="payment">Copy payment email</button>':'')+
+  (order.status==="shipped"||order.status==="delivered"?'<label>Shipment update<textarea readonly rows="5" data-email-shipping>'+escapeHtml(shippingEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="shipping">Copy shipment email</button>':'')+
+  (order.status==="delivered"?'<label>Delivery confirmation<textarea readonly rows="5" data-email-delivered>'+escapeHtml(deliveredEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="delivered">Copy delivery email</button>':'')+
+  '</div></article>';
 }
 async function loadOrders(){
  const sequence=++orderSequence;
@@ -303,6 +322,16 @@ async function loadOrders(){
 ["order-search","order-status"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",loadOrders));
 document.querySelector("#refresh-orders").addEventListener("click",loadOrders);
 orderList.addEventListener("click",async event=>{
+ const copyButton=event.target.closest("[data-copy-email]");
+ if(copyButton){
+  const card=copyButton.closest("[data-order-card]");
+  const kind=copyButton.dataset.copyEmail;
+  const field=card?.querySelector(kind==="payment"?"[data-email-payment]":kind==="shipping"?"[data-email-shipping]":"[data-email-delivered]");
+  if(!field)return;
+  try{await navigator.clipboard.writeText(field.value);showOrdersMessage("Email draft copied. Send it manually from your verified support mailbox.");}
+  catch{field.focus();field.select();showOrdersMessage("Clipboard access was blocked. The draft is selected; copy it manually.",true);}
+  return;
+ }
  const button=event.target.closest("[data-save-order]");if(!button)return;
  const card=button.closest("[data-order-card]"),id=card?.dataset.orderCard;if(!id)return;
  const payload={id,supplierOrderReference:card.querySelector("[data-supplier-ref]").value,fulfillmentCarrier:card.querySelector("[data-carrier]").value,trackingNumber:card.querySelector("[data-tracking]").value,trackingUrl:card.querySelector("[data-tracking-url]").value,fulfillmentNotes:card.querySelector("[data-fulfilment-notes]").value};
