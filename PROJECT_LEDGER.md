@@ -361,3 +361,14 @@ Updated: 2026-12-09
 3. Select one test product and map its exact variant separately for each target market.
 4. Verify the custom storefront ↔ DSers order import, supplier order placement, tracking sync and failure handling before enabling live checkout.
 5. Keep products unpublished until a real fulfilment test validates delivery and returns.
+
+
+## DSers integration feasibility clarification
+
+Updated: 2026-12-09
+
+- DSers officially supports custom storefront workflows through CSV import/export. Its current integration directory explicitly describes CSV as the bridge for custom-built storefronts that are not directly supported. Product CSV import requires Product ID and SKU; supplier SKU mapping is completed in DSers. Order CSVs can then be uploaded for supplier fulfilment, with manual review/placement in DSers.
+- A direct API integration is technically possible in principle, but it is NOT an ordinary merchant toggle or confirmed plug-and-play connection. DSers Open API developer registration is intended for developers building a Supplier App or Channel App; registration is reviewed, and API documentation/sandbox access are provided after approval. Do not begin production API implementation or promise automatic fulfilment until DSers approves the application and provides the current API contract, authentication method, scopes, sandbox and app review requirements.
+- Recommended rollout: Phase 1 CSV bridge (export paid/eligible NEXSORA orders, import into DSers, manually review supplier/shipping and place orders, then import/sync tracking back into NEXSORA). Phase 2 pursue DSers developer approval for a Channel App and implement API automation only after access is granted.
+- Official references checked 2026-12-09: https://help.dsers.com/partner-account-registration-for-third-party-app-integrations-2/ ; https://www.dsers.com/en/integration ; https://help.dsers.com/dsers-doesnt-support-your-platform-use-csv-upload-to-connect-your-store/ ; https://www.dsers.dev/ .
+- This supersedes any earlier assumption that a custom Vercel storefront can immediately connect to DSers through a generally available merchant API. No DSers account has been connected and no integration has been tested yet.
