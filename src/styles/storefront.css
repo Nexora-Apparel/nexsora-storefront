@@ -9,3 +9,9 @@
 .whatsapp-float svg{width:23px;height:23px;flex:none}
 @media(max-width:760px){.whatsapp-float{right:16px;bottom:16px;min-height:52px;padding:0 16px;gap:8px}.whatsapp-float span{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.whatsapp-float{transition:none}}
+
+
+/* Make every part of each homepage collection tile a reliable link target. */
+.collection-card{display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:rgba(183,92,67,.16)}
+.collection-card .collection-visual,.collection-card .collection-meta,.collection-card .collection-meta *{pointer-events:none}
+.collection-card:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
