@@ -814,3 +814,11 @@ Updated: 2026-12-09
 - Build completed; public homepage-content API returned HTTP 200 and retained the existing hero image plus default non-null alt text values.
 - Deployed admin JavaScript confirms authenticated POST removal request remains wired.
 - End-to-end deletion through an owner-authenticated browser session remains unverified; no image has been deleted during verification. Production remains untouched.
+
+
+### Owner-confirmed homepage image removal — 2026-12-10
+
+- Owner confirmed that the saved homepage image was successfully removed through the Admin interface on the deployed Preview.
+- This completes the previously outstanding authenticated end-to-end removal verification for the deployed fix in `4137021982710284a0df41ee221cd2cfc3fde8d1`.
+- The removal control is now confirmed operational for the tested image slot. Other slots are covered by the same handler logic but were not individually tested in this confirmation.
+- Production remains untouched; this verification applies to Preview only.
