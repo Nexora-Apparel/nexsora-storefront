@@ -49,6 +49,8 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - `a604d99035ddc8751d5b78ce98054c2b5aba1233` — show catalogue API failures accurately
 - `fa279c37b87d6e8dcf6fe746212cb242c48a7314` — preserve saved cart during catalogue outage
 - `96682cb931a921191be910f5deecdd6a403bcd18` — prevent pre-order items being added to bag
+- `74411a62a9bdd1efce7ad86738dc85339b009048` — update admin connection status copy
+- `e535592792796c13566530fbc66f1be900492548` — update project ledger with storage and function-limit correction
 
 ### Relevant commits
 - `39721d85fb58bd16f3ec9718a0f827abab32feb3` — homepage support links
@@ -72,12 +74,16 @@ Production domain: `https://nexsora-storefront.vercel.app`
 ## Verification status
 
 - Neon main branch confirms `products`, `product_images`, `store_policies`, `admin_users` and related store tables exist.
+- Executed the public product-listing SQL against Neon successfully (0 published products currently exist).
+- Executed the published-policy SQL against Neon successfully (0 policies currently published).
 - Vercel Blob store status returned `available`; environment token variable was created for Preview, Production and Development.
 - Source commits are present on the development branch.
 - Vercel Blob store is connected to the project and has its token configured for all three environments.
 - Current API function count is 11, below the Hobby-plan limit of 12.
 - Runtime verification is **pending**. The most recent attempted build failed because the previous branch contained more than 12 serverless functions. The API count has since been reduced to 11, but a new deployment has not yet been confirmed. Vercel also previously enforced the `api-deployments-free-per-day` limit (HTTP 402; retry window 24 hours).
 - No checkout or payment activation is included. Paystack USD settlement and fulfilment readiness remain separate launch gates.
+
+Current development branch HEAD: `e535592792796c13566530fbc66f1be900492548`.
 
 ## Next stage
 1. Deploy the development branch when Vercel deployment quota permits.
