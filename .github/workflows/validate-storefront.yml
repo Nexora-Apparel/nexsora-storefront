@@ -35,3 +35,39 @@ jobs:
             node --input-type=module --check < "$file"
           done < <(find src -type f -name '*.js' -print0)
           node --check admin/admin.js
+
+      - name: Validate relative CommonJS imports
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const roots = ['api', 'lib'];
+          const files = [];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (entry.isFile() && full.endsWith('.js')) files.push(full);
+            }
+          }
+          roots.forEach(walk);
+          const failures = [];
+          for (const file of files) {
+            const source = fs.readFileSync(file, 'utf8');
+            const pattern = /require\\(\\s*['"]([^'"]+)['"]\\s*\\)/g;
+            for (const match of source.matchAll(pattern)) {
+              if (!match[1].startsWith('.')) continue;
+              const target = path.resolve(path.dirname(file), match[1]);
+              const candidates = [target, target + '.js', target + '.json', path.join(target, 'index.js')];
+              if (!candidates.some(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile())) {
+                failures.push(`${file}: unresolved ${match[1]}`);
+              }
+            }
+          }
+          if (failures.length) {
+            console.error(failures.join('\\n'));
+            process.exit(1);
+          }
+          console.log(`Validated relative imports across ${files.length} server files.`);
+          NODE
