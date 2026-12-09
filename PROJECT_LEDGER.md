@@ -560,3 +560,16 @@ Updated: 2026-12-09
 - `GET /api/policies` returned an empty published-policy list. `GET /api/checkout-status` returned `enabled:false`, status `preparing`; checkout remains safely disabled.
 - Attempted Preview deployment of latest ledger commit `4c698eb2226f76d262bc6cd6262632ec30f23463`; Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry-after 86400 seconds. No CLI/local source path is available in this session, so no fallback deployment was attempted. Existing Preview remains on commit `2f8d0986073e0e763b1bd0389e1a8d9b1f986c58`; homepage copy update is committed but not deployed.
 - Production remains unchanged. Next gates: deploy homepage copy when Vercel quota permits; confirm supplier inventory and US/EU fulfilment; publish only accurate policies; then implement and test payment/order workflows.
+
+
+## Stage: Manual order fulfilment workspace — 2026-12-09
+
+- Owner decision: continue with manual supplier ordering and fulfilment while the DSers Channel App review is pending. DSers automation/API credentials remain deferred; the existing product/order CSV exports remain available.
+- Added owner-authenticated `GET/PATCH /api/admin/orders` through the single `api/index.js` dispatcher. The queue exposes only payment-verified orders and includes item snapshots, customer delivery details, totals, supplier order reference, carrier, tracking number/URL and private fulfilment notes.
+- Added strict status progression: `paid → processing → shipped → delivered`. The endpoint rejects unpaid/unverified orders, invalid transitions and non-HTTPS tracking URLs. It cannot mark an order paid, refund an order, or change payment verification.
+- Added Preview schema migration `0007_manual_fulfilment_metadata.sql` and applied its seven nullable fulfilment columns to Neon Preview branch `br-wandering-heart-aw72hnsu`. Production schema was not changed.
+- Added an Orders & fulfilment section to the owner workspace with search, stage filter, refresh, supplier reference, tracking and internal notes.
+- Saving fulfilment details is an internal admin operation only; it does not place supplier orders, send customer emails, or generate tracking data. Supplier ordering and customer communication remain manual.
+- Source commits: `04fc14c625331f8887f636b1c301745b8648d581` (API handler), `998ab5f2429c1097b24f6eb90e9b792369dd0c97` (migration), `78a89473e2f78b98cb80514c4d3bea39b75b2dcc` (API route), `ff83847e18e73c54e3c8738f80466be61eaf8781` (admin UI), `0ac934000f36f9845c91b1357dac6962d5887626` (admin behaviour).
+- Runtime validation and CI status are pending. The latest known Vercel daily deployment quota block remains in effect; do not claim the new workspace is live until a fresh Preview deployment and tests succeed.
+- No orders currently exist in Preview Neon, so order transitions have not yet been exercised against a real order. Production remains unchanged.
