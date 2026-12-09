@@ -50,6 +50,13 @@ function makeProductCard(product) {
   const price = document.createElement("p");
   price.className = "product-card-price";
   price.textContent = formatUsd(product.priceUsdCents);
+  if (Number.isInteger(product.compareAtUsdCents) && product.compareAtUsdCents > product.priceUsdCents) {
+    const comparePrice = document.createElement("del");
+    comparePrice.className = "product-card-compare-price";
+    comparePrice.textContent = formatUsd(product.compareAtUsdCents);
+    comparePrice.setAttribute("aria-label", `Original price ${formatUsd(product.compareAtUsdCents)}`);
+    price.append(comparePrice);
+  }
 
   const add = document.createElement("button");
   add.className = "product-add-button";
