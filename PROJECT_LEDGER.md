@@ -225,3 +225,21 @@ Updated: 2026-12-09
 1. Confirm Vercel Preview deployment for the hardened commit.
 2. Run runtime smoke tests against Preview without creating fake customer data.
 3. Continue the remaining API/security review, then catalogue, policy and payment readiness gates.
+
+
+## Stage: Preview runtime defect — monolith startup
+
+Updated: 2026-12-09
+
+- First live HTTP smoke test against Preview deployment `dpl_5r8KQYMePnxcj24ZBFpVrRBQwaTc` returned homepage HTTP 200 but HTTP 500 / `FUNCTION_INVOCATION_FAILED` for `/api/products`, `/api/policies`, and `/api/reviews`.
+- Vercel runtime error aggregation identified the API process exiting with code 1 on `/api/index`.
+- Root cause found by tracing top-level monolith imports: `lib/handlers/admin/reviews.js` referenced `../../../admin-products`, which resolved outside `lib/`; the correct path is `../../admin-products`. Since the monolith imports all handlers at startup, the bad path crashed every API route.
+- Corrected in commit `96972866e1c065ed5da9655bba199aca5aefca21`.
+- Strengthened `.github/workflows/validate-storefront.yml` with a relative CommonJS import-resolution check across all `api/` and `lib/` JavaScript files in addition to syntax checks. Workflow update commit: `b48568992506c5df518ce2a09ce526b99c464f77`.
+- CI run `48275324283` for the handler-import fix was in progress at ledger update time; final result not yet recorded.
+- The failing Preview is not accepted as a passing test. Re-run the same HTTP checks against the next READY deployment after the import fix; confirm API responses and absence of process-exit errors before continuing.
+
+### Next
+1. Verify the import-resolution CI check passes on the latest branch head.
+2. Verify a READY Preview for the fixed monolith.
+3. Re-run homepage, public catalogue, policies, reviews, admin session and setup-status smoke checks.
