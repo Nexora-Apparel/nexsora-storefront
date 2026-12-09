@@ -46,3 +46,29 @@ async function initializeAnalytics() {
 initializeAnalytics();
 
 mountWhatsAppContact();
+
+
+async function loadHomepageMedia() {
+  try {
+    const response = await fetch("/api/homepage-content", { headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const { content = {} } = await response.json();
+    const slots = [
+      ["homepage-hero-photo", content.hero_image_url, content.hero_image_alt, ".hero-art"],
+      ["collection-home-photo", content.home_collection_image_url, content.home_collection_image_alt, ".home-visual"],
+      ["collection-lifestyle-photo", content.lifestyle_collection_image_url, content.lifestyle_collection_image_alt, ".lifestyle-visual"],
+      ["collection-care-photo", content.care_collection_image_url, content.care_collection_image_alt, ".care-visual"]
+    ];
+    for (const [id, url, alt, parentSelector] of slots) {
+      const image = document.getElementById(id);
+      if (!image || !url || !/^https:\/\//i.test(url)) continue;
+      image.src = url;
+      image.alt = alt || "";
+      image.hidden = false;
+      document.querySelector(parentSelector)?.classList.add("has-photo");
+    }
+  } catch {
+    // Keep the built-in art direction if homepage media is unavailable.
+  }
+}
+loadHomepageMedia();
