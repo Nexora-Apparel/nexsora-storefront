@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <meta name="description" content="Answers to common questions about shopping and contacting NEXSORA.">
+  <title>Frequently asked questions — NEXSORA</title>
+  <link rel="stylesheet" href="/src/styles/storefront.css">
+  <style>
+    .faq-page{max-width:860px;margin:0 auto;padding:76px 7% 100px;min-height:65vh}
+    .faq-page h1{font:600 clamp(38px,6vw,62px)/1.05 var(--display);letter-spacing:-.06em;margin:0 0 16px}
+    .faq-intro{max-width:620px;color:var(--muted);font-size:13px;line-height:1.8;margin-bottom:38px}
+    .faq-list{display:grid;gap:12px}
+    .faq-item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px}
+    .faq-item h2{font:600 18px var(--display);margin:0 0 9px}
+    .faq-item p{font-size:13px;line-height:1.85;color:#555950;margin:0}
+    .faq-contact{margin-top:22px;padding:22px;background:#e9ebe4;border-radius:8px;font-size:13px;line-height:1.8}
+    .faq-contact a{color:var(--ink)}
+    @media(max-width:600px){.faq-page{padding-top:54px}.faq-item{padding:17px}}
+  </style>
+</head>
+<body>
+  <div class="announcement">CUSTOMER CARE <span>·</span> NEXSORA</div>
+  <header class="site-header">
+    <a class="wordmark" href="/">NEXSORA<span>.</span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/policies/">Policies</a><a href="/">Home</a></nav>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag</a></div>
+  </header>
+  <main class="faq-page">
+    <p class="eyebrow">HELP & INFORMATION</p>
+    <h1>Frequently asked questions.</h1>
+    <p class="faq-intro">Clear answers about the NEXSORA store. Store policies and product-specific details will be shown on the relevant pages when confirmed.</p>
+    <div class="faq-list">
+      <article class="faq-item"><h2>What does NEXSORA sell?</h2><p>NEXSORA curates practical home essentials, lifestyle finds and personal-care items selected to make everyday routines easier.</p></article>
+      <article class="faq-item"><h2>Which currency are prices shown in?</h2><p>The storefront is configured to display prices in US dollars (USD).</p></article>
+      <article class="faq-item"><h2>Can I place an order right now?</h2><p>Online checkout is not currently enabled. We will activate ordering only after payment processing and fulfilment arrangements are confirmed.</p></article>
+      <article class="faq-item"><h2>How can I ask about a product?</h2><p>Contact NEXSORA by email or WhatsApp. Include the product name or page link so the team can identify your enquiry.</p></article>
+      <article class="faq-item"><h2>Where can I find shipping and return information?</h2><p>Published store policies appear on the <a href="/policies/">Customer information & policies</a> page. Any details not yet published should be confirmed with NEXSORA before making a purchase.</p></article>
+      <article class="faq-item"><h2>Are product reviews and ratings verified?</h2><p>Only genuine customer reviews should be published. A verified-purchase label will be used only when a review can be matched to an order.</p></article>
+    </div>
+    <section class="faq-contact"><strong>Still need help?</strong><br>Email <a href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a> or <a href="https://wa.me/message/A5TPV2TKDRZVG1" target="_blank" rel="noopener noreferrer">message NEXSORA on WhatsApp</a>.</section>
+  </main>
+  <footer class="site-footer"><a class="wordmark" href="/">NEXSORA<span>.</span></a><p>Make room for better living. <a href="/policies/" style="color:inherit;margin-left:12px">Policies</a></p><span>© <span id="year"></span> NEXSORA.</span></footer>
+  <script>document.querySelector("#year").textContent=String(new Date().getFullYear());</script>
+</body>
+</html>
