@@ -700,3 +700,12 @@ Updated: 2026-12-09
 - Source changes are on `development/storefront-build`; latest source commit is recorded in GitHub history. CI and Preview deployment/runtime validation are pending. No claim is made that the new controls are live yet.
 - No images have yet been uploaded through the new owner controls. The generated concept image is not automatically assigned; the owner can upload the image they choose from the admin workspace.
 - Production website and Production database remain unchanged.
+
+
+### Homepage image implementation validation update — 2026-12-09
+
+- Final source correction: homepage media API now uses an explicit allow-listed public column projection and routes public GET, owner-authenticated admin GET, and owner-authenticated image-upload POST separately. Admin GET is guarded by the owner session; all writes require owner authentication.
+- GitHub Actions run #143 / `48377825432` for source commit `777e93da973acfa6aef4a5eb016d7a99abe9689a`: SUCCESS. The immediately preceding API routing correction commit `7592d501baa109e23264564a1fc471c71fad4dae` also has a successful validation run #144 / `48377902942`.
+- Attempted Vercel Preview deployment for `7592d501baa109e23264564a1fc471c71fad4dae`; Vercel rejected deployment creation with HTTP 402, resource `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created, so the new admin screen and public homepage rendering have not been runtime-tested. No CLI fallback is available in the current project workspace.
+- Neon Preview migration 0009 is applied and the singleton row is initialized. No Production migration or deployment was performed.
+- Next step: after the Vercel deployment quota/billing restriction is resolved, deploy Preview and verify owner-only image upload, public homepage image loading, and mobile/desktop crops before Production promotion.
