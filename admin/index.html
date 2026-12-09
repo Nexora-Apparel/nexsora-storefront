@@ -20,6 +20,17 @@
       <button class="primary auth-submit" type="submit">Sign in</button><p class="auth-error" id="auth-error" role="alert" hidden></p>
       <p class="auth-footnote">Protected owner workspace · Sessions expire after 12 hours</p>
     </form>
+    <form class="auth-card setup-card" id="setup-form" hidden>
+      <a class="brand auth-brand" href="/"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
+      <p class="eyebrow">FIRST-TIME OWNER REGISTRATION</p><h1 id="setup-title">Create your owner account</h1>
+      <p class="auth-copy">This one-time setup creates the store owner login. Keep your password private and use at least 14 characters.</p>
+      <label for="setup-token">One-time setup token</label><input id="setup-token" name="setupToken" type="password" autocomplete="off" required>
+      <label for="setup-email">Owner email address</label><input id="setup-email" name="email" type="email" autocomplete="email" required maxlength="254">
+      <label for="setup-password">Create password</label><input id="setup-password" name="password" type="password" autocomplete="new-password" required minlength="14" maxlength="200">
+      <label for="setup-confirm">Confirm password</label><input id="setup-confirm" name="confirmPassword" type="password" autocomplete="new-password" required minlength="14" maxlength="200">
+      <button class="primary auth-submit" type="submit">Create owner account</button><p class="auth-error" id="setup-error" role="alert" hidden></p>
+      <p class="auth-footnote">One-time registration · Password is stored as a secure hash</p>
+    </form>
   </section>
   <div class="admin-shell" id="admin-shell" hidden>
     <aside class="sidebar" aria-label="Store manager navigation">
