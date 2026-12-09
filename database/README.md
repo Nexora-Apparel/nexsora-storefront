@@ -15,6 +15,10 @@ The Neon integration is installed on the Vercel team, but this project does not 
 
 - `DATABASE_URL`: Neon pooled or standard Postgres connection string, encrypted in Vercel and available only to server-side functions.
 
+## Connectivity check
+
+After attaching the Neon resource and setting `DATABASE_URL`, request `GET /api/db-health` on the deployment. A `200` response with `status: connected` confirms the serverless function can reach Postgres. A `503` response is intentionally generic and does not disclose provider errors or credentials. The endpoint is diagnostic only; it does not apply migrations or enable admin writes.
+
 Do not add database credentials to GitHub, browser JavaScript, static HTML, or client-visible configuration.
 
 ## Migration
