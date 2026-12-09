@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
       `;
       return res.status(200).json({ ok: true, products: rows });
     }
-    const product = validProduct(req.body || {});
+    const product = validProduct(req.body || {});\n    if (product?.publishStatus === "published") return res.status(400).json({ ok: false, error: "product_image_required" });
     if (!product || !product.slug) return res.status(400).json({ ok: false, error: "invalid_product" });
     const supplierRef = text(req.body?.supplierReference, 180) || null;
     const supplierCost = req.body?.supplierCost === "" || req.body?.supplierCost == null ? null : Number(req.body.supplierCost);
