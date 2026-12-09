@@ -654,3 +654,11 @@ Updated: 2026-12-09
 - Decision: do not infer that stock, supplier mapping, shipping coverage or image rights are verified. Keep checkout disabled and do not make new delivery or availability claims. No database fields, product status, supplier mapping, pricing, Production settings or customer-facing policies were changed by this audit.
 - Compare-at display work is present in Preview source commits `a1418e97f59704f1ed668b698319b71d068a82e3` and `4807d3030408d9f6be6dbeeb4c9ff083161dc2d0`; validation run #118 succeeded and the current Preview deployment is READY.
 - Next catalogue work: resolve the explicit selling-price decision and complete supplier/SKU, stock, destination shipping and image-rights evidence before accepting paid orders.
+
+
+## Stage: Category-specific catalogue empty states — 2026-12-09
+- Updated `src/shop.js` so a selected collection with no available matching products receives a collection-specific empty state and a direct link back to the full catalogue.
+- Restored the default launch empty state when the full catalogue has no available products; added a distinct temporary-unavailable message when the catalogue API has not loaded.
+- Preserved existing catalogue layout, category routing, product records, product prices, stock values, publication states, cart behavior, and checkout configuration.
+- Source commit: `461adad5346e539f5d685697505e9138be0ce3b9`.
+- No database, supplier, fulfilment, policy, payment, or Production changes were made.
