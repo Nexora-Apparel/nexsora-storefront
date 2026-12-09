@@ -632,3 +632,13 @@ Updated: 2026-12-09
   - https://help.dsers.com/order-failed-how-to-fix-failed-orders-caused-products/
   - https://help.dsers.com/mapping-explained-how-dsers-knows-which-supplier-to-order-from/
 - Next: use DSers product-specific shipping data when available; otherwise keep country eligibility and delivery promises conservative. Continue storefront completion independently of the private DSers review.
+
+
+## Stage: Catalogue compare-at pricing — 2026-12-09
+
+- Corrected the shop collection cards so a product with a valid compare-at price displays the original price struck through beside the current selling price, matching the product detail page behaviour.
+- Added a dedicated catalogue compare-price style while preserving the existing storefront layout and responsive grid.
+- Data source remains the product API's `compareAtUsdCents`; no price, stock, publication, supplier or checkout data was changed.
+- Source commits: `a1418e97f59704f1ed668b698319b71d068a82e3` (shop card rendering) and `4807d3030408d9f6be6dbeeb4c9ff083161dc2d0` (catalogue styling).
+- GitHub Actions validation runs #117 / `48370705034` and #118 / `48370714210` were started for the source commits; results and Preview deployment must be checked before describing the change as live.
+- Preview and Production database records, payment settings, policy publication state and checkout availability were not changed.
