@@ -1,6 +1,6 @@
 import { mountWhatsAppContact } from "./lib/whatsapp.js";
 
-import { getActiveProducts, loadActiveProducts, formatUsd } from "./data/products.js";
+import { getActiveProducts, loadActiveProducts, isCatalogueLoaded, formatUsd } from "./data/products.js";
 import { addToCart } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
 
@@ -85,6 +85,9 @@ filter.addEventListener("change", () => {
   history.replaceState({}, "", url);
   render();
 });
-loadActiveProducts().then(render);
+loadActiveProducts().then(() => {
+  if (!isCatalogueLoaded()) empty.textContent = "The catalogue is temporarily unavailable. Please try again shortly.";
+  render();
+});
 
 mountWhatsAppContact();
