@@ -544,3 +544,10 @@ Updated: 2026-12-09
 - Product data was not changed. Current price remains $15.99 and compare-at price remains $19.99.
 - Commit: `390e2f4ae1c0ae0fd0c5de5bbf3ce359fd2be495`.
 - Deployment and CI validation: pending.
+
+
+## Stage: Replace homepage coming-soon messaging — 2026-12-09
+- Updated `index.html` on `development/storefront-build` to remove the inaccurate “THE STORE IS COMING SOON” label and copy stating the first edit is still being prepared.
+- Replaced it with accurate copy directing visitors to the currently published portable mini garment steamer product page (`/product/?slug=portable-mini-garment-steamer`).
+- Source commit: `17e6e461d2fcbfddae34ec15b1c2712237b9aa23` (`fix(storefront): replace coming soon homepage message`).
+- This is a Preview-branch source change only. Deployment, CI validation, and browser verification are pending; Production is unchanged.
