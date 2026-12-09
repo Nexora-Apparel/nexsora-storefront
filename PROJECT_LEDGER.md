@@ -806,3 +806,11 @@ Updated: 2026-12-09
 - Source commit: `0fc7b4be79a4e6efc19aa34857f301a2b6ddb130`.
 - Existing authenticated POST removal route, same-origin validation, audit event and best-effort Blob cleanup remain unchanged.
 - Preview deployment and end-to-end authenticated deletion verification pending. Production remains untouched.
+
+
+### Deployment verification — homepage image removal fix
+- Preview deployment `dpl_6U6TBB8rPyU11JR2WmJ3yCHaHrWH` reached `READY` on 2026-12-09.
+- Deployed commit: `4137021982710284a0df41ee221cd2cfc3fde8d1` (includes handler fix `0fc7b4be79a4e6efc19aa34857f301a2b6ddb130`).
+- Build completed; public homepage-content API returned HTTP 200 and retained the existing hero image plus default non-null alt text values.
+- Deployed admin JavaScript confirms authenticated POST removal request remains wired.
+- End-to-end deletion through an owner-authenticated browser session remains unverified; no image has been deleted during verification. Production remains untouched.
