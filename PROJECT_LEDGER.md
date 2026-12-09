@@ -644,3 +644,13 @@ Updated: 2026-12-09
 - Vercel Preview deployments for both source commits are READY: `dpl_AHCWjZfRpPx7QxCwdxRxFfsPVF33` for the shop-card logic and `dpl_EjD6DJDH3J2r4UXunKoUBj3C7tJU` for the styling. Current Preview URL: `https://nexsora-storefront-7azaf6ani-nexora-apparel.vercel.app`.
 - Runtime fetch checks returned HTTP 200 for `/shop/`, `/src/shop.js`, `/src/styles/catalogue.css`, `/api/products` and the steamer product page. Served JS/CSS contain the compare-at rendering and style; `/api/products` returns the steamer at $15.99 with compare-at $19.99. The static HTML fetch does not execute browser JavaScript, so visual rendering was not browser-tested.
 - Preview and Production database records, payment settings, policy publication state and checkout availability were not changed.
+
+
+## Stage: Preview catalogue and supplier-readiness audit — 2026-12-09
+
+- Read-only audit of Neon Preview branch `br-wandering-heart-aw72hnsu` found one published product: Portable Mini Garment Steamer (product ID `ceb8407e-7ab6-448b-a90d-04934ee26fb9`).
+- Confirmed stored public price is USD 15.99 and compare-at price is USD 19.99. This differs from the earlier discussion of a possible USD 14.99 selling price; no price change was made because the owner's final selection is not explicit.
+- Product record currently has supplier cost USD 10.00, DSers SKU `NXS-7775A6232F04`, but no supplier reference and null supplier verification, shipping verification and image-rights verification timestamps. The product is marked published and in-stock in Preview, but these flags do not constitute independent supplier, inventory, destination-shipping or image-rights evidence.
+- Decision: do not infer that stock, supplier mapping, shipping coverage or image rights are verified. Keep checkout disabled and do not make new delivery or availability claims. No database fields, product status, supplier mapping, pricing, Production settings or customer-facing policies were changed by this audit.
+- Compare-at display work is present in Preview source commits `a1418e97f59704f1ed668b698319b71d068a82e3` and `4807d3030408d9f6be6dbeeb4c9ff083161dc2d0`; validation run #118 succeeded and the current Preview deployment is READY.
+- Next catalogue work: resolve the explicit selling-price decision and complete supplier/SKU, stock, destination shipping and image-rights evidence before accepting paid orders.
