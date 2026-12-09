@@ -302,3 +302,20 @@ Updated: 2026-12-09
 1. After deployment quota resets, deploy the latest application HEAD so public review IP extraction and atomic login are included.
 2. Verify the new deployment uses the Preview Neon child branch with both limiter tables present; perform authenticated admin tests.
 3. Before Production promotion, provision the owner on Neon main securely and verify the Production environment points to main.
+
+
+## Stage: Supplier sourcing research — leads only
+
+Updated: 2026-12-09
+
+- Reviewed public supplier listings for portable blenders, kitchen appliances and fulfilment terms. No supplier has been verified by a test order or direct confirmation; no product has been published.
+- Trustpoint (Giddam Varieties Trustpoint) publicly lists a FreshGo HM-03 380ml rechargeable blender at ₦8,000 (MOQ 1), an Ultra-Blend 6-blade portable juicer at ₦12,010 (MOQ 1), and Silver Crest SC-1589 at ₦40,000 (MOQ 1). Site claims delivery to all states; its shipping page lists Rivers at ₦5,000 / 3–7 days. Its published ordering guide says online payment is not live yet and payment is confirmed by contact/WhatsApp. No public confirmation found for blind dropshipping, direct dispatch to the NEXSORA customer's address, live stock or product image rights.
+- Trustpoint Laundry category currently lists 0 products; portable garment steamer not confirmed from this source.
+- Jiji listing from HandyMart Nigeria advertises a portable rechargeable juicer cup at ₦7,000 and gives a Lagos Island address. Seller profile shows Verified ID but only 1 feedback on the opened listing. This is an unverified lead, not a vetted supplier; Jiji itself advises buyers to inspect goods and avoid advance payment.
+- Rehmie Wholesale lists multiple small appliances at MOQ 10 and 2–7 day delivery, and publishes an escrow process where the buyer inspects goods before supplier payment is released. The MOQ makes it a poor fit for zero-inventory, one-at-a-time fulfilment unless the supplier offers an exception.
+- Source URLs: https://www.trustpoint.com.ng/category/home-appliances ; https://www.trustpoint.com.ng/how-it-works ; https://www.trustpoint.com.ng/shipping-returns ; https://www.trustpoint.com.ng/category/home-appliances-laundry ; https://jiji.ng/lagos-island-west/kitchen-appliances/portable-rechargeable-juicer-blender-cup-dDVDioa36pHypP4BDZ69gPVM.html ; https://wholesale.rehmie.com.ng/categories/small-kitchen-appliances ; https://wholesale.rehmie.com.ng/escrow-policy
+- Manual verification still required: current stock, exact model/specification, order-by-order direct-to-customer dispatch, blind shipping/branding, exact delivery quote, return/warranty process, payment terms and written image-use permission.
+
+### Next
+1. Obtain supplier answers to the fulfilment questions before selecting a product for publication.
+2. Continue policy preparation as unpublished drafts only until shipping and returns terms are confirmed.
