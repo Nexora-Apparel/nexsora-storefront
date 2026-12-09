@@ -117,7 +117,9 @@ function showPolicyMessage(message,isError=false){
  policyMessage.classList.toggle("error",isError);
 }
 function selectedPolicy(){return policyCache.find(item=>item.policy_key===policyKey.value)||{
- policy_key:policyKey.value,title:policyDefaults[policyKey.value],body:"",is_published:false
+ policy_key:policyKey.value,title:policyDefaults[policyKey.value],
+ body:policyKey.value==="contact"?"Customer support: hello@shopnexsora.store\nEmail: hello@shopnexsora.store\nWhatsApp: https://wa.me/message/A5TPV2TKDRZVG1\n\nPlease contact us with the product name and your question. Product availability, delivery options and costs must be confirmed before an order is placed.":"",
+ is_published:false
 };}
 function renderPolicyEditor(){
  const policy=selectedPolicy();
