@@ -21,9 +21,10 @@ module.exports = async (req, res) => {
     const productId = text(req.body?.productId, 64);
     const altText = text(req.body?.altText, 240);
     const rightsSource = text(req.body?.rightsSource, 500);
+    const imageRightsVerified = req.body?.imageRightsVerified === true;
     const mime = text(req.body?.contentType, 40).toLowerCase();
     const encoded = typeof req.body?.data === "string" ? req.body.data : "";
-    if (!/^[0-9a-f-]{36}$/i.test(productId) || altText.length < 5 || rightsSource.length < 5 ||
+    if (!/^[0-9a-f-]{36}$/i.test(productId) || altText.length < 5 || rightsSource.length < 5 || !imageRightsVerified ||
         !TYPES[mime] || !encoded || encoded.length > Math.ceil(MAX_BYTES * 4 / 3) + 8) {
       return res.status(400).json({ ok: false, error: "invalid_image_upload" });
     }
