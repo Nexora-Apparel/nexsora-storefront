@@ -1,3 +1,5 @@
+import { mountWhatsAppContact } from "./lib/whatsapp.js";
+
 import { getActiveProducts, getProductBySlug, formatUsd } from "./data/products.js";
 import { addToCart } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
@@ -63,3 +65,5 @@ if (!product || product.stockStatus === "out-of-stock") {
   layout.append(visual, info);
   content.append(layout);
 }
+
+mountWhatsAppContact();
