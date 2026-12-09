@@ -90,14 +90,13 @@ async function uploadProductImage(productId,file,form){
  if(file.size>3*1024*1024)throw new Error("Image must be 3 MB or smaller.");
  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use a JPEG, PNG or WebP image.");
  const altText=String(form.elements.imageAlt.value||"").trim();
- const rightsSource=String(form.elements.imageRightsSource.value||"").trim();
  if(altText.length<5)throw new Error("Add descriptive image alt text (at least 5 characters).");
- if(rightsSource.length<5||!form.elements.imageRightsVerified.checked)throw new Error("Confirm image rights and record the source before uploading.");
+ if(!form.elements.imageRightsVerified.checked)throw new Error("Confirm that you have the right to use this image.");
  const dataUrl=await new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("The image file could not be read."));reader.readAsDataURL(file);
  });
  await request("/api/admin/products/image",{method:"POST",body:JSON.stringify({
-  productId,contentType:file.type,data:dataUrl,altText,rightsSource,imageRightsVerified:true
+  productId,contentType:file.type,data:dataUrl,altText,imageRightsVerified:true
  })});
 }
 productForm.addEventListener("submit",async event=>{
