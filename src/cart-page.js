@@ -1,0 +1,92 @@
+import { getActiveProducts, formatUsd } from "./data/products.js";
+import { calculateCartSubtotal, updateCartQuantity } from "./lib/cart.js";
+import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
+
+const lines = document.querySelector("#cart-lines");
+const empty = document.querySelector("#cart-empty");
+const summary = document.querySelector("#cart-summary");
+const subtotal = document.querySelector("#cart-subtotal");
+const checkoutButton = document.querySelector("#checkout-button");
+const checkoutNote = document.querySelector("#checkout-note");
+const year = document.querySelector("#year");
+if (year) year.textContent = String(new Date().getFullYear());
+
+let cart = readCart();
+const catalogue = getActiveProducts();
+const updateHeader = () => document.querySelectorAll(".cart-count").forEach((node) => {
+  node.textContent = String(getCartItemCount(cart));
+});
+
+function render() {
+  updateHeader();
+  const byId = new Map(catalogue.map((product) => [product.id, product]));
+  const valid = cart.filter((item) => byId.has(item.productId));
+  if (valid.length !== cart.length) cart = writeCart(valid);
+  lines.replaceChildren();
+  empty.hidden = valid.length > 0;
+  summary.hidden = valid.length === 0;
+
+  for (const item of valid) {
+    const product = byId.get(item.productId);
+    const row = document.createElement("article");
+    row.className = "cart-line";
+    const image = document.createElement("img");
+    image.src = product.image;
+    image.alt = product.imageAlt;
+    const detail = document.createElement("div");
+    detail.className = "cart-line-detail";
+    const name = document.createElement("h2");
+    name.textContent = product.name;
+    const price = document.createElement("p");
+    price.textContent = formatUsd(product.priceUsdCents);
+    const quantity = document.createElement("label");
+    quantity.textContent = "Quantity ";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", `Quantity for ${product.name}`);
+    for (let n = 1; n <= 10; n++) {
+      const option = document.createElement("option");
+      option.value = String(n);
+      option.textContent = String(n);
+      option.selected = n === item.quantity;
+      select.append(option);
+    }
+    select.addEventListener("change", () => {
+      cart = writeCart(updateCartQuantity(cart, item.productId, Number(select.value)));
+      render();
+    });
+    quantity.append(select);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "cart-remove";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      cart = writeCart(updateCartQuantity(cart, item.productId, 0));
+      render();
+    });
+    detail.append(name, price, quantity, remove);
+    const total = document.createElement("strong");
+    total.textContent = formatUsd(product.priceUsdCents * item.quantity);
+    row.append(image, detail, total);
+    lines.append(row);
+  }
+
+  subtotal.textContent = formatUsd(calculateCartSubtotal(valid, catalogue));
+}
+
+async function loadCheckoutStatus() {
+  try {
+    const response = await fetch("/api/checkout-status", { headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const status = await response.json();
+    checkoutButton.disabled = status.enabled !== true;
+    checkoutButton.textContent = status.enabled ? "Continue to secure checkout" : "Checkout is being prepared";
+    checkoutNote.textContent = status.message;
+  } catch {
+    checkoutButton.disabled = true;
+    checkoutNote.textContent = "Checkout status could not be verified. Payment remains disabled.";
+  }
+}
+
+subscribeToCart((next) => { cart = next; render(); });
+render();
+loadCheckoutStatus();
