@@ -480,3 +480,13 @@ Updated: 2026-12-09
 - Changes are on `development/storefront-build`; no production deployment or database migration application is claimed.
 - Commits: `3419e3209e0925f3cfbd60aee50e1cdf5b8ff2ad` (admin form), `c35711dd5bd3b11d72d1b1567342f9dd868d64f0` (upload UI), `71c6d0fa6f3dbb104ee4b07268d464c68a70ff0c` (upload API), `2e9e39ea157ff486b4c05925f3ca12b4dfa0b3dd` (migration).
 - Next: apply migration to Preview, run CI, then verify image upload from the Preview admin workspace.
+
+
+## Stage: Simplify product publication — 2026-12-09
+
+- Removed the three manual publication verification checkboxes for supplier, shipping and image rights from the owner product editor.
+- Removed the corresponding client payload fields and server-side boolean requirements. Existing supplier reference and supplier cost fields remain optional product metadata; no verification timestamps are fabricated or updated by publication.
+- Product publication still requires a real uploaded product image and descriptive alt text. Image uploads remain restricted to JPEG, PNG or WebP up to 3 MB; the editor reminds the owner to upload only images they own or are authorised to use. The separate image-rights checkbox is removed.
+- Added migration 0006 to remove the database constraint that forced all three verification timestamps to be populated before publication. Existing timestamp values and product records are preserved.
+- This simplifies the owner's workflow; it does not verify supplier stock, shipping eligibility, costs, or image licensing. Those remain operational responsibilities and must be checked before accepting customer orders.
+- Changes are on `development/storefront-build`; Preview migration/deployment and runtime checks are pending. Production was not changed.
