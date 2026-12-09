@@ -372,3 +372,30 @@ Updated: 2026-12-09
 - Recommended rollout: Phase 1 CSV bridge (export paid/eligible NEXSORA orders, import into DSers, manually review supplier/shipping and place orders, then import/sync tracking back into NEXSORA). Phase 2 pursue DSers developer approval for a Channel App and implement API automation only after access is granted.
 - Official references checked 2026-12-09: https://help.dsers.com/partner-account-registration-for-third-party-app-integrations-2/ ; https://www.dsers.com/en/integration ; https://help.dsers.com/dsers-doesnt-support-your-platform-use-csv-upload-to-connect-your-store/ ; https://www.dsers.dev/ .
 - This supersedes any earlier assumption that a custom Vercel storefront can immediately connect to DSers through a generally available merchant API. No DSers account has been connected and no integration has been tested yet.
+
+
+## DSers CSV fulfilment bridge — implemented in development
+
+Updated: 2026-12-09
+
+- Merged PR #1: https://github.com/Nexora-Apparel/nexsora-storefront/pull/1
+- Squash merge commit: `deb43cd5cdf4197963788ad39c7a73c931dfa198`.
+- Feature branch head before merge: `91384ecbc20b752712198cd9a4e5fc810074d92c`.
+- GitHub Actions run `48278125385` completed SUCCESS on feature head; syntax checks, browser module checks, relative CommonJS import resolution and DSers CSV unit tests all passed. The DSers test suite contains 3 tests.
+- Added additive migration `database/migrations/0004_dsers_product_skus.sql`: immutable unique SKU for each product, generated with an NXS- prefix. Product slug changes do not alter the DSers SKU.
+- Applied migration to Preview Neon child branch `br-wandering-heart-aw72hnsu`. Read-only verification confirms `products.dsers_sku` exists, is NOT NULL and has a generation default. Production main branch was not changed.
+- Added authenticated monolith route `GET /api/admin/dsers/export?type=products|orders`, implemented under `lib/handlers/admin/dsers-export.js`. No extra API function was added; `api/index.js` remains the single serverless entry point.
+- Product export follows DSers template columns: Product ID, SKU, Supplier URL, SKU (Supplier SKU). IDs are product UUIDs; SKUs are stable NXS identifiers. Supplier URL is included only when the saved supplier reference is a valid HTTP(S) URL; supplier SKU remains blank for mapping inside DSers.
+- Order export follows DSers order CSV fields. It includes only orders with status paid/processing and a non-null payment_verified_at. It validates destination country (full name), address, province, city, postal code and phone. Address2 defaults to "Not Applicable" if absent. If any eligible order has incomplete required delivery data, the export fails closed with order numbers rather than silently omitting those orders.
+- Added two download controls to the existing Admin > Products view. No storefront redesign or checkout activation was made.
+- Added 3 Node tests for CSV quoting, shipping-address normalization and rejection of country codes/incomplete address data.
+- DSers remains a manual fulfilment bridge at this stage: import the product CSV, map each product SKU to the supplier SKU and destination-specific warehouse inside DSers, then upload paid-order CSVs. The owner must review destination, supplier warehouse, stock and shipping method and place supplier orders manually. No automatic DSers order placement or tracking sync is claimed.
+- The order export route is built for the existing orders schema, but checkout is still disabled and no paid production/preview orders exist; therefore real order CSV import has not yet been end-to-end tested.
+- No Preview deployment or live DSers account connection has been confirmed for this merge. Vercel Preview deployment remains subject to deployment quota and must be verified before runtime acceptance.
+
+### Next DSers stage
+1. Deploy merged development head to Preview and verify authenticated product CSV download.
+2. Configure a DSers CSV-upload account, import product CSV and map a real test product to a supplier/warehouse.
+3. Complete a controlled test order only when checkout/payment and test-order budget are available; validate the order CSV against DSers' downloaded template and verify tracking/returns workflow.
+4. Apply migration 0004 to Production main only before any production deployment containing code that reads `dsers_sku`.
+5. Pursue DSers Open API Channel App approval for later automation; retain CSV fallback until the API access and end-to-end tests are complete.
