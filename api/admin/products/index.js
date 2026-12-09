@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
       const rows = await sql`
         SELECT p.id, p.slug, p.name, p.description, p.category, p.price_usd_cents,
           p.compare_at_usd_cents, p.stock_status, p.publish_status, p.featured,
-          p.supplier_verified_at, p.shipping_verified_at, p.image_rights_verified_at,
+          p.supplier_reference, p.supplier_cost_usd_cents, p.supplier_verified_at, p.shipping_verified_at, p.image_rights_verified_at,
           p.created_at, p.updated_at,
           (SELECT pi.public_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.sort_order,pi.created_at LIMIT 1) AS image_url
         FROM products p
