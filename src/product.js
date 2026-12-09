@@ -56,7 +56,8 @@ const slug = new URLSearchParams(location.search).get("slug");
     const add = document.createElement("button");
     add.className = "primary-link product-detail-add";
     add.type = "button";
-    add.textContent = "Add to bag";
+    add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : "Pre-order unavailable";
+    add.disabled = product.stockStatus !== "in-stock";
     add.addEventListener("click", () => {
       cart = writeCart(addToCart(cart, product.id, 1));
       updateCartCount();
