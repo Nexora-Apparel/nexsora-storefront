@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#171714">
+  <title>Store Manager — NEXSORA</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="Store manager navigation">
+      <a class="brand" href="/" aria-label="NEXSORA storefront"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav>
+        <a class="nav-item active" href="#overview" data-view="overview">Overview</a>
+        <a class="nav-item" href="#products" data-view="products">Products</a>
+        <a class="nav-item" href="#reviews" data-view="reviews">Reviews & ratings</a>
+        <a class="nav-item" href="#messages" data-view="messages">Customer messages</a>
+        <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
+        <a class="nav-item" href="#settings" data-view="settings">Store settings</a>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Storefront preview <a href="/">View website ↗</a></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">NEXSORA / CONTROL CENTRE</span><h1 id="page-title">Store overview</h1></div><span class="account-chip">Owner workspace · setup pending</span></header>
+      <section class="connection-alert" role="status">
+        <span class="alert-icon">!</span><div><strong>Dashboard connection is not active yet</strong><p>This interface is the control-panel shell. Product edits, image uploads, review replies and customer conversations will stay locked until private owner sign-in and the store database are connected. No public visitor can use this page to change store data.</p></div>
+      </section>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
+        <div class="metric-grid">
+          <article class="metric"><span>Live products</span><strong>—</strong><small>Awaiting database connection</small></article>
+          <article class="metric"><span>Orders</span><strong>—</strong><small>Order management not connected</small></article>
+          <article class="metric"><span>Reviews to answer</span><strong>—</strong><small>Customer review feed not connected</small></article>
+          <article class="metric"><span>Customer messages</span><strong>—</strong><small>Inbox not connected</small></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Store management</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick-card" data-go="products"><span class="quick-icon">＋</span><strong>Manage products</strong><small>Names, descriptions, prices, images and availability</small></button>
+          <button class="quick-card" data-go="reviews"><span class="quick-icon">★</span><strong>Reviews & ratings</strong><small>Moderate genuine reviews and publish owner replies</small></button>
+          <button class="quick-card" data-go="messages"><span class="quick-icon">✉</span><strong>Customer inbox</strong><small>Handle product, delivery and order enquiries</small></button>
+          <button class="quick-card" data-go="trust"><span class="quick-icon">✓</span><strong>Trust centre</strong><small>Shipping, returns, contact and payment information</small></button>
+        </div>
+      </section>
+
+      <section class="view" id="view-products">
+        <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2><p>Control product content and USD pricing. Changes will publish only after saving through the secured backend.</p></div><button class="primary" disabled>＋ Add product</button></div>
+        <div class="toolbar"><input type="search" placeholder="Search products" disabled><select disabled><option>All categories</option></select><select disabled><option>All statuses</option></select></div>
+        <div class="empty-state"><span>▧</span><h3>Product manager awaiting connection</h3><p>Once connected, you can add products, upload or replace images, edit names and descriptions, set USD prices, manage stock status and preview changes before publishing.</p></div>
+      </section>
+
+      <section class="view" id="view-reviews">
+        <div class="section-heading"><div><p class="eyebrow">CUSTOMER VOICE</p><h2>Reviews & ratings</h2><p>Review moderation, star ratings and public owner responses.</p></div></div>
+        <div class="review-policy"><strong>Review integrity is built in</strong><p>Only real customer submissions will count toward ratings. Verified-purchase labels will be shown only when an order can be matched. Reviews cannot be fabricated, silently rewritten or selectively inflated.</p></div>
+        <div class="empty-state"><span>☆</span><h3>No review feed connected</h3><p>When enabled, you can read reviews, filter by rating, report abuse, publish a reply under the NEXSORA store account and track whether a response has been sent.</p></div>
+      </section>
+
+      <section class="view" id="view-messages">
+        <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>A shared inbox for customer enquiries and order support.</p></div></div>
+        <div class="empty-state"><span>✉</span><h3>Customer inbox awaiting connection</h3><p>The inbox will support customer identity and order context, message history, status, internal notes and replies. Email or WhatsApp replies will be sent only after the relevant channel is configured and verified.</p></div>
+      </section>
+
+      <section class="view" id="view-trust">
+        <div class="section-heading"><div><p class="eyebrow">BUYER CONFIDENCE</p><h2>Trust centre</h2><p>Manage the information customers need before placing an order.</p></div></div>
+        <div class="trust-grid">
+          <article><span>01</span><h3>Shipping & delivery</h3><p>Destination-specific shipping costs, delivery estimates, tracking and fulfilment terms.</p><em>Policy setup required</em></article>
+          <article><span>02</span><h3>Returns & refunds</h3><p>Clear eligibility, time limits, return process, refund timing and contact route.</p><em>Policy setup required</em></article>
+          <article><span>03</span><h3>Secure payments</h3><p>Accurate Paystack payment information and supported currencies. No security claims until verified.</p><em>Payment verification pending</em></article>
+          <article><span>04</span><h3>Contact & support</h3><p>Verified support email, response expectations and customer-care channels.</p><em>Contact verification required</em></article>
+          <article><span>05</span><h3>Privacy & legal</h3><p>Privacy notice, terms, cookies and applicable US/EU customer rights.</p><em>Legal review required</em></article>
+          <article><span>06</span><h3>Ratings transparency</h3><p>Average rating, total review count, rating distribution and verified-purchase criteria.</p><em>Review system not connected</em></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="section-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>Store settings</h2><p>Core store configuration and owner access.</p></div></div>
+        <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Not configured — dashboard writes disabled</span></div><div><strong>Payment status</strong><span>Checkout disabled pending Paystack USD verification</span></div></div>
+      </section>
+      <footer> NEXSORA STORE MANAGER <span>Private owner tools · Never share admin credentials</span></footer>
+    </main>
+  </div>
+</body>
+</html>
