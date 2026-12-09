@@ -1,6 +1,6 @@
 import { mountWhatsAppContact } from "./lib/whatsapp.js";
 
-import { loadActiveProducts, formatUsd } from "./data/products.js";
+import { loadActiveProducts, isCatalogueLoaded, formatUsd } from "./data/products.js";
 import { calculateCartSubtotal, updateCartQuantity } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
 
@@ -21,6 +21,12 @@ const updateHeader = () => document.querySelectorAll(".cart-count").forEach((nod
 
 function render() {
   updateHeader();
+  if (!isCatalogueLoaded()) {
+    lines.textContent = "Your saved bag is waiting for the catalogue to reconnect. Refresh this page shortly.";
+    empty.hidden = true;
+    summary.hidden = true;
+    return;
+  }
   const byId = new Map(catalogue.map((product) => [product.id, product]));
   const valid = cart.filter((item) => byId.has(item.productId));
   if (valid.length !== cart.length) cart = writeCart(valid);
