@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/checkout-status", "destination": "/api/config?resource=checkout-status" },
-    { "source": "/api/policies", "destination": "/api/products?resource=policies" }
+    { "source": "/api", "destination": "/api/index?route=config" },
+    { "source": "/api/:path*", "destination": "/api/index?route=:path*" }
   ]
 }
