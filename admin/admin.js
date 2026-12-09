@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
 const titles={overview:"Store overview",products:"Products",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="trust")loadPolicies();}
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
@@ -200,4 +200,63 @@ policyForm.addEventListener("submit",async event=>{
   const messages={400:"Check the title and policy content. Published policies require at least 40 characters.",401:"Your owner session has expired. Sign in again."};
   showPolicyMessage(messages[error.status]||"Policy could not be saved. Check the database connection and try again.",true);
  }finally{savePolicyButton.disabled=false;savePolicyButton.textContent="Save policy";}
+});
+
+
+// Reviews & ratings moderation. All new submissions remain private until explicitly published.
+const reviewList=document.querySelector("#review-list");
+const reviewMessage=document.querySelector("#review-message");
+let reviewCache=[];
+let reviewSequence=0;
+function showReviewMessage(message,isError=false){
+ reviewMessage.textContent=message;reviewMessage.hidden=!message;reviewMessage.classList.toggle("error",isError);
+}
+async function loadReviews(){
+ const sequence=++reviewSequence;
+ reviewList.innerHTML='<div class="empty-state"><h3>Loading reviews…</h3></div>';
+ const params=new URLSearchParams();
+ const q=document.querySelector("#review-search").value.trim();
+ const status=document.querySelector("#review-status").value;
+ const rating=document.querySelector("#review-rating").value;
+ if(q)params.set("q",q);if(status)params.set("status",status);if(rating!=="0")params.set("rating",rating);
+ try{
+  const data=await request("/api/admin/reviews"+(params.size?"?"+params.toString():""));
+  if(sequence!==reviewSequence)return;
+  reviewCache=data.reviews||[];
+  if(!reviewCache.length){
+   reviewList.innerHTML='<div class="empty-state"><span>☆</span><h3>No reviews found</h3><p>Customer submissions will appear here when the review intake is connected.</p></div>';
+   return;
+  }
+  reviewList.innerHTML=reviewCache.map(r=>'<article class="review-card" data-review-card="'+escapeHtml(r.id)+'">'+
+   '<div class="review-card-head"><div><strong>'+escapeHtml(r.customer_name)+'</strong><small>'+escapeHtml(r.customer_email)+' · '+new Date(r.created_at).toLocaleString()+'</small></div>'+
+   '<span class="status-pill '+escapeHtml(r.status)+'">'+escapeHtml(r.status)+'</span></div>'+
+   '<div class="review-card-meta"><span class="review-stars" aria-label="'+r.rating+' out of 5 stars">'+('★'.repeat(r.rating))+('☆'.repeat(5-r.rating))+'</span><span>'+escapeHtml(r.product_name)+'</span>'+
+   '<span>'+ (r.verification_status==="verified-purchase"?"Verified purchase":"Unverified purchase")+'</span></div>'+
+   '<p class="review-copy">'+escapeHtml(r.review_text)+'</p>'+
+   '<label>Moderation status<select data-review-status>'+["pending","published","rejected","flagged"].map(s=>'<option value="'+s+'" '+(r.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></label>'+
+   '<label>Public owner reply<textarea data-review-reply rows="3" maxlength="2000" placeholder="Write a response from NEXSORA">'+escapeHtml(r.owner_reply||"")+'</textarea></label>'+
+   '<div class="review-card-actions"><button class="primary" type="button" data-save-review>Save review</button></div></article>').join("");
+ }catch(error){
+  if(sequence!==reviewSequence)return;
+  reviewList.innerHTML='<div class="empty-state"><h3>Review feed unavailable</h3><p>Could not load reviews. Check your owner session and database connection.</p></div>';
+ }
+}
+["review-search","review-status","review-rating"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="review-search"?"input":"change",loadReviews));
+reviewList.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-save-review]");
+ if(!button)return;
+ const card=button.closest("[data-review-card]");
+ const id=card?.dataset.reviewCard;
+ if(!id)return;
+ const status=card.querySelector("[data-review-status]").value;
+ const ownerReply=card.querySelector("[data-review-reply]").value;
+ button.disabled=true;button.textContent="Saving…";
+ try{
+  await request("/api/admin/reviews",{method:"PATCH",body:JSON.stringify({id,status,ownerReply})});
+  showReviewMessage("Review moderation and reply saved.");
+  await loadReviews();
+ }catch(error){
+  showReviewMessage(error.status===401?"Your owner session has expired. Sign in again.":"Review could not be saved. Refresh and try again.",true);
+  button.disabled=false;button.textContent="Save review";
+ }
 });
