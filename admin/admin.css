@@ -78,3 +78,5 @@
 .status-pill.pending,.status-pill.flagged{background:#fff2df;color:#875c21}
 .status-pill.rejected{background:#f1e8e6;color:#8b4a40}
 @media(max-width:540px){.review-card{padding:14px}.review-card-head{align-items:flex-start}}
+
+.dsers-panel{margin:16px 0}.dsers-panel .editor-actions{justify-content:flex-start;flex-wrap:wrap}.dsers-panel .editor-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:6px;padding:10px 14px;font:inherit;font-size:12px}.dsers-panel small{display:block;margin-top:10px;color:var(--muted);line-height:1.5}
