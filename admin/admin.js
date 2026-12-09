@@ -85,15 +85,57 @@ productRows.addEventListener("click",async event=>{
   catch(error){showProductMessage("Could not archive this product. Refresh and try again.",true);archive.disabled=false;}
  }
 });
+async function uploadProductImage(productId,file,form){
+ if(!file)return;
+ if(file.size>3*1024*1024)throw new Error("Image must be 3 MB or smaller.");
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use a JPEG, PNG or WebP image.");
+ const altText=String(form.elements.imageAlt.value||"").trim();
+ const rightsSource=String(form.elements.imageRightsSource.value||"").trim();
+ if(altText.length<5)throw new Error("Add descriptive image alt text (at least 5 characters).");
+ if(rightsSource.length<5||!form.elements.imageRightsVerified.checked)throw new Error("Confirm image rights and record the source before uploading.");
+ const dataUrl=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("The image file could not be read."));reader.readAsDataURL(file);
+ });
+ await request("/api/admin/products/image",{method:"POST",body:JSON.stringify({
+  productId,contentType:file.type,data:dataUrl,altText,rightsSource,imageRightsVerified:true
+ })});
+}
 productForm.addEventListener("submit",async event=>{
  event.preventDefault();productFormError.hidden=true;saveProductButton.disabled=true;saveProductButton.textContent="Saving…";
- const payload=productPayload(productForm),id=productForm.elements.id.value;
+ const form=productForm,payload=productPayload(form),id=form.elements.id.value,file=form.elements.productImage.files[0];
  try{
-  const data=await request(id?"/api/admin/products/"+encodeURIComponent(id):"/api/admin/products",{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
-  closeProductEditor();showProductMessage(id?"Product updated.":"Product created.");await loadProducts();
+  let productId=id;
+  if(!productId){
+   if(file){
+    const draft=Object.assign({},payload,{publishStatus:"draft"});
+    const created=await request("/api/admin/products",{method:"POST",body:JSON.stringify(draft)});
+    productId=created.product.id;
+    saveProductButton.textContent="Uploading image…";
+    await uploadProductImage(productId,file,form);
+    if(payload.publishStatus!=="draft"){
+     saveProductButton.textContent="Publishing…";
+     await request("/api/admin/products/"+encodeURIComponent(productId),{method:"PATCH",body:JSON.stringify(payload)});
+    }
+   }else{
+    await request("/api/admin/products",{method:"POST",body:JSON.stringify(payload)});
+   }
+  }else{
+   if(file){saveProductButton.textContent="Uploading image…";await uploadProductImage(productId,file,form);}
+   saveProductButton.textContent="Saving product…";
+   await request("/api/admin/products/"+encodeURIComponent(productId),{method:"PATCH",body:JSON.stringify(payload)});
+  }
+  closeProductEditor();showProductMessage("Product saved successfully.");await loadProducts();
  }catch(error){
-  const messages={400:"Check the product fields and verification checks. Product publication also requires an image; image management is the next module.",409:"That product URL slug is already in use. Change the slug and save again.",401:"Your owner session has expired. Sign in again."};
-  productFormError.textContent=messages[error.status]||"The product could not be saved. Check the fields and database connection.";productFormError.hidden=false;
+  const messages={
+   400:"Check the product fields and publication checks. Publishing requires a verified image, supplier and shipping checks.",
+   401:"Your owner session has expired. Sign in again.",
+   409:"That product URL slug is already in use. Change the slug and save again.",
+   503:"Image storage is not connected yet, or the upload service is temporarily unavailable. The product may have been saved as a draft."
+  };
+  productFormError.textContent=error.message||messages[error.status]||"The product could not be saved. Check the fields and storage configuration.";
+  if(error.status)productFormError.textContent=messages[error.status]||productFormError.textContent;
+  productFormError.hidden=false;
+  await loadProducts();
  }finally{saveProductButton.disabled=false;saveProductButton.textContent="Save product";}
 });
 
