@@ -112,3 +112,33 @@ Current development branch HEAD before this ledger update: `ea31f2f5e643aae80e31
 2. Test owner login, create draft, upload a real permitted image, save and publish only after all checks.
 3. Verify `/api/products`, `/shop/`, `/product/`, and `/cart/` in the deployed preview.
 4. Implement review moderation and customer inbox after catalogue upload passes.
+
+
+## Stage: Reviews & ratings manager — implementation in progress
+
+Updated: 2026-12-09
+
+- Added `lib/handlers/admin/reviews.js` for owner-authenticated review listing, filtering by moderation status/rating/search, status changes (pending/published/rejected/flagged), and public owner replies.
+- Added monolith route `/api/admin/reviews` in `api/index.js`; no additional Vercel function was created.
+- Replaced the admin Reviews & Ratings placeholder with a moderation workspace: customer/product search, rating/status filters, review text, verified-purchase indicator, moderation control and owner reply editor.
+- Added review workspace styling and updated the admin status banner.
+- Moderation changes are recorded in `audit_events`.
+- Public review intake is **not implemented yet**. Existing review records can be moderated; no customer-facing submission route/form is available yet.
+- No reviews, ratings or verified-purchase claims have been seeded or fabricated.
+- Runtime validation is pending because the current monolith deployment remains blocked by Vercel build/deployment limits.
+- GitHub Actions push run lookup for latest commit `40de2b82a9f9455223429d441c06cc11cb936726` returned no run; CI result is therefore not claimed.
+
+### Review manager commits
+- `388920220c1bf690bcc21e7f40f806c5f14fe1c5` — add review moderation API handler.
+- `ea28fa32d3d52b0f996e39eec761ea457c4b558f` — route review manager through monolith.
+- `5d6eb105d079560385e8c3996d0f259c8ccfc60d` — add admin review workspace markup.
+- `11b9a139a64fd54ee4126fc6b5fef10f2eda6cc8` — connect moderation UI and owner replies.
+- `c0765fdfdf8a31bb927c82b54f6fdafcb0e620ef` — add review manager styling.
+- `40de2b82a9f9455223429d441c06cc11cb936726` — clarify review intake vs moderation status.
+
+### Next
+1. Add safe public review submission intake; all new submissions must remain pending.
+2. Add public display of published reviews and server-calculated rating aggregates.
+3. Add order/email matching before applying verified-purchase status.
+4. Add centralized abuse/rate controls before enabling public submissions.
+5. Validate CI, deploy preview and runtime-test the complete review workflow.
