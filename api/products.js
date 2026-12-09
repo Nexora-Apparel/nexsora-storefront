@@ -5,6 +5,16 @@ module.exports = async (req, res) => {
   if (req.method !== "GET") return rejectMethod(res, ["GET"]);
   try {
     const sql = database();
+    if (req.query?.resource === "policies") {
+      const policies = await sql`
+        SELECT policy_key, title, body, updated_at
+        FROM store_policies
+        WHERE is_published = true
+        ORDER BY policy_key
+      `;
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+      return res.status(200).json({ ok: true, policies });
+    }
     const rows = await sql`
       SELECT p.id, p.slug, p.name, p.description, p.category,
         p.price_usd_cents, p.compare_at_usd_cents, p.stock_status, p.featured,
