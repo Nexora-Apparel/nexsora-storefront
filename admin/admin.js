@@ -27,7 +27,7 @@ function showProductMessage(message,isError=false){productMessage.textContent=me
 function productPayload(form){const data=new FormData(form);return {
  name:data.get("name"),slug:data.get("slug"),description:data.get("description"),category:data.get("category"),
  price:data.get("price"),compareAt:data.get("compareAt"),stockStatus:data.get("stockStatus"),
- publishStatus:data.get("publishStatus"),supplierReference:data.get("supplierReference"),supplierCost:data.get("supplierCost"),
+ publishStatus:data.get("publishStatus"),supplierReference:data.get("supplierReference"),supplierCost:data.get("supplierCost"),supplierStockQuantity:data.get("supplierStockQuantity"),
  featured:data.has("featured")
 };}
 async function loadProducts(){
@@ -43,7 +43,7 @@ async function loadProducts(){
   if(sequence!==productRequestSequence)return;
   productCache=data.products||[];
   if(!productCache.length){productRows.innerHTML='<tr><td colspan="6" class="table-empty">No products found. Add a product record to begin.</td></tr>';return;}
-  productRows.innerHTML=productCache.map(p=>'<tr><td><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.slug)+' · SKU: '+escapeHtml(p.dsers_sku||'pending migration')+'</small></td><td>'+escapeHtml(p.category)+'</td><td>'+usd.format(p.price_usd_cents/100)+'</td><td>'+escapeHtml(p.stock_status)+'</td><td><span class="status-pill '+escapeHtml(p.publish_status)+'">'+escapeHtml(p.publish_status)+'</span></td><td><button class="table-action" type="button" data-edit-product="'+escapeHtml(p.id)+'">Edit</button>'+(p.publish_status!=="archived"?' <button class="table-action danger" type="button" data-archive-product="'+escapeHtml(p.id)+'">Archive</button>':'')+'</td></tr>').join("");
+  productRows.innerHTML=productCache.map(p=>'<tr><td><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.slug)+' · SKU: '+escapeHtml(p.dsers_sku||'pending migration')+'</small></td><td>'+escapeHtml(p.category)+'</td><td>'+usd.format(p.price_usd_cents/100)+'</td><td>'+escapeHtml(p.stock_status)+(p.supplier_stock_quantity!=null?' · supplier: '+Number(p.supplier_stock_quantity).toLocaleString('en-US'):'')+'</td><td><span class="status-pill '+escapeHtml(p.publish_status)+'">'+escapeHtml(p.publish_status)+'</span></td><td><button class="table-action" type="button" data-edit-product="'+escapeHtml(p.id)+'">Edit</button>'+(p.publish_status!=="archived"?' <button class="table-action danger" type="button" data-archive-product="'+escapeHtml(p.id)+'">Archive</button>':'')+'</td></tr>').join("");
  }catch(error){if(sequence!==productRequestSequence)return;productRows.innerHTML='<tr><td colspan="6" class="table-empty">Could not load products. Refresh the catalogue to retry.</td></tr>';showProductMessage("Catalogue request failed. Check your owner session and database connection.",true);}
 }
 function openProductEditor(product){
@@ -61,6 +61,7 @@ function openProductEditor(product){
  form.featured.checked=Boolean(product?.featured);
  form.supplierReference.value=product?.supplier_reference||"";
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
+ form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
