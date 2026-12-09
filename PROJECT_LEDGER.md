@@ -688,3 +688,15 @@ Updated: 2026-12-09
 - GitHub Actions source validation run #129 / `48376046655`: SUCCESS.
 - Preview deployment attempt for source commit `0d6a69e4fc1e0a2caa38bb8cceca16cfe4ec2150` was blocked by Vercel API deployment quota (`api-deployments-free-per-day`, HTTP 402, retry after 24 hours). No deployment or browser runtime test is claimed. Production remains unchanged.
 - Follow-up: once Vercel deployment quota resets, deploy the development branch to Preview and test owner-only visibility, quantity validation, and a public `/api/products` response to confirm no exact supplier quantity is exposed. Then associate the 18,000 count with the correct supplier variant only.
+
+
+## Stage: Owner-managed homepage hero and collection images — 2026-12-09
+
+- Added a homepage media manager under Admin → Store settings. The owner can upload and replace four independent image assets: homepage hero, Home essentials collection, Lifestyle finds collection, and Personal care collection.
+- Each image slot has an editable descriptive alt-text field and an owner-side preview. Upload accepts JPEG, PNG and WebP up to 5 MB, validates file signatures, and stores assets in the existing public Vercel Blob store. The public URLs are saved in the Preview database homepage_content singleton.
+- Added migration `database/migrations/0009_homepage_media.sql` and applied the additive table creation and singleton initialization to Neon Preview branch `br-wandering-heart-aw72hnsu`. Production database was not changed.
+- Added public read-only `/api/homepage-content` and owner-authenticated `/api/admin/homepage` routes. Admin image writes require a valid owner session; the public endpoint returns only the four image URLs and alt text. No supplier stock or other private product fields are exposed.
+- Homepage hero and collection image slots now load their saved images at runtime. Existing decorative CSS artwork remains as a fallback until an image is uploaded; existing headings, collection labels, links, and responsive layout are retained.
+- Source changes are on `development/storefront-build`; latest source commit is recorded in GitHub history. CI and Preview deployment/runtime validation are pending. No claim is made that the new controls are live yet.
+- No images have yet been uploaded through the new owner controls. The generated concept image is not automatically assigned; the owner can upload the image they choose from the admin workspace.
+- Production website and Production database remain unchanged.
