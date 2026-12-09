@@ -92,7 +92,7 @@ productForm.addEventListener("submit",async event=>{
   const data=await request(id?"/api/admin/products/"+encodeURIComponent(id):"/api/admin/products",{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
   closeProductEditor();showProductMessage(id?"Product updated.":"Product created.");await loadProducts();
  }catch(error){
-  const messages={400:"Check the product fields. Publishing requires all three verification checks.",409:"That product URL slug is already in use. Change the slug and save again.",401:"Your owner session has expired. Sign in again."};
+  const messages={400:"Check the product fields and verification checks. Product publication also requires an image; image management is the next module.",409:"That product URL slug is already in use. Change the slug and save again.",401:"Your owner session has expired. Sign in again."};
   productFormError.textContent=messages[error.status]||"The product could not be saved. Check the fields and database connection.";productFormError.hidden=false;
  }finally{saveProductButton.disabled=false;saveProductButton.textContent="Save product";}
 });
