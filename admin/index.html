@@ -88,6 +88,15 @@
             <label>Supplier cost (USD)<input name="supplierCost" type="number" min="0" step="0.01"></label>
           </div>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
+          <div class="image-upload-panel">
+            <strong>Product image</strong>
+            <p>Upload a JPEG, PNG or WebP image up to 3 MB. Use images you own or have permission to use.</p>
+            <label class="full-label">Choose image<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <div class="editor-grid">
+              <label>Image description (alt text)<input name="imageAlt" maxlength="240" placeholder="Describe the product shown"></label>
+              <label>Image rights source<input name="imageRightsSource" maxlength="500" placeholder="Supplier permission, own photo, licence URL…"></label>
+            </div>
+          </div>
           <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
           <div class="verification-panel"><strong>Publication checks</strong><p>Only mark a check after verifying the corresponding evidence. All three are required before publishing.</p>
             <label class="check-line"><input type="checkbox" name="supplierVerified"> Supplier and current stock/price verified</label>
