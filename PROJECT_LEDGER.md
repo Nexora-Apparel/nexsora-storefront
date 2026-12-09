@@ -195,3 +195,33 @@ Updated: 2026-12-09
 5. Publish accurate store policies and verify contact mailbox delivery.
 6. Verify Paystack USD acceptance/settlement and end-to-end payment handling before enabling checkout.
 7. Promote to production only after these release gates pass.
+
+
+
+## Stage: Pre-production hardening — admin authentication
+
+Updated: 2026-12-09
+
+- Fixed owner setup partial-commit risk: admin user, session row and audit event are now created in one PostgreSQL statement. If session or audit insertion fails, the owner insert rolls back with it. A transaction-scoped advisory lock serializes simultaneous first-owner setup attempts.
+- Added shared `lib/admin-rate-limit.js` with atomic fixed-window counters and SHA-256 pseudonym keys. Raw email and IP values are not stored in the limiter table.
+- Login limits: 8 attempts per normalized email per 15 minutes and 30 attempts per client IP per 15 minutes. Both dimensions are enforced before password verification.
+- Owner setup limit: 5 attempts per client IP per hour.
+- Added `database/migrations/0003_admin_auth_rate_limits.sql`.
+- Applied the migration to Neon main branch `br-sparkling-scene-aw9rrrrt`; verified all four expected columns on `admin_auth_attempt_limits`.
+- Preserved the one-function monolith: `api/index.js` remains the only file in `api/`.
+- GitHub Actions validation run `48275002936` (run #55) passed for commit `9b2b1c50b493cb1bbf3711cfb27a194754bce1d3`.
+- No live login/setup request was sent as part of validation; end-to-end auth runtime testing remains pending.
+- The setup route still requires the one-time `NEXSORA_ADMIN_SETUP_TOKEN`; the owner account already exists and that token was previously removed. Do not recreate it for ordinary use.
+
+### Commits
+- `aa97e07c64ea48f772c0ff1c125d43db868d1788` — add atomic auth rate-limit helper.
+- `4c0b8f574b3746585f4cabd70bda532d376fd531` — rate limit login by email and IP.
+- `325220811e11e8f2039a9e9cfe4b32dace57d500` — atomic and rate-limited owner setup.
+- `fd5d524a6e2d3b8ac19d446a9ce426be9e5dd0b1` — correct setup module paths.
+- `cb651a763a65947f262e1c6c0bfda4b1d38db8bf` — add auth rate-limit migration.
+- `9b2b1c50b493cb1bbf3711cfb27a194754bce1d3` — use typed PostgreSQL interval arithmetic.
+
+### Next
+1. Confirm Vercel Preview deployment for the hardened commit.
+2. Run runtime smoke tests against Preview without creating fake customer data.
+3. Continue the remaining API/security review, then catalogue, policy and payment readiness gates.
