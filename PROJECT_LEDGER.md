@@ -745,3 +745,15 @@ Updated: 2026-12-09
 - Attempted a fresh Preview deployment for current branch HEAD `ee2ce7136fd59a4016d9c2ae4b37044c7efdc10a` after the 3 MB upload hardening. Vercel rejected it with HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created for this latest source commit.
 - The last successful Preview deployment remains `dpl_CpcsCHAzokn8LCYMv1quwoGai12F` / `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`, running commit `128e62c07fdf0593f5562009676301013fffac18`. Public homepage API and unauthenticated admin-denial smoke tests passed on that deployment. It predates the 3 MB upload-limit adjustment.
 - No CLI deployment fallback is available in this workspace. Billing/plan settings were not changed. Production remains untouched.
+
+
+### Custom domain Cloudflare/Vercel connection investigation — 2026-12-09
+
+- Confirmed Cloudflare zone `shopnexsora.store` is already active in the connected Cloudflare account; assigned authoritative nameservers are `laura.ns.cloudflare.com` and `matias.ns.cloudflare.com`. No nameserver changes were required.
+- Existing Cloudflare website DNS is DNS-only: apex A `76.76.21.21`, `www` CNAME to apex. Existing Cloudflare MX, SPF, DKIM and Google verification TXT records were preserved. SSL mode is `Full` with active certificate status.
+- Public domain currently returns an older NEXORA-APPAREL storefront, not the new NEXSORA storefront.
+- Added `shopnexsora.store` to Vercel project `nexsora-storefront` (project `prj_8eGjTuUfOBQ91s7Czl5IaSOlTGq8`), but Vercel reports `verified=false` and requires TXT `_vercel.shopnexsora.store = vc-domain-verify=shopnexsora.store,21657472573fce641b97`.
+- Created the required TXT record in Cloudflare (record ID `3beec4f35653423cb8d938c09ae84908`).
+- Vercel verification returned `existing_project_domain`: the domain is already attached to a different Vercel project/account. The connected Vercel team exposes only the new project and cannot inspect/remove the other assignment. No DNS records were changed except adding the verification TXT; no email records, nameservers, or production deployment were changed.
+- Next requirement: release/remove `shopnexsora.store` from its previous Vercel project/account (or obtain a Vercel domain move approval/token), then retry verification for the new project. After apex verifies, attach `www.shopnexsora.store` as a 308 redirect to the apex. Keep website records DNS-only during Vercel verification; do not orange-cloud proxy until origin certificate/domain checks pass.
+- Current working new-store Preview remains `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`. The custom domain has not been switched successfully.
