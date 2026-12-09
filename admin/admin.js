@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
 const titles={overview:"Store overview",products:"Products",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();}
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="trust")loadPolicies();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
@@ -95,4 +95,65 @@ productForm.addEventListener("submit",async event=>{
   const messages={400:"Check the product fields and verification checks. Product publication also requires an image; image management is the next module.",409:"That product URL slug is already in use. Change the slug and save again.",401:"Your owner session has expired. Sign in again."};
   productFormError.textContent=messages[error.status]||"The product could not be saved. Check the fields and database connection.";productFormError.hidden=false;
  }finally{saveProductButton.disabled=false;saveProductButton.textContent="Save product";}
+});
+
+
+// Trust Centre: private drafts and explicitly published customer policies.
+const policyForm=document.querySelector("#policy-form");
+const policyKey=document.querySelector("#policy-key");
+const policyTitle=document.querySelector("#policy-title");
+const policyBody=document.querySelector("#policy-body");
+const policyPublished=document.querySelector("#policy-published");
+const policyStatus=document.querySelector("#trust-policy-status");
+const policyMessage=document.querySelector("#policy-message");
+const savePolicyButton=document.querySelector("#save-policy-button");
+const policyDefaults={
+ shipping:"Shipping & delivery",returns:"Returns & refunds",contact:"Contact & customer support",
+ privacy:"Privacy notice",terms:"Terms of service"
+};
+let policyCache=[];
+function showPolicyMessage(message,isError=false){
+ policyMessage.textContent=message;policyMessage.hidden=!message;
+ policyMessage.classList.toggle("error",isError);
+}
+function selectedPolicy(){return policyCache.find(item=>item.policy_key===policyKey.value)||{
+ policy_key:policyKey.value,title:policyDefaults[policyKey.value],body:"",is_published:false
+};}
+function renderPolicyEditor(){
+ const policy=selectedPolicy();
+ policyTitle.value=policy.title||policyDefaults[policy.policy_key];
+ policyBody.value=policy.body||"";
+ policyPublished.checked=Boolean(policy.is_published);
+ showPolicyMessage("");
+}
+function renderPolicyStatus(){
+ const labels={shipping:"Shipping",returns:"Returns",contact:"Contact",privacy:"Privacy",terms:"Terms"};
+ policyStatus.innerHTML=policyCache.map(policy=>'<article><span>'+escapeHtml(labels[policy.policy_key]||policy.policy_key)+'</span><strong class="status-pill '+(policy.is_published?"published":"draft")+'">'+(policy.is_published?"Published":"Private draft")+'</strong><small>'+(policy.updated_at?"Updated "+new Date(policy.updated_at).toLocaleDateString():"Not configured")+'</small></article>').join("");
+}
+async function loadPolicies(){
+ policyStatus.innerHTML="<p>Loading policy status…</p>";
+ try{
+  const data=await request("/api/admin/policies");
+  policyCache=data.policies||[];
+  renderPolicyStatus();
+  renderPolicyEditor();
+ }catch(error){
+  policyStatus.innerHTML='<p class="inline-status error">Could not load policy records. Check your owner session and database connection.</p>';
+ }
+}
+policyKey.addEventListener("change",renderPolicyEditor);
+policyForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const payload={policyKey:policyKey.value,title:policyTitle.value.trim(),body:policyBody.value,isPublished:policyPublished.checked};
+ if(payload.isPublished&&payload.body.trim().length<40){showPolicyMessage("Add at least 40 characters of confirmed policy content before publishing.",true);return;}
+ savePolicyButton.disabled=true;savePolicyButton.textContent="Saving…";
+ try{
+  const data=await request("/api/admin/policies",{method:"POST",body:JSON.stringify(payload)});
+  policyCache=policyCache.filter(item=>item.policy_key!==data.policy.policy_key).concat(data.policy);
+  renderPolicyStatus();renderPolicyEditor();
+  showPolicyMessage(payload.isPublished?"Policy saved and published.":"Draft saved privately.");
+ }catch(error){
+  const messages={400:"Check the title and policy content. Published policies require at least 40 characters.",401:"Your owner session has expired. Sign in again."};
+  showPolicyMessage(messages[error.status]||"Policy could not be saved. Check the database connection and try again.",true);
+ }finally{savePolicyButton.disabled=false;savePolicyButton.textContent="Save policy";}
 });
