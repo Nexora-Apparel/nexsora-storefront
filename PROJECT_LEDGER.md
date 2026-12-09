@@ -797,3 +797,12 @@ Updated: 2026-12-09
 - The homepage handler now accepts that POST action and reuses the same owner authentication, same-origin protection, database clearing, audit record, and best-effort Blob cleanup path. Existing image uploads remain unchanged.
 - Commits: handler `9466f3e9fcaa1d7b2c3648bf21c2f7db75aad281`; admin client `2206892133eb53d95f6394acad60bc55a01bace4`.
 - Pending: Preview deployment and authenticated browser verification. Production untouched.
+
+
+## 2026-12-09 — Homepage image removal database constraint fix
+- Root cause confirmed from Preview Neon schema: `homepage_content.hero_image_alt`, `home_collection_image_alt`, `lifestyle_collection_image_alt`, and `care_collection_image_alt` are all `NOT NULL`.
+- The removal handler previously set the selected image URL and its alt-text column to `NULL` in the same UPDATE. PostgreSQL rejected the UPDATE, which the handler masked as `homepage_content_unavailable`; the admin UI then displayed its generic “Could not remove this image” message.
+- Fixed `lib/handlers/homepage.js` to clear only the image URL and restore the corresponding default alt text for each of the four slots.
+- Source commit: `0fc7b4be79a4e6efc19aa34857f301a2b6ddb130`.
+- Existing authenticated POST removal route, same-origin validation, audit event and best-effort Blob cleanup remain unchanged.
+- Preview deployment and end-to-end authenticated deletion verification pending. Production remains untouched.
