@@ -243,3 +243,26 @@ Updated: 2026-12-09
 1. Verify the import-resolution CI check passes on the latest branch head.
 2. Verify a READY Preview for the fixed monolith.
 3. Re-run homepage, public catalogue, policies, reviews, admin session and setup-status smoke checks.
+
+
+## Stage: Preview smoke tests — monolith recovered
+
+Updated: 2026-12-09
+
+- Fixed-code Preview deployment: `dpl_A7cN3bzfwALso6ThiVmWWzpaLtLK`
+- Preview URL: `https://nexsora-storefront-4kuyr7hio-nexora-apparel.vercel.app`
+- Deployment state: READY; source commit `50609d46f1029b958869ec6dd891acb721dbdeeb`.
+- GitHub Actions run `48275358094` (run #56) passed, including JavaScript syntax checks and relative CommonJS import resolution across server files.
+- Repeated HTTP smoke checks on the latest READY Preview: 15 paths checked; 10 returned expected HTTP 200, one invalid review slug returned expected HTTP 404, and four protected admin endpoints returned expected HTTP 401 without a session.
+- HTTP 200 paths: `/`, `/shop/`, `/product/`, `/cart/`, `/faq/`, `/policies/`, `/api/products`, `/api/policies`, `/api/admin/auth/setup-status`, `/api/checkout-status`.
+- Expected HTTP 404: `/api/reviews?slug=invalid` (`product_not_found`).
+- Expected HTTP 401: `/api/admin/auth/session`, `/api/admin/products`, `/api/admin/reviews`, `/api/admin/policies`.
+- Catalogue and published-policy APIs returned empty arrays. This is consistent with the verified current database state: no published products and no published policies. No fake data was created.
+- Checkout status remained disabled (`enabled: false`, `status: preparing`).
+- The previous API startup error group is associated with old deployment `dpl_5r8KQYMePnxcj24ZBFpVrRBQwaTc`; the fixed deployment returned expected API responses.
+- POST/write-path tests, authenticated owner workflows, image upload, review submission/moderation, browser interaction and mobile layout testing remain outstanding. The smoke suite does not claim those passed.
+
+### Next
+1. Perform authenticated admin workflow tests without exposing or requesting the owner's password.
+2. Review remaining public write handlers for abuse controls and origin enforcement.
+3. Continue genuine catalogue, policy, support-email and Paystack readiness checks before production promotion.
