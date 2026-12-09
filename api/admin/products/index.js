@@ -1,0 +1,55 @@
+const { setSecurityHeaders, rejectMethod, requireAdmin, validProduct, audit, text, database } = require("../../../lib/admin-products");
+
+module.exports = async (req, res) => {
+  setSecurityHeaders(res);
+  if (!["GET", "POST"].includes(req.method)) return rejectMethod(res, ["GET", "POST"]);
+  try {
+    const admin = await requireAdmin(req, res, req.method === "POST");
+    if (!admin) return;
+    const sql = database();
+    if (req.method === "GET") {
+      const search = text(req.query?.q, 100);
+      const category = text(req.query?.category, 40);
+      const status = text(req.query?.status, 30);
+      const rows = await sql`
+        SELECT p.id, p.slug, p.name, p.description, p.category, p.price_usd_cents,
+          p.compare_at_usd_cents, p.stock_status, p.publish_status, p.featured,
+          p.supplier_verified_at, p.shipping_verified_at, p.image_rights_verified_at,
+          p.created_at, p.updated_at,
+          (SELECT pi.public_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.sort_order,pi.created_at LIMIT 1) AS image_url
+        FROM products p
+        WHERE (${search} = '' OR p.name ILIKE ${'%' + search + '%'} OR p.slug ILIKE ${'%' + search + '%'})
+          AND (${category} = '' OR p.category::text = ${category})
+          AND (${status} = '' OR p.publish_status::text = ${status})
+        ORDER BY p.updated_at DESC LIMIT 200
+      `;
+      return res.status(200).json({ ok: true, products: rows });
+    }
+    const product = validProduct(req.body || {});
+    if (!product || !product.slug) return res.status(400).json({ ok: false, error: "invalid_product" });
+    const supplierRef = text(req.body?.supplierReference, 180) || null;
+    const supplierCost = req.body?.supplierCost === "" || req.body?.supplierCost == null ? null : Number(req.body.supplierCost);
+    if (supplierCost !== null && (!Number.isFinite(supplierCost) || supplierCost < 0 || supplierCost > 99999)) {
+      return res.status(400).json({ ok: false, error: "invalid_supplier_cost" });
+    }
+    const rows = await sql`
+      INSERT INTO products (slug,name,description,category,price_usd_cents,compare_at_usd_cents,
+        stock_status,publish_status,featured,supplier_reference,supplier_cost_usd_cents,
+        supplier_verified_at,shipping_verified_at,image_rights_verified_at,published_at)
+      VALUES (${product.slug},${product.name},${product.description},${product.category}::product_category,
+        ${product.price},${product.compareAt},${product.stockStatus}::product_stock_status,
+        ${product.publishStatus}::product_publish_status,${product.featured},${supplierRef},
+        ${supplierCost === null ? null : Math.round(supplierCost * 100)},
+        ${product.flags.supplier ? new Date().toISOString() : null},
+        ${product.flags.shipping ? new Date().toISOString() : null},
+        ${product.flags.image ? new Date().toISOString() : null},
+        ${product.publishStatus === "published" ? new Date().toISOString() : null})
+      RETURNING id,slug,name,description,category,price_usd_cents,compare_at_usd_cents,stock_status,publish_status,featured,created_at,updated_at
+    `;
+    await audit(sql, admin.id, "product_created", rows[0].id, { publish_status: product.publishStatus });
+    return res.status(201).json({ ok: true, product: rows[0] });
+  } catch (error) {
+    if (error?.code === "23505") return res.status(409).json({ ok: false, error: "product_slug_exists" });
+    return res.status(503).json({ ok: false, error: "products_unavailable" });
+  }
+};
