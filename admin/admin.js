@@ -375,6 +375,9 @@ async function loadHomepageMedia(){
       const [urlKey,altKey]=fields[slot.key];
       homepageMediaForm.elements[slot.alt].value=c[altKey]||slot.fallback;
       setHomepagePreview(slot,c[urlKey],c[altKey]);
+      const panel=homepageMediaForm.querySelector(`[data-homepage-slot="${slot.key}"]`);
+      const remove=panel?.querySelector("[data-remove-homepage-image]");
+      if(remove)remove.hidden=!c[urlKey];
     }
     homepageMediaNotice("");
   }catch(error){homepageMediaNotice("Homepage images could not be loaded. Check your owner session and database connection.",true);}
@@ -387,6 +390,24 @@ function readImageAsBase64(file){
     reader.readAsDataURL(file);
   });
 }
+homepageMediaForm.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-remove-homepage-image]");
+  if(!button)return;
+  const slot=homepageSlots.find(item=>item.key===button.dataset.removeHomepageImage);
+  if(!slot)return;
+  if(!confirm("Remove the saved "+slot.fallback.toLowerCase()+" image? The original design artwork will show again."))return;
+  button.disabled=true;
+  try{
+    await request("/api/admin/homepage",{method:"DELETE",body:JSON.stringify({imageKey:slot.key})});
+    setHomepagePreview(slot,null,"");
+    homepageMediaForm.elements[slot.alt].value=slot.fallback;
+    homepageMediaForm.elements[slot.file].value="";
+    button.hidden=true;
+    homepageMediaNotice("Saved image removed. The original homepage artwork will show again.");
+  }catch(error){
+    homepageMediaNotice(error.status===401?"Your owner session has expired. Sign in again.":"Could not remove this image. Refresh and try again.",true);
+  }finally{button.disabled=false;}
+});
 homepageMediaForm.addEventListener("submit",async event=>{
   event.preventDefault();
   homepageMediaButton.disabled=true;
