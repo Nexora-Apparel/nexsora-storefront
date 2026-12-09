@@ -469,3 +469,14 @@ Updated: 2026-12-09
 4. Complete customer order lifecycle and admin operations.
 5. Implement payment architecture only after store data and fulfilment rules are stable: Paystack for Nigeria and Squad for eligible international USD checkout, with server-side initialization, webhook verification, idempotency and currency-safe order records.
 6. Complete browser/mobile, security and end-to-end acceptance before production promotion.
+
+
+## Stage: Remove image rights source field — 2026-12-09
+
+- Removed the mandatory "Image rights source" input from the owner product editor.
+- Removed the client-side requirement to enter a source string when uploading a product image. The image alt-text requirement and explicit image-rights confirmation checkbox remain.
+- Updated the image upload API to omit `rights_source` from new image inserts while retaining the image-rights verification timestamp.
+- Added migration `0005_optional_product_image_rights_source.sql` to make the existing `product_images.rights_source` column nullable without deleting any previously recorded source values.
+- Changes are on `development/storefront-build`; no production deployment or database migration application is claimed.
+- Commits: `3419e3209e0925f3cfbd60aee50e1cdf5b8ff2ad` (admin form), `c35711dd5bd3b11d72d1b1567342f9dd868d64f0` (upload UI), `71c6d0fa6f3dbb104ee4b07268d464c68a70ff0c` (upload API), `2e9e39ea157ff486b4c05925f3ca12b4dfa0b3dd` (migration).
+- Next: apply migration to Preview, run CI, then verify image upload from the Preview admin workspace.
