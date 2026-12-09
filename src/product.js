@@ -47,6 +47,13 @@ const slug = new URLSearchParams(location.search).get("slug");
     const price = document.createElement("p");
     price.className = "product-detail-price";
     price.textContent = formatUsd(product.priceUsdCents);
+    if (Number.isInteger(product.compareAtUsdCents) && product.compareAtUsdCents > product.priceUsdCents) {
+      const comparePrice = document.createElement("del");
+      comparePrice.className = "product-detail-compare-price";
+      comparePrice.textContent = formatUsd(product.compareAtUsdCents);
+      comparePrice.style.cssText = "display:inline-block;margin-left:10px;color:#85877f;font-size:13px;font-weight:400";
+      price.append(comparePrice);
+    }
     const description = document.createElement("p");
     description.className = "product-detail-description";
     description.textContent = product.description;
