@@ -709,3 +709,13 @@ Updated: 2026-12-09
 - Attempted Vercel Preview deployment for `7592d501baa109e23264564a1fc471c71fad4dae`; Vercel rejected deployment creation with HTTP 402, resource `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created, so the new admin screen and public homepage rendering have not been runtime-tested. No CLI fallback is available in the current project workspace.
 - Neon Preview migration 0009 is applied and the singleton row is initialized. No Production migration or deployment was performed.
 - Next step: after the Vercel deployment quota/billing restriction is resolved, deploy Preview and verify owner-only image upload, public homepage image loading, and mobile/desktop crops before Production promotion.
+
+
+### Homepage media Preview runtime correction — 2026-12-09
+
+- A fresh Preview deployment of branch HEAD `4f4834c1cd81d5db78538d7e5d747b16e93da4fd` completed successfully as deployment `dpl_3LuR39mLyDKupDXsfFviFh1ag6sW` at `https://nexsora-storefront-8wgkk7lxd-nexora-apparel.vercel.app`.
+- Live verification confirmed the existing homepage section order and navigation remained intact, with the four configurable image elements added inside the existing hero and collection visual containers. The Store settings admin page contains the Homepage images panel and four upload slots.
+- Runtime GET `/api/homepage-content` initially failed with `FUNCTION_INVOCATION_FAILED`; Vercel logs identified `Cannot find module '../../admin-products'` from `lib/handlers/homepage.js`.
+- Corrected the shared helper import to `../admin-products` in commit `33b6f2593b7813c33a380cc12a8ac7cffef5478d`. GitHub Actions run lookup immediately after push had no run yet; CI is pending confirmation.
+- The broken Preview deployment is not considered usable. A new Preview deployment of the import correction must be created after CI validation, then verify public API response, unauthenticated admin GET denial, authenticated admin upload, image persistence, and mobile/desktop rendering.
+- No homepage image has been uploaded. Production website and Production database remain unchanged.
