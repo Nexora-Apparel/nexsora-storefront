@@ -529,3 +529,9 @@ Updated: 2026-12-09
 - No price, stock, supplier, publication or production database values were changed. This is a display-only source correction.
 - Source commit: `b2da98b72bf429f07fb322a5c83f1872c8a4cd85`.
 - CI and Preview deployment/runtime verification are pending.
+
+### Deployment gate update
+
+- GitHub Actions run `48316292324` (run #96) passed for source commit `b2da98b72bf429f07fb322a5c83f1872c8a4cd85`.
+- Vercel Preview deployment was not created: Vercel returned HTTP 402, resource `api-deployments-free-per-day`, with retry-after 86,400 seconds (>100 deployments in the current 24-hour window).
+- Production was not targeted or changed. The source fix is committed and CI-validated but is not yet deployed; the existing Preview URL still serves the previous build until Vercel permits a new deployment.
