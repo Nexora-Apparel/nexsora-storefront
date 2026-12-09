@@ -111,14 +111,24 @@
       </section>
 
       <section class="view" id="view-trust">
-        <div class="section-heading"><div><p class="eyebrow">BUYER CONFIDENCE</p><h2>Trust centre</h2><p>Manage the information customers need before placing an order.</p></div></div>
+        <div class="section-heading"><div><p class="eyebrow">BUYER CONFIDENCE</p><h2>Trust centre</h2><p>Write and publish the store information customers need before ordering. Unpublished drafts stay private.</p></div></div>
+        <div class="trust-status-grid" id="trust-policy-status" aria-live="polite"><p>Loading policy status…</p></div>
+        <form class="policy-editor" id="policy-form">
+          <div class="editor-heading"><div><p class="eyebrow">POLICY EDITOR</p><h3>Edit store information</h3></div></div>
+          <label>Policy section<select id="policy-key" name="policyKey">
+            <option value="shipping">Shipping & delivery</option><option value="returns">Returns & refunds</option>
+            <option value="contact">Contact & customer support</option><option value="privacy">Privacy notice</option><option value="terms">Terms of service</option>
+          </select></label>
+          <label>Customer-facing title<input id="policy-title" name="title" required maxlength="120"></label>
+          <label>Policy content<textarea id="policy-body" name="body" rows="12" maxlength="15000" placeholder="Write only confirmed store rules, fees, timeframes and contact details. Do not publish estimates or promises that have not been verified."></textarea></label>
+          <label class="check-line"><input id="policy-published" name="isPublished" type="checkbox"> Publish this policy on the public website</label>
+          <p class="policy-editor-note">Publishing requires at least 40 characters. Drafts are private. You are responsible for confirming that policy wording is accurate and legally appropriate.</p>
+          <p class="inline-status" id="policy-message" role="status" hidden></p>
+          <div class="editor-actions"><button class="primary" id="save-policy-button" type="submit">Save policy</button></div>
+        </form>
         <div class="trust-grid">
-          <article><span>01</span><h3>Shipping & delivery</h3><p>Destination-specific shipping costs, delivery estimates, tracking and fulfilment terms.</p><em>Policy setup required</em></article>
-          <article><span>02</span><h3>Returns & refunds</h3><p>Clear eligibility, time limits, return process, refund timing and contact route.</p><em>Policy setup required</em></article>
-          <article><span>03</span><h3>Secure payments</h3><p>Accurate Paystack payment information and supported currencies. No security claims until verified.</p><em>Payment verification pending</em></article>
-          <article><span>04</span><h3>Contact & support</h3><p>Verified support email, response expectations and customer-care channels.</p><em>Contact verification required</em></article>
-          <article><span>05</span><h3>Privacy & legal</h3><p>Privacy notice, terms, cookies and applicable US/EU customer rights.</p><em>Legal review required</em></article>
-          <article><span>06</span><h3>Ratings transparency</h3><p>Average rating, total review count, rating distribution and verified-purchase criteria.</p><em>Review system not connected</em></article>
+          <article><span>01</span><h3>Payment transparency</h3><p>Checkout remains disabled until Paystack USD acceptance and settlement are verified.</p><em>Verification pending</em></article>
+          <article><span>02</span><h3>Genuine customer ratings</h3><p>Only authentic customer submissions can contribute to public product ratings.</p><em>Review system not connected</em></article>
         </div>
       </section>
 
