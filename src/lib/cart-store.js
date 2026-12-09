@@ -3,7 +3,15 @@ import { normalizeCart } from "./cart.js";
 const STORAGE_KEY = "nexsora.cart.v1";
 const CHANGE_EVENT = "nexsora:cart-change";
 
-export function readCart(storage = globalThis.localStorage) {
+function getDefaultStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function readCart(storage = getDefaultStorage()) {
   try {
     const raw = storage?.getItem(STORAGE_KEY);
     return normalizeCart(raw ? JSON.parse(raw) : []);
@@ -12,7 +20,7 @@ export function readCart(storage = globalThis.localStorage) {
   }
 }
 
-export function writeCart(items, storage = globalThis.localStorage) {
+export function writeCart(items, storage = getDefaultStorage()) {
   const normalized = normalizeCart(items);
   try {
     storage?.setItem(STORAGE_KEY, JSON.stringify(normalized));
@@ -20,7 +28,7 @@ export function writeCart(items, storage = globalThis.localStorage) {
     // Private browsing or storage limits must not break shopping interactions.
   }
   if (typeof globalThis.dispatchEvent === "function" && typeof globalThis.CustomEvent === "function") {
-    globalThis.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: normalized }));
+    globalThis.dispatchEvent(new globalThis.CustomEvent(CHANGE_EVENT, { detail: normalized }));
   }
   return normalized;
 }
