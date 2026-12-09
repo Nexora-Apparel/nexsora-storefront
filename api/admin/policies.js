@@ -1,4 +1,4 @@
-const { setSecurityHeaders, rejectMethod, requireAdmin, audit, text, database } = require("../../../lib/admin-products");
+const { setSecurityHeaders, rejectMethod, requireAdmin, text, database } = require("../../../lib/admin-products");
 
 const POLICY_KEYS = ["shipping", "returns", "privacy", "terms", "contact"];
 const DEFAULT_TITLES = {
@@ -56,11 +56,8 @@ module.exports = async (req, res) => {
         updated_at = now()
       RETURNING policy_key, title, body, is_published, updated_at
     `;
-    await audit(sql, admin.id, "store_policy_updated", null, {
-      policy_key: policyKey,
-      is_published: isPublished,
-      body_length: body.length
-    });
+    await sql`INSERT INTO audit_events (actor_admin_id, action, entity_type, metadata)
+      VALUES (${admin.id}, 'store_policy_updated', 'store_policy', ${JSON.stringify({ policy_key: policyKey, is_published: isPublished, body_length: body.length })}::jsonb)`;
     return res.status(200).json({ ok: true, policy: rows[0] });
   } catch (_error) {
     return res.status(503).json({ ok: false, error: "policies_unavailable" });
