@@ -719,3 +719,14 @@ Updated: 2026-12-09
 - Corrected the shared helper import to `../admin-products` in commit `33b6f2593b7813c33a380cc12a8ac7cffef5478d`. GitHub Actions run lookup immediately after push had no run yet; CI is pending confirmation.
 - The broken Preview deployment is not considered usable. A new Preview deployment of the import correction must be created after CI validation, then verify public API response, unauthenticated admin GET denial, authenticated admin upload, image persistence, and mobile/desktop rendering.
 - No homepage image has been uploaded. Production website and Production database remain unchanged.
+
+
+### Homepage media Preview redeployment and smoke-test result — 2026-12-09
+
+- Corrected the homepage handler import from `../../admin-products` to `../admin-products` (the shared module is `lib/admin-products.js`). Source commit: `33b6f2593b7813c33a380cc12a8ac7cffef5478d`.
+- GitHub Actions validation run #146 / `48394263778`: SUCCESS.
+- Updated ledger commit `128e62c07fdf0593f5562009676301013fffac18` was deployed to Preview as `dpl_CpcsCHAzokn8LCYMv1quwoGai12F`, READY. Preview URL: `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`.
+- Runtime smoke tests passed: homepage, admin HTML, shop, product detail and cart return HTTP 200; public `GET /api/homepage-content` returns HTTP 200 with only the four public image URL/alt pairs; unauthenticated `GET /api/admin/homepage` returns HTTP 401; public `GET /api/products` returns the current published catalogue.
+- Live homepage HTML contains the hero image slot and all three collection image slots. Admin HTML contains the Homepage images panel and four upload controls; its JS contains the owner-authenticated load and upload flow. The existing page sections, copy, navigation and collection links remain in place; image containers use overlay styling with existing decorative art as fallback.
+- No image is assigned yet, so the existing decorative artwork remains visible until the owner uploads images. Authenticated admin read/upload and browser visual checks at mobile/desktop sizes remain untested because this verification session does not possess the owner's browser session. No claim of image-upload completion is made.
+- Production domain, Production database, and Production deployment remain unchanged.
