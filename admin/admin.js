@@ -270,7 +270,8 @@ function deliveredEmailDraft(order){
  const first=(order.customer_name||"there").split(" ")[0];
  return ["Subject: Your NEXSORA order "+order.order_number+" is marked delivered","","Hello "+first+",","","The carrier/order record for your NEXSORA order "+order.order_number+" has been marked as delivered.","","If you have not received the parcel, reply to this email so we can investigate with the carrier.","","Thank you for shopping with NEXSORA.","","NEXSORA Customer Support"].join("\n");
 }
-\n// Manual fulfilment: only payment-verified orders are listed or mutable.
+
+// Manual fulfilment: only payment-verified orders are listed or mutable.
 const orderList=document.querySelector("#order-list");
 const ordersMessage=document.querySelector("#orders-message");
 let orderCache=[];
