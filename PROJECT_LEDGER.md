@@ -5,7 +5,15 @@ Repository: `Nexora-Apparel/nexsora-storefront`
 Active branch: `development/storefront-build`
 Production domain: `https://nexsora-storefront.vercel.app`
 
-## Stage: Customer support and live catalogue foundation
+## Stage: Customer support, live catalogue and monolithic API
+
+### Monolith architecture (owner-requested)
+- Consolidated all backend routes behind a single Vercel Serverless Function: `api/index.js`.
+- Public URLs remain stable through `vercel.json` rewrites: `/api/products`, `/api/policies`, `/api/config`, `/api/checkout-status`, `/api/admin/auth/*`, `/api/admin/policies`, `/api/admin/products`, `/api/admin/products/:id`, and `/api/admin/products/image`.
+- Route implementations now live outside Vercel function discovery in `lib/handlers/`; shared auth and product logic remains in `lib/admin-auth.js` and `lib/admin-products.js`.
+- The router preserves query parameters, resolves product IDs for dynamic product routes, and maps legacy policies/checkout aliases to the shared handlers.
+- API function discovery count is now **1** (`api/index.js`), down from 11. This is below the Vercel Hobby 12-function cap.
+- No storefront UI redesign was made for this architecture change.
 
 ### Customer support
 - Added the public customer FAQ at `/faq/`.
@@ -33,10 +41,17 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Vercel created `BLOB_READ_WRITE_TOKEN` for Preview, Production and Development. Secret value intentionally not recorded here.
 
 ### Serverless function-limit correction
-- The failed Vercel build identified the Hobby plan cap of 12 Serverless Functions per deployment.
-- Reduced the API function count to 11: public checkout-status is rewritten to the config function; public policies is served by the shared products/data function; the unused diagnostic `api/db-health.js` endpoint was removed.
-- Added `vercel.json` rewrites for the legacy public endpoint URLs, preserving the storefront clients.
-- Verified repository API function file count: 11 (2 root API files + 5 auth + 1 admin policies + 3 product management).
+- Initial split API exceeded the Vercel Hobby plan cap of 12 functions.
+- Replaced the split endpoint layout with a single monolithic dispatcher and moved handlers to `lib/handlers/`.
+- Verified only one file remains under `api/`: `api/index.js`.
+
+### Monolith implementation commits
+- `b146c5de608e3f893779a5a989a8c8477d342b17` through `967c5513869b18d017da7cbca83578790c4f3f70` — relocate admin/auth, policies and product handlers under `lib/handlers/`.
+- `080124d53625ab8d98a339171e6cbbeefba8185d` and `587688fa3de9c474a2cb755f8efad5050a7edded` — relocate public catalogue and config handlers.
+- `1846b6abb1a0e60a304c0a281c9d5b96d6f2c104` — add monolithic API router.
+- `2b370f7b9b0c5fb493424ebb14239e7e8c9ebcb0` — rewrite all API paths through the monolith.
+- `87da4b1b8e8f190f40f37017bd7c71244a58a46f` through `b50d3c993020089717380ddff969033a2eb7b6f9` — remove the 11 split API functions.
+- `20a4de20ee3be31c63c799d57eb10691bb99da49` — preserve policies and checkout-status alias routing.
 
 ### Validation automation
 - Added `.github/workflows/validate-storefront.yml` to run Node syntax checks over serverless API files, browser modules and the admin script.
@@ -86,14 +101,14 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Vercel Blob store status returned `available`; environment token variable was created for Preview, Production and Development.
 - Source commits are present on the development branch.
 - Vercel Blob store is connected to the project and has its token configured for all three environments.
-- Current API function count is 11, below the Hobby-plan limit of 12.
-- Runtime verification is **pending**. The most recent attempted build failed because the previous branch contained more than 12 serverless functions. The API count has since been reduced to 11, but a new deployment has not yet been confirmed. Vercel also previously enforced the `api-deployments-free-per-day` limit (HTTP 402; retry window 24 hours).
+- Current API function count is 1, below the Hobby-plan limit of 12.
+- Runtime verification is **pending**. The earlier build exceeded the serverless-function limit; the current branch now contains one API function. A deployment of the monolith has not yet been confirmed. Vercel also previously enforced the `api-deployments-free-per-day` / build-rate limit. No live success is claimed.
 - No checkout or payment activation is included. Paystack USD settlement and fulfilment readiness remain separate launch gates.
 
-Current development branch HEAD: `e535592792796c13566530fbc66f1be900492548`.
+Current development branch HEAD: pending final ledger commit.
 
 ## Next stage
-1. Deploy the development branch when Vercel deployment quota permits.
+1. Deploy the development branch when Vercel deployment quota permits, then validate all legacy API routes through the monolith.
 2. Test owner login, create draft, upload a real permitted image, save and publish only after all checks.
 3. Verify `/api/products`, `/shop/`, `/product/`, and `/cart/` in the deployed preview.
 4. Implement review moderation and customer inbox after catalogue upload passes.
