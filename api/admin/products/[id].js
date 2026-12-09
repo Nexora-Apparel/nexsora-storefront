@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
       await audit(sql, admin.id, "product_archived", id);
       return res.status(200).json({ ok: true });
     }
-    const product = validProduct(req.body || {});
+    const product = validProduct(req.body || {});\n    if (product?.publishStatus === "published") {\n      const images = await sql`SELECT id FROM product_images WHERE product_id = ${id} LIMIT 1`;\n      if (!images.length) return res.status(400).json({ ok: false, error: "product_image_required" });\n    }
     if (!product || !product.slug) return res.status(400).json({ ok: false, error: "invalid_product" });
     const supplierRef = text(req.body?.supplierReference, 180) || null;
     const supplierCost = req.body?.supplierCost === "" || req.body?.supplierCost == null ? null : Number(req.body.supplierCost);
