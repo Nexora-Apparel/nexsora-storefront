@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <meta name="description" content="NEXSORA customer support, shipping, returns and store policies.">
+  <title>Customer information & policies — NEXSORA</title>
+  <link rel="stylesheet" href="/src/styles/storefront.css">
+  <style>
+    .policy-page{max-width:900px;margin:0 auto;padding:76px 7% 100px;min-height:65vh}
+    .policy-page h1{font:600 clamp(38px,6vw,62px)/1.05 var(--display);letter-spacing:-.06em;margin:0 0 16px}
+    .policy-intro{max-width:620px;color:var(--muted);font-size:13px;line-height:1.8;margin-bottom:38px}
+    .policy-list{display:grid;gap:12px}
+    .policy-item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px}
+    .policy-item h2{font:600 20px var(--display);margin:0 0 12px}
+    .policy-item .policy-copy{font-size:13px;line-height:1.85;color:#555950;white-space:pre-wrap;overflow-wrap:anywhere}
+    .policy-empty{padding:25px;border:1px dashed #c9c9bf;border-radius:8px;color:var(--muted);font-size:12px;line-height:1.7}
+    .policy-updated{font-size:10px;color:#8b8e85;margin-top:14px}
+    .policy-back{display:inline-block;margin-top:28px;color:var(--ink);font-size:12px}
+    @media(max-width:600px){.policy-page{padding-top:54px}.policy-item{padding:17px}}
+  </style>
+  <script type="module" src="/src/policies.js"></script>
+</head>
+<body>
+  <div class="announcement">CUSTOMER INFORMATION <span>·</span> NEXSORA SUPPORT & POLICIES</div>
+  <header class="site-header">
+    <a class="wordmark" href="/">NEXSORA<span>.</span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/">Home</a></nav>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag</a></div>
+  </header>
+  <main class="policy-page">
+    <p class="eyebrow">CUSTOMER CARE</p>
+    <h1>Information you can rely on.</h1>
+    <p class="policy-intro">Find NEXSORA's current customer information and store policies below. Only information formally published by the store is displayed here.</p>
+    <div class="policy-list" id="policy-list" aria-live="polite"><p class="policy-empty">Loading published store information…</p></div>
+    <a class="policy-back" href="/">← Back to NEXSORA</a>
+  </main>
+  <footer class="site-footer"><a class="wordmark" href="/">NEXSORA<span>.</span></a><p>Make room for better living.</p><span>© <span id="year"></span> NEXSORA.</span></footer>
+</body>
+</html>
