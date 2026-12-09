@@ -551,3 +551,12 @@ Updated: 2026-12-09
 - Replaced it with accurate copy directing visitors to the currently published portable mini garment steamer product page (`/product/?slug=portable-mini-garment-steamer`).
 - Source commit: `17e6e461d2fcbfddae34ec15b1c2712237b9aa23` (`fix(storefront): replace coming soon homepage message`).
 - This is a Preview-branch source change only. Deployment, CI validation, and browser verification are pending; Production is unchanged.
+
+
+## Stage: Preview smoke test and homepage deployment blocker — 2026-12-09
+- GitHub Actions validation run `48324032119` (run #101) completed successfully for homepage source commit `17e6e461d2fcbfddae34ec15b1c2712237b9aa23`.
+- Runtime smoke checks against the latest available READY Preview deployment `https://nexsora-storefront-7wu318ato-nexora-apparel.vercel.app` returned HTTP 200 for `/`, `/shop/`, `/product/?slug=portable-mini-garment-steamer`, `/cart/`, `/policies/`, `/faq/`, and `/admin`.
+- `GET /api/products` returned the published portable mini garment steamer at USD 15.99 with compare-at USD 19.99 and API stock status `in-stock`. This API status is not supplier verification; actual supplier inventory and destination fulfilment remain unconfirmed.
+- `GET /api/policies` returned an empty published-policy list. `GET /api/checkout-status` returned `enabled:false`, status `preparing`; checkout remains safely disabled.
+- Attempted Preview deployment of latest ledger commit `4c698eb2226f76d262bc6cd6262632ec30f23463`; Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry-after 86400 seconds. No CLI/local source path is available in this session, so no fallback deployment was attempted. Existing Preview remains on commit `2f8d0986073e0e763b1bd0389e1a8d9b1f986c58`; homepage copy update is committed but not deployed.
+- Production remains unchanged. Next gates: deploy homepage copy when Vercel quota permits; confirm supplier inventory and US/EU fulfilment; publish only accurate policies; then implement and test payment/order workflows.
