@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Product details — NEXSORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/storefront.css">
+  <script type="module" src="/src/product.js"></script>
+</head>
+<body>
+  <div class="announcement">Thoughtful finds for everyday living <span aria-hidden="true">✳</span> Made for your everyday</div>
+  <header class="site-header">
+    <a class="wordmark" href="/">NEXSORA<span>.</span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/#our-approach">Our approach</a></nav>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag <span class="cart-count">0</span></a></div>
+  </header>
+  <main class="product-detail section-wrap">
+    <a class="back-link" href="/shop/">← Back to the collection</a>
+    <div id="product-detail-content" aria-live="polite"></div>
+    <section class="catalogue-empty product-unavailable" id="product-unavailable" hidden>
+      <span class="empty-mark">N.</span><p class="eyebrow">PRODUCT NOT AVAILABLE</p>
+      <h1>This item isn’t<br><em>in the collection.</em></h1>
+      <p>It may have been removed or the product link may be incorrect.</p>
+      <a class="primary-link" href="/shop/">Return to the collection <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="wordmark" href="/">NEXSORA<span>.</span></a><p>Make room for better living.</p><span>© <span id="year"></span> NEXSORA. All rights reserved.</span></footer>
+</body>
+</html>
