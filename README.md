@@ -39,3 +39,17 @@ src/
   styles/storefront.css
 index.html
 ```
+
+
+## Storefront routes
+
+- `/` — brand homepage and collection navigation.
+- `/shop/` — catalogue rendered from `src/data/products.js`, with category filtering.
+- `/product/?slug=<product-slug>` — product detail page backed by the same authoritative catalogue.
+- `/cart/` — persistent shopping bag with quantity controls and USD subtotal.
+
+The catalogue intentionally remains empty until products have verified descriptions, supplier-authorized image assets, USD retail prices, and stock status. The cart calculates totals only from the authoritative catalogue; it does not trust browser-submitted prices.
+
+### Payment release gate
+
+The cart currently displays checkout as unavailable. The readiness endpoint is not a payment processor: the server-side Paystack initialize, callback handling, and transaction verification flow must be implemented and tested before checkout can be enabled. The UI remains disabled even if readiness environment flags are accidentally set.
