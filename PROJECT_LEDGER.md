@@ -32,6 +32,24 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Connected to Vercel project: `prj_8eGjTuUfOBQ91s7Czl5IaSOlTGq8`
 - Vercel created `BLOB_READ_WRITE_TOKEN` for Preview, Production and Development. Secret value intentionally not recorded here.
 
+### Serverless function-limit correction
+- The failed Vercel build identified the Hobby plan cap of 12 Serverless Functions per deployment.
+- Reduced the API function count to 11: public checkout-status is rewritten to the config function; public policies is served by the shared products/data function; the unused diagnostic `api/db-health.js` endpoint was removed.
+- Added `vercel.json` rewrites for the legacy public endpoint URLs, preserving the storefront clients.
+- Verified repository API function file count: 11 (2 root API files + 5 auth + 1 admin policies + 3 product management).
+
+### Additional commits
+- `fcb2555e17c828382ed62c0ccac6b982419ad8d8` — shared config and checkout-status handler
+- `528767c5350968823e692f13f16d9d65df52ec33` — shared public products and policy handler
+- `bbf5b2ac77950495c118948bf1657f59bfb4a0e5` — legacy API path rewrites
+- `0e55542ef2c3c12b52267a4450030735a08ec0db` — remove duplicate checkout-status function
+- `4d3eaa8049b6c0711a650255917e7014089b1288` — remove duplicate public policies function
+- `67e26daf7888e9295d954834413d366fb7b9667a` — remove unused database health function
+- `a753f09a590a0ccb29cf0530f35a8ed517fae5a6` — distinguish empty catalogue from API outage
+- `a604d99035ddc8751d5b78ce98054c2b5aba1233` — show catalogue API failures accurately
+- `fa279c37b87d6e8dcf6fe746212cb242c48a7314` — preserve saved cart during catalogue outage
+- `96682cb931a921191be910f5deecdd6a403bcd18` — prevent pre-order items being added to bag
+
 ### Relevant commits
 - `39721d85fb58bd16f3ec9718a0f827abab32feb3` — homepage support links
 - `afd92cca0b355ae64c9a8d571b496bbcdbd5c82d` — public contact section
@@ -56,7 +74,9 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Neon main branch confirms `products`, `product_images`, `store_policies`, `admin_users` and related store tables exist.
 - Vercel Blob store status returned `available`; environment token variable was created for Preview, Production and Development.
 - Source commits are present on the development branch.
-- Runtime verification is **pending** because Vercel previously enforced the `api-deployments-free-per-day` limit (HTTP 402; retry window 24 hours). No deployment of this stage is claimed.
+- Vercel Blob store is connected to the project and has its token configured for all three environments.
+- Current API function count is 11, below the Hobby-plan limit of 12.
+- Runtime verification is **pending**. The most recent attempted build failed because the previous branch contained more than 12 serverless functions. The API count has since been reduced to 11, but a new deployment has not yet been confirmed. Vercel also previously enforced the `api-deployments-free-per-day` limit (HTTP 402; retry window 24 hours).
 - No checkout or payment activation is included. Paystack USD settlement and fulfilment readiness remain separate launch gates.
 
 ## Next stage
