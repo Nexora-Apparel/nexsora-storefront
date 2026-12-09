@@ -508,3 +508,13 @@ Updated: 2026-12-09
 - GitHub Actions run `48313996607` (run #91) passed on migration correction commit `0bce1c880bc64161f357c83e78e74cba487cd453`.
 - Static source verification confirms the product editor no longer contains the three verification checkboxes or their client-side field references.
 - Browser-based authenticated editor verification remains outstanding: the available web inspection client returned an internal access error, and the container environment could not resolve the Preview hostname. Vercel deployment state is READY, but that is not equivalent to an authenticated UI test.
+
+
+## Stage: Homepage collection card click-target fix — 2026-12-09
+
+- Owner reported that the Home essentials, Lifestyle finds and Personal care collection cards on the homepage were not responding to taps/clicks.
+- Confirmed all three tiles already pointed to the correct category URLs: `/shop/?category=home`, `/shop/?category=lifestyle`, and `/shop/?category=personal-care`; the shop filter supports all three category values.
+- Hardened the anchor hit area in `src/styles/storefront.css`: collection cards now render as block-level links, decorative visual/meta descendants do not intercept pointer events, and keyboard focus is visibly indicated.
+- No layout redesign, destination changes, catalogue changes or payment changes were made.
+- Source commit: `7e4cc66a7aacfed9ea348998dd0e521e75f13970`.
+- Preview deployment, CI and real-device tap verification are pending; do not claim the issue is fixed in the deployed site until those checks pass.
