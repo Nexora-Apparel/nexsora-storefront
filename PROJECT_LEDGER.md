@@ -675,3 +675,16 @@ Updated: 2026-12-09
 - No database field, admin UI, public API, stock quantity, supplier mapping, checkout, or Production configuration was changed in this requirements-recording step. The 18,000 figure has not been assigned to a specific product/variant in the database.
 - Implementation requirement: add an owner-authenticated supplier inventory field and admin-only display, keep public catalogue projection allow-listed and unchanged, validate non-negative integer quantities, and ensure inventory is never serialized by public handlers. Do not automatically decrement supplier quantity because no DSers inventory-sync/API integration is active.
 - Status: requirements recorded; implementation and tests remain pending.
+
+
+## Stage: Private supplier inventory admin field — 2026-12-09
+
+- Added nullable `products.supplier_stock_quantity` (integer) and `products.supplier_stock_checked_at` (timestamp) through migration `database/migrations/0008_private_supplier_inventory.sql`; quantity is constrained to non-negative values.
+- Applied the additive migration to Neon Preview branch `br-wandering-heart-aw72hnsu`. Production database was not changed.
+- Owner-authenticated admin product listing now reads the private supplier quantity. Admin product create/update validates it as a non-negative safe integer and records the check timestamp when a quantity is supplied.
+- Added a clearly labelled private supplier quantity field to the admin product editor and admin listing. This value is not part of the public catalogue API projection: `lib/handlers/products.js` continues to select and serialize only the explicit customer-facing fields, with no supplier quantity or supplier stock timestamp.
+- Customer-facing stock status remains the existing coarse status field. No numerical quantity is rendered on the public storefront or in public API output.
+- No supplier quantity was assigned to any product. The owner's 18,000-unit figure remains unassigned until the exact supplier product/variant is matched.
+- GitHub Actions source validation run #129 / `48376046655`: SUCCESS.
+- Preview deployment attempt for source commit `0d6a69e4fc1e0a2caa38bb8cceca16cfe4ec2150` was blocked by Vercel API deployment quota (`api-deployments-free-per-day`, HTTP 402, retry after 24 hours). No deployment or browser runtime test is claimed. Production remains unchanged.
+- Follow-up: once Vercel deployment quota resets, deploy the development branch to Preview and test owner-only visibility, quantity validation, and a public `/api/products` response to confirm no exact supplier quantity is exposed. Then associate the 18,000 count with the correct supplier variant only.
