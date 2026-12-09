@@ -91,18 +91,14 @@
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
             <strong>Product image</strong>
-            <p>Upload a JPEG, PNG or WebP image up to 3 MB. Use images you own or have permission to use.</p>
+            <p>Upload a JPEG, PNG or WebP image up to 3 MB. Only upload images you own or are authorised to use.</p>
             <label class="full-label">Choose image<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
             <div class="editor-grid">
               <label>Image description (alt text)<input name="imageAlt" maxlength="240" placeholder="Describe the product shown"></label>
             </div>
           </div>
           <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
-          <div class="verification-panel"><strong>Publication checks</strong><p>Only mark a check after verifying the corresponding evidence. All three are required before publishing.</p>
-            <label class="check-line"><input type="checkbox" name="supplierVerified"> Supplier and current stock/price verified</label>
-            <label class="check-line"><input type="checkbox" name="shippingVerified"> Shipping availability and cost verified</label>
-            <label class="check-line"><input type="checkbox" name="imageRightsVerified"> Product image rights verified</label>
-          </div>
+          <p class="policy-editor-note">You control publication. Confirm supplier details, stock, destination shipping and image usage rights before making a product live. A product needs an image and descriptive alt text to publish.</p>
           <p class="inline-status" id="product-form-error" role="alert" hidden></p>
           <div class="editor-actions"><button class="secondary" id="cancel-product-form" type="button">Cancel</button><button class="primary" type="submit" id="save-product-button">Save product</button></div>
         </form>
