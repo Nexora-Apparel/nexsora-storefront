@@ -69,9 +69,34 @@
       </section>
 
       <section class="view" id="view-products">
-        <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2><p>Control product content and USD pricing. Changes will publish only after saving through the secured backend.</p></div><button class="primary" disabled>＋ Add product</button></div>
-        <div class="toolbar"><input type="search" placeholder="Search products" disabled><select disabled><option>All categories</option></select><select disabled><option>All statuses</option></select></div>
-        <div class="empty-state"><span>▧</span><h3>Product manager awaiting connection</h3><p>Once connected, you can add products, upload or replace images, edit names and descriptions, set USD prices, manage stock status and preview changes before publishing.</p></div>
+        <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2><p>Create and maintain product records, USD prices, stock and publication status.</p></div><button class="primary" id="add-product-button" type="button">＋ Add product</button></div>
+        <div class="toolbar"><input id="product-search" type="search" placeholder="Search products"><select id="product-category"><option value="">All categories</option><option value="home">Home</option><option value="lifestyle">Lifestyle</option><option value="personal-care">Personal care</option></select><select id="product-status"><option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
+        <p class="inline-status" id="product-status-message" role="status" hidden></p>
+        <div class="product-table-wrap"><table class="product-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead><tbody id="product-rows"><tr><td colspan="6">Loading catalogue…</td></tr></tbody></table></div>
+        <form class="product-editor" id="product-form" hidden>
+          <div class="editor-heading"><div><p class="eyebrow">PRODUCT RECORD</p><h3 id="product-form-title">Add product</h3></div><button class="icon-close" id="close-product-form" type="button" aria-label="Close">×</button></div>
+          <input type="hidden" name="id">
+          <div class="editor-grid">
+            <label>Product name<input name="name" required maxlength="180"></label>
+            <label>URL slug<input name="slug" maxlength="160" placeholder="Generated from product name"></label>
+            <label>Category<select name="category" required><option value="home">Home</option><option value="lifestyle">Lifestyle</option><option value="personal-care">Personal care</option></select></label>
+            <label>Price (USD)<input name="price" type="number" min="0.01" step="0.01" required></label>
+            <label>Compare-at price (USD)<input name="compareAt" type="number" min="0.01" step="0.01"></label>
+            <label>Stock status<select name="stockStatus"><option value="out-of-stock">Out of stock</option><option value="in-stock">In stock</option><option value="preorder">Pre-order</option></select></label>
+            <label>Publication status<select name="publishStatus"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+            <label>Supplier reference<input name="supplierReference" maxlength="180"></label>
+            <label>Supplier cost (USD)<input name="supplierCost" type="number" min="0" step="0.01"></label>
+          </div>
+          <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
+          <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
+          <div class="verification-panel"><strong>Publication checks</strong><p>Only mark a check after verifying the corresponding evidence. All three are required before publishing.</p>
+            <label class="check-line"><input type="checkbox" name="supplierVerified"> Supplier and current stock/price verified</label>
+            <label class="check-line"><input type="checkbox" name="shippingVerified"> Shipping availability and cost verified</label>
+            <label class="check-line"><input type="checkbox" name="imageRightsVerified"> Product image rights verified</label>
+          </div>
+          <p class="inline-status" id="product-form-error" role="alert" hidden></p>
+          <div class="editor-actions"><button class="secondary" id="cancel-product-form" type="button">Cancel</button><button class="primary" type="submit" id="save-product-button">Save product</button></div>
+        </form>
       </section>
 
       <section class="view" id="view-reviews">
