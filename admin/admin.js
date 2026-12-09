@@ -398,7 +398,7 @@ homepageMediaForm.addEventListener("click",async event=>{
   if(!confirm("Remove the saved "+slot.fallback.toLowerCase()+" image? The original design artwork will show again."))return;
   button.disabled=true;
   try{
-    await request("/api/admin/homepage",{method:"DELETE",body:JSON.stringify({imageKey:slot.key})});
+    await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({action:"remove",imageKey:slot.key})});
     setHomepagePreview(slot,null,"");
     homepageMediaForm.elements[slot.alt].value=slot.fallback;
     homepageMediaForm.elements[slot.file].value="";
