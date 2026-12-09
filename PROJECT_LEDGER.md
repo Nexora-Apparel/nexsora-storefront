@@ -757,3 +757,12 @@ Updated: 2026-12-09
 - Vercel verification returned `existing_project_domain`: the domain is already attached to a different Vercel project/account. The connected Vercel team exposes only the new project and cannot inspect/remove the other assignment. No DNS records were changed except adding the verification TXT; no email records, nameservers, or production deployment were changed.
 - Next requirement: release/remove `shopnexsora.store` from its previous Vercel project/account (or obtain a Vercel domain move approval/token), then retry verification for the new project. After apex verifies, attach `www.shopnexsora.store` as a 308 redirect to the apex. Keep website records DNS-only during Vercel verification; do not orange-cloud proxy until origin certificate/domain checks pass.
 - Current working new-store Preview remains `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`. The custom domain has not been switched successfully.
+
+
+### Vercel-generated domain connectivity diagnosis — 2026-12-09
+
+- Confirmed the Vercel project `nexsora-storefront` is accessible and its latest development-branch deployment `dpl_B1yGqshrJF6XpWn8z1zpPUYF1zWs` is READY at `https://nexsora-storefront-9kzys3y43-nexora-apparel.vercel.app` (commit `d7b02b5bd5edeb13d265d511e9c1bd6e54aaf58d`).
+- Direct Vercel fetch of that latest Preview URL returned HTTP 200 and served the current storefront HTML.
+- The project’s stable Vercel hostname `https://nexsora-storefront.vercel.app` also returned HTTP 200, but its served HTML is an older placeholder/coming-soon page, not the current storefront. The project currently reports `live=false`; the latest development deployment has `target=null` (Preview), so it has not been promoted to the stable Production hostname.
+- No domain assignment, production deployment, branch setting, DNS record, payment configuration, or database setting was changed during this diagnosis.
+- Next: keep the latest Preview URL as the current working review link. Before moving the stable `nexsora-storefront.vercel.app` hostname to the current storefront, confirm the intended production promotion and complete the outstanding production release gates; do not change unrelated custom-domain records.
