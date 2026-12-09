@@ -319,3 +319,24 @@ Updated: 2026-12-09
 ### Next
 1. Obtain supplier answers to the fulfilment questions before selecting a product for publication.
 2. Continue policy preparation as unpublished drafts only until shipping and returns terms are confirmed.
+
+
+## Business constraint clarification: international target market
+
+Updated: 2026-12-09
+
+- Binding market requirement: NEXSORA targets customers in the United States and Europe. Nigeria is the business operating base, not the intended customer market.
+- Storefront commercial currency requirement: USD for product prices, shipping, taxes, totals and Paystack transactions, subject to payment provider approval and supported settlement.
+- Nigerian domestic suppliers found in preliminary research are NOT approved for launch unless they explicitly confirm reliable international fulfilment to US and European customer addresses, export/shipping documentation, tracking, returns handling and acceptable delivery costs.
+- Sourcing priority must shift to suppliers/fulfilment partners with stock in the US and/or Europe, or suppliers with verified economical international direct-to-customer delivery. Prefer fulfilment close to target buyers to reduce delivery time, customs friction and return costs.
+- Do not publish products or activate checkout until target-country delivery zones, shipping rates, delivery estimates, duties/tax treatment, returns/refunds and payment settlement are verified for the US and the specific European countries served.
+- Paystack USD acceptance and settlement for the Nigerian business remains unverified; never infer approval from account setup or USD display preferences.
+- Previous Trustpoint, HandyMart and Rehmie research remains research-only and is not evidence of international fulfilment suitability.
+
+### Updated next steps
+1. Keep Vercel/Preview security hardening sequence intact; do not promote to production.
+2. Replace Nigeria-only supplier research with US/Europe-compatible supplier and fulfilment research.
+3. Define initial target countries and fulfilment coverage; do not imply all of Europe until country-by-country delivery and tax/returns support are verified.
+4. Verify Paystack international card acceptance, USD processing and settlement to the Nigerian business.
+5. Configure accurate USD pricing, shipping/tax disclosures, returns, privacy and terms for the actual launch countries.
+6. Publish only products with verified supplier stock, international delivery, product specifications and image rights.
