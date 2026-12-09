@@ -1,3 +1,5 @@
+import { mountWhatsAppContact } from "./lib/whatsapp.js";
+
 import { getActiveProducts, formatUsd } from "./data/products.js";
 import { addToCart } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
@@ -84,3 +86,5 @@ filter.addEventListener("change", () => {
   render();
 });
 render();
+
+mountWhatsAppContact();
