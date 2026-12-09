@@ -55,7 +55,7 @@ Production domain: `https://nexsora-storefront.vercel.app`
 
 ### Validation automation
 - Added `.github/workflows/validate-storefront.yml` to run Node syntax checks over serverless API files, browser modules and the admin script.
-- GitHub Actions has not produced a run for this commit; no CI pass is claimed.
+- GitHub Actions validation run `48224434716` completed successfully: Node syntax checks passed for all API handler files, browser modules and `admin/admin.js`.
 - Vercel commit status on the validation-workflow commit reports `failure` with target `upgradeToPro=build-rate-limit`; deployment is currently rate-limited.
 
 ### Additional commits
@@ -105,7 +105,7 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Runtime verification is **pending**. The earlier build exceeded the serverless-function limit; the current branch now contains one API function. A deployment of the monolith has not yet been confirmed. Vercel also previously enforced the `api-deployments-free-per-day` / build-rate limit. No live success is claimed.
 - No checkout or payment activation is included. Paystack USD settlement and fulfilment readiness remain separate launch gates.
 
-Current development branch HEAD: pending final ledger commit.
+Current development branch HEAD before this ledger update: `ea31f2f5e643aae80e319036ff438e95cd583866`.
 
 ## Next stage
 1. Deploy the development branch when Vercel deployment quota permits, then validate all legacy API routes through the monolith.
