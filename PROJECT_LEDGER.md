@@ -737,3 +737,11 @@ Updated: 2026-12-09
 - Reduced the homepage image upload limit from 5 MB to 3 MB in the server handler, owner admin validation and admin help text. This keeps the base64-encoded JSON request below the serverless function request-body ceiling with margin; the original 5 MB browser limit could exceed the platform request limit after base64 expansion.
 - Source commits: `b97873bd5a607cfa4c81b4e732542da5b84e0992` (server validation), `d6705c064994b7c73ff5f8d9e66a4191be7b10f0` (admin upload validation), `8d3f6b65215d0aef9952b81214e1782a3fd0024e` (admin guidance).
 - The Preview smoke-test deployment before this adjustment is READY and public read/security checks pass. This hardening is not deployed yet; run validation and deploy a fresh Preview before calling image upload operational.
+
+
+### Preview redeployment quota block after upload hardening — 2026-12-09
+
+- GitHub Actions run #151 / `48394640386` for source commit `8d3f6b65215d0aef9952b81214e1782a3fd0024e`: SUCCESS.
+- Attempted a fresh Preview deployment for current branch HEAD `ee2ce7136fd59a4016d9c2ae4b37044c7efdc10a` after the 3 MB upload hardening. Vercel rejected it with HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created for this latest source commit.
+- The last successful Preview deployment remains `dpl_CpcsCHAzokn8LCYMv1quwoGai12F` / `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`, running commit `128e62c07fdf0593f5562009676301013fffac18`. Public homepage API and unauthenticated admin-denial smoke tests passed on that deployment. It predates the 3 MB upload-limit adjustment.
+- No CLI deployment fallback is available in this workspace. Billing/plan settings were not changed. Production remains untouched.
