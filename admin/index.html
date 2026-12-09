@@ -111,7 +111,13 @@
       <section class="view" id="view-reviews">
         <div class="section-heading"><div><p class="eyebrow">CUSTOMER VOICE</p><h2>Reviews & ratings</h2><p>Review moderation, star ratings and public owner responses.</p></div></div>
         <div class="review-policy"><strong>Review integrity is built in</strong><p>Only real customer submissions will count toward ratings. Verified-purchase labels will be shown only when an order can be matched. Reviews cannot be fabricated, silently rewritten or selectively inflated.</p></div>
-        <div class="empty-state"><span>☆</span><h3>No review feed connected</h3><p>When enabled, you can read reviews, filter by rating, report abuse, publish a reply under the NEXSORA store account and track whether a response has been sent.</p></div>
+        <div class="toolbar review-toolbar">
+          <input id="review-search" type="search" placeholder="Search customer or product">
+          <select id="review-status"><option value="">All statuses</option><option value="pending">Pending</option><option value="flagged">Flagged</option><option value="published">Published</option><option value="rejected">Rejected</option></select>
+          <select id="review-rating"><option value="0">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+        </div>
+        <p class="inline-status" id="review-message" role="status" hidden></p>
+        <div class="review-list" id="review-list"><div class="empty-state"><span>☆</span><h3>Loading reviews</h3><p>Retrieving customer submissions from the store database.</p></div></div>
       </section>
 
       <section class="view" id="view-messages">
