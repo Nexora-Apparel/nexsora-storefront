@@ -80,3 +80,9 @@
 @media(max-width:540px){.review-card{padding:14px}.review-card-head{align-items:flex-start}}
 
 .dsers-panel{margin:16px 0}.dsers-panel .editor-actions{justify-content:flex-start;flex-wrap:wrap}.dsers-panel .editor-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:6px;padding:10px 14px;font:inherit;font-size:12px}.dsers-panel small{display:block;margin-top:10px;color:var(--muted);line-height:1.5}
+
+
+.homepage-media-editor{display:grid;gap:20px;margin:24px 0 42px}
+.homepage-media-editor .image-upload-panel{min-width:0}
+.homepage-image-preview{display:block;width:100%;max-width:520px;max-height:240px;object-fit:cover;margin-top:14px;border:1px solid var(--line,#dedfd8);border-radius:8px}
+.homepage-image-preview[hidden]{display:none}
