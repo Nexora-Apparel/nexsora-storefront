@@ -29,6 +29,7 @@ module.exports = async (req, res) => {
   route = route.replace(/^\/+|\/+$/g, "");
   try { route = decodeURIComponent(route); } catch { return res.status(400).json({ ok: false, error: "invalid_route" }); }
 
+  if (route === "admin/homepage") req.query = { ...(req.query || {}), admin: "1" };
   if (route === "policies") req.query = { ...(req.query || {}), resource: "policies" };
   if (route === "checkout-status") req.query = { ...(req.query || {}), resource: "checkout-status" };
 
