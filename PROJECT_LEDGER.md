@@ -730,3 +730,10 @@ Updated: 2026-12-09
 - Live homepage HTML contains the hero image slot and all three collection image slots. Admin HTML contains the Homepage images panel and four upload controls; its JS contains the owner-authenticated load and upload flow. The existing page sections, copy, navigation and collection links remain in place; image containers use overlay styling with existing decorative art as fallback.
 - No image is assigned yet, so the existing decorative artwork remains visible until the owner uploads images. Authenticated admin read/upload and browser visual checks at mobile/desktop sizes remain untested because this verification session does not possess the owner's browser session. No claim of image-upload completion is made.
 - Production domain, Production database, and Production deployment remain unchanged.
+
+
+### Homepage image upload request-size hardening — 2026-12-09
+
+- Reduced the homepage image upload limit from 5 MB to 3 MB in the server handler, owner admin validation and admin help text. This keeps the base64-encoded JSON request below the serverless function request-body ceiling with margin; the original 5 MB browser limit could exceed the platform request limit after base64 expansion.
+- Source commits: `b97873bd5a607cfa4c81b4e732542da5b84e0992` (server validation), `d6705c064994b7c73ff5f8d9e66a4191be7b10f0` (admin upload validation), `8d3f6b65215d0aef9952b81214e1782a3fd0024e` (admin guidance).
+- The Preview smoke-test deployment before this adjustment is READY and public read/security checks pass. This hardening is not deployed yet; run validation and deploy a fresh Preview before calling image upload operational.
