@@ -71,3 +71,6 @@ jobs:
           }
           console.log(`Validated relative imports across ${files.length} server files.`);
           NODE
+
+      - name: Run DSers CSV unit tests
+        run: node --test tests/*.test.js
