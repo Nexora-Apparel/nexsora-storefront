@@ -5,6 +5,7 @@ const routes = {
   "admin/auth/setup-status": require("../lib/handlers/admin/auth/setup-status"),
   "admin/auth/setup": require("../lib/handlers/admin/auth/setup"),
   "admin/policies": require("../lib/handlers/admin/policies"),
+  "admin/reviews": require("../lib/handlers/admin/reviews"),
   "admin/products": require("../lib/handlers/admin/products/index"),
   "admin/products/image": require("../lib/handlers/admin/products/image"),
   "products": require("../lib/handlers/products"),
