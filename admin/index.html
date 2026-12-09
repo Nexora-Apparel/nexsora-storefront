@@ -10,7 +10,18 @@
   <script type="module" src="/admin/admin.js"></script>
 </head>
 <body>
-  <div class="admin-shell">
+  <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+    <form class="auth-card" id="login-form">
+      <a class="brand auth-brand" href="/"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
+      <p class="eyebrow">PRIVATE OWNER ACCESS</p><h1 id="auth-title">Sign in to your store</h1>
+      <p class="auth-copy">Use the owner account created during secure setup.</p>
+      <label for="admin-email">Email address</label><input id="admin-email" name="email" type="email" autocomplete="username" required maxlength="254">
+      <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" required minlength="14">
+      <button class="primary auth-submit" type="submit">Sign in</button><p class="auth-error" id="auth-error" role="alert" hidden></p>
+      <p class="auth-footnote">Protected owner workspace · Sessions expire after 12 hours</p>
+    </form>
+  </section>
+  <div class="admin-shell" id="admin-shell" hidden>
     <aside class="sidebar" aria-label="Store manager navigation">
       <a class="brand" href="/" aria-label="NEXSORA storefront"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
       <div class="nav-label">WORKSPACE</div>
@@ -22,14 +33,12 @@
         <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
         <a class="nav-item" href="#settings" data-view="settings">Store settings</a>
       </nav>
-      <div class="sidebar-bottom"><span class="status-dot"></span> Storefront preview <a href="/">View website ↗</a></div>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Owner session <a href="/">View website ↗</a></div>
     </aside>
 
     <main class="main">
-      <header class="topbar"><div><span class="eyebrow">NEXSORA / CONTROL CENTRE</span><h1 id="page-title">Store overview</h1></div><span class="account-chip">Owner workspace · setup pending</span></header>
-      <section class="connection-alert" role="status">
-        <span class="alert-icon">!</span><div><strong>Dashboard connection is not active yet</strong><p>This is a non-functional preview shell, not a secured admin login. Do not enter passwords or customer information here. Product edits, image uploads, review replies and customer conversations remain unavailable until owner authentication, database storage and protected server endpoints are connected.</p></div>
-      </section>
+      <header class="topbar"><div><span class="eyebrow">NEXSORA / CONTROL CENTRE</span><h1 id="page-title">Store overview</h1></div><div class="top-actions"><span class="account-chip" id="owner-email">Owner workspace</span><button class="signout-button" id="signout-button" type="button">Sign out</button></div></header>
+      <section class="connection-alert" role="status"><span class="alert-icon">!</span><div><strong>Owner access is secured; management modules are being connected</strong><p>Authentication is active. Catalogue editing, review moderation, customer replies and policy publishing will be enabled only as their protected APIs are completed and tested.</p></div></section>
 
       <section class="view active" id="view-overview">
         <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
