@@ -789,3 +789,11 @@ Updated: 2026-12-09
 - Removal is protected by the existing owner session and same-origin write checks, and each removal is recorded in the audit log.
 - The admin asks for confirmation before removal and hides the action when no saved image exists.
 - Source changes are on the development branch. Preview deployment and authenticated end-to-end removal remain pending.
+
+
+### Homepage image removal request compatibility fix — 2026-12-09
+
+- Investigated the admin message `Could not remove this image`. The removal request was using a JSON body with HTTP DELETE; switched the admin client to the already-supported authenticated POST route with an explicit `action: remove` operation.
+- The homepage handler now accepts that POST action and reuses the same owner authentication, same-origin protection, database clearing, audit record, and best-effort Blob cleanup path. Existing image uploads remain unchanged.
+- Commits: handler `9466f3e9fcaa1d7b2c3648bf21c2f7db75aad281`; admin client `2206892133eb53d95f6394acad60bc55a01bace4`.
+- Pending: Preview deployment and authenticated browser verification. Production untouched.
