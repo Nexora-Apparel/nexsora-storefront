@@ -66,7 +66,112 @@ const slug = new URLSearchParams(location.search).get("slug");
     info.append(category, name, price, description, stock, add);
     layout.append(visual, info);
     content.append(layout);
+    loadProductReviews(product);
   }
 });
 
 mountWhatsAppContact();
+
+
+// Public product reviews: only owner-approved submissions are rendered.
+const reviewsSection=document.querySelector("#product-reviews");
+const reviewsSummary=document.querySelector("#reviews-summary");
+const reviewsList=document.querySelector("#reviews-list");
+const reviewForm=document.querySelector("#review-form");
+const reviewFormMessage=document.querySelector("#review-form-message");
+const reviewSubmit=document.querySelector("#review-submit");
+
+function reviewNode(tag,className,text){
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ if(text!==undefined)node.textContent=text;
+ return node;
+}
+function renderPublicReviews(data){
+ reviewsSummary.replaceChildren();
+ const average=Number(data.average_rating||0);
+ const count=Number(data.review_count||0);
+ const score=reviewNode("strong","reviews-average",count?average.toFixed(1):"—");
+ const stars=reviewNode("span","review-stars",count?"★".repeat(Math.round(average))+"☆".repeat(5-Math.round(average)):"No ratings yet");
+ const total=reviewNode("small","reviews-total",count+" "+(count===1?"review":"reviews"));
+ reviewsSummary.append(score,stars,total);
+ reviewsList.replaceChildren();
+ if(!data.reviews?.length){
+  reviewsList.append(reviewNode("p","reviews-empty","No published reviews yet. Be the first to share your experience."));
+  return;
+ }
+ for(const review of data.reviews){
+  const card=reviewNode("article","public-review");
+  const head=reviewNode("div","public-review-head");
+  const customer=reviewNode("strong","",review.customer_name);
+  const date=reviewNode("time","",new Date(review.created_at).toLocaleDateString());
+  const rating=reviewNode("span","review-stars","★".repeat(review.rating)+"☆".repeat(5-review.rating));
+  const text=reviewNode("p","public-review-copy",review.review_text);
+  head.append(customer,date);
+  card.append(head,rating,text);
+  if(review.verified_purchase)card.append(reviewNode("span","verified-review","Verified purchase"));
+  if(review.owner_reply){
+   const reply=reviewNode("div","owner-review-reply");
+   reply.append(reviewNode("strong","","NEXSORA response"),reviewNode("p","",review.owner_reply));
+   card.append(reply);
+  }
+  reviewsList.append(card);
+ }
+}
+async function loadProductReviews(product){
+ reviewsSection.hidden=false;
+ try{
+  const response=await fetch("/api/reviews?slug="+encodeURIComponent(product.slug),{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("reviews_unavailable");
+  const data=await response.json();
+  if(!data.ok)throw new Error("reviews_unavailable");
+  renderPublicReviews(data);
+  reviewForm.dataset.productId=data.productId;
+ }catch(_error){
+  reviewsSummary.textContent="Ratings temporarily unavailable";
+  reviewsList.textContent="Published reviews could not be loaded right now.";
+  reviewForm.hidden=true;
+ }
+}
+reviewForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const productId=reviewForm.dataset.productId;
+ if(!productId)return;
+ const formData=new FormData(reviewForm);
+ const payload={
+  productId,
+  name:String(formData.get("name")||""),
+  email:String(formData.get("email")||""),
+  rating:Number(formData.get("rating")),
+  reviewText:String(formData.get("reviewText")||""),
+  website:String(formData.get("website")||"")
+ };
+ reviewSubmit.disabled=true;
+ reviewSubmit.textContent="Submitting…";
+ reviewFormMessage.textContent="";
+ try{
+  const response=await fetch("/api/reviews",{
+   method:"POST",credentials:"same-origin",
+   headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify(payload)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   const messages={
+    400:"Check the form. Reviews must contain at least 20 characters.",
+    403:"Please reload this page and submit your review again.",
+    404:"This product is no longer available for reviews.",
+    409:"A review from this email address was already submitted for this product recently.",
+    429:"Too many submissions. Please try again in about an hour."
+   };
+   throw new Error(messages[response.status]||"Your review could not be submitted. Try again later.");
+  }
+  reviewForm.reset();
+  reviewFormMessage.textContent="Review received. It is pending moderation and will appear if approved.";
+ }catch(error){
+  reviewFormMessage.textContent=error.message||"Your review could not be submitted. Try again later.";
+ }finally{
+  reviewSubmit.disabled=false;
+  reviewSubmit.innerHTML='Submit review <span aria-hidden="true">↗</span>';
+ }
+});
