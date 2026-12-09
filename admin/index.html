@@ -39,6 +39,7 @@
       <nav>
         <a class="nav-item active" href="#overview" data-view="overview">Overview</a>
         <a class="nav-item" href="#products" data-view="products">Products</a>
+        <a class="nav-item" href="#orders" data-view="orders">Orders & fulfilment</a>
         <a class="nav-item" href="#reviews" data-view="reviews">Reviews & ratings</a>
         <a class="nav-item" href="#messages" data-view="messages">Customer messages</a>
         <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
@@ -55,13 +56,14 @@
         <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
         <div class="metric-grid">
           <article class="metric"><span>Live products</span><strong>—</strong><small>Awaiting database connection</small></article>
-          <article class="metric"><span>Orders</span><strong>—</strong><small>Order management not connected</small></article>
+          <article class="metric"><span>Orders</span><strong>—</strong><small>Verified orders awaiting fulfilment</small></article>
           <article class="metric"><span>Reviews to answer</span><strong>—</strong><small>Customer review feed not connected</small></article>
           <article class="metric"><span>Customer messages</span><strong>—</strong><small>Inbox not connected</small></article>
         </div>
         <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Store management</h2></div></div>
         <div class="quick-grid">
           <button class="quick-card" data-go="products"><span class="quick-icon">＋</span><strong>Manage products</strong><small>Names, descriptions, prices, images and availability</small></button>
+          <button class="quick-card" data-go="orders"><span class="quick-icon">↗</span><strong>Orders & fulfilment</strong><small>Record supplier orders and shipment tracking</small></button>
           <button class="quick-card" data-go="reviews"><span class="quick-icon">★</span><strong>Reviews & ratings</strong><small>Moderate genuine reviews and publish owner replies</small></button>
           <button class="quick-card" data-go="messages"><span class="quick-icon">✉</span><strong>Customer inbox</strong><small>Handle product, delivery and order enquiries</small></button>
           <button class="quick-card" data-go="trust"><span class="quick-icon">✓</span><strong>Trust centre</strong><small>Shipping, returns, contact and payment information</small></button>
@@ -102,6 +104,14 @@
           <p class="inline-status" id="product-form-error" role="alert" hidden></p>
           <div class="editor-actions"><button class="secondary" id="cancel-product-form" type="button">Cancel</button><button class="primary" type="submit" id="save-product-button">Save product</button></div>
         </form>
+      </section>
+
+      <section class="view" id="view-orders">
+        <div class="section-heading"><div><p class="eyebrow">MANUAL OPERATIONS</p><h2>Orders & fulfilment</h2><p>Manage payment-verified orders, supplier references and shipment tracking. Supplier orders are placed manually outside NEXSORA.</p></div></div>
+        <div class="toolbar"><input id="order-search" type="search" placeholder="Search order number or customer"><select id="order-status"><option value="">All fulfilment stages</option><option value="paid">Awaiting processing</option><option value="processing">Supplier order placed</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option></select><button class="secondary" id="refresh-orders" type="button">Refresh orders</button></div>
+        <p class="inline-status" id="orders-message" role="status" hidden></p>
+        <div id="order-list"><div class="empty-state"><h3>Loading orders…</h3></div></div>
+        <p class="policy-editor-note">Only orders with verified payment appear here. Saving supplier references and tracking details does not send emails or place supplier orders. Never enter card details or passwords in fulfilment notes.</p>
       </section>
 
       <section class="view" id="view-reviews">
