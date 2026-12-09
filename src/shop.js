@@ -1,0 +1,86 @@
+import { getActiveProducts, formatUsd } from "./data/products.js";
+import { addToCart } from "./lib/cart.js";
+import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
+
+const grid = document.querySelector("#product-grid");
+const empty = document.querySelector("#catalogue-empty");
+const count = document.querySelector("#catalogue-count");
+const filter = document.querySelector("#category-filter");
+const year = document.querySelector("#year");
+if (year) year.textContent = String(new Date().getFullYear());
+
+let cart = readCart();
+const updateCartCount = () => {
+  document.querySelectorAll(".cart-count").forEach((node) => {
+    node.textContent = String(getCartItemCount(cart));
+  });
+};
+updateCartCount();
+subscribeToCart((next) => { cart = next; updateCartCount(); });
+
+const categoryFromUrl = new URLSearchParams(location.search).get("category");
+if (categoryFromUrl && [...filter.options].some((option) => option.value === categoryFromUrl)) {
+  filter.value = categoryFromUrl;
+}
+
+function makeProductCard(product) {
+  const card = document.createElement("article");
+  card.className = "product-card";
+
+  const link = document.createElement("a");
+  link.className = "product-card-image";
+  link.href = `/product/?slug=${encodeURIComponent(product.slug)}`;
+
+  const image = document.createElement("img");
+  image.src = product.image;
+  image.alt = product.imageAlt;
+  image.loading = "lazy";
+  image.decoding = "async";
+  link.append(image);
+
+  const details = document.createElement("div");
+  details.className = "product-card-details";
+  const name = document.createElement("a");
+  name.className = "product-card-name";
+  name.href = link.href;
+  name.textContent = product.name;
+
+  const price = document.createElement("p");
+  price.className = "product-card-price";
+  price.textContent = formatUsd(product.priceUsdCents);
+
+  const add = document.createElement("button");
+  add.className = "product-add-button";
+  add.type = "button";
+  add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : "Unavailable";
+  add.disabled = product.stockStatus !== "in-stock";
+  add.addEventListener("click", () => {
+    cart = writeCart(addToCart(cart, product.id, 1));
+    updateCartCount();
+    add.textContent = "Added";
+    window.setTimeout(() => { add.textContent = "Add to bag"; }, 1100);
+  });
+
+  details.append(name, price, add);
+  card.append(link, details);
+  return card;
+}
+
+function render() {
+  const active = getActiveProducts().filter((product) => product.stockStatus !== "out-of-stock");
+  const selected = filter.value;
+  const visible = active.filter((product) => selected === "all" || product.category === selected);
+  grid.replaceChildren(...visible.map(makeProductCard));
+  count.textContent = visible.length ? `${visible.length} ${visible.length === 1 ? "product" : "products"}` : "";
+  empty.hidden = visible.length > 0;
+  grid.hidden = visible.length === 0;
+}
+
+filter.addEventListener("change", () => {
+  const url = new URL(location.href);
+  if (filter.value === "all") url.searchParams.delete("category");
+  else url.searchParams.set("category", filter.value);
+  history.replaceState({}, "", url);
+  render();
+});
+render();
