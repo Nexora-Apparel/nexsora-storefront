@@ -38,6 +38,11 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Added `vercel.json` rewrites for the legacy public endpoint URLs, preserving the storefront clients.
 - Verified repository API function file count: 11 (2 root API files + 5 auth + 1 admin policies + 3 product management).
 
+### Validation automation
+- Added `.github/workflows/validate-storefront.yml` to run Node syntax checks over serverless API files, browser modules and the admin script.
+- GitHub Actions has not produced a run for this commit; no CI pass is claimed.
+- Vercel commit status on the validation-workflow commit reports `failure` with target `upgradeToPro=build-rate-limit`; deployment is currently rate-limited.
+
 ### Additional commits
 - `fcb2555e17c828382ed62c0ccac6b982419ad8d8` — shared config and checkout-status handler
 - `528767c5350968823e692f13f16d9d65df52ec33` — shared public products and policy handler
@@ -51,6 +56,8 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - `96682cb931a921191be910f5deecdd6a403bcd18` — prevent pre-order items being added to bag
 - `74411a62a9bdd1efce7ad86738dc85339b009048` — update admin connection status copy
 - `e535592792796c13566530fbc66f1be900492548` — update project ledger with storage and function-limit correction
+- `3c9f1ab12464e5963f7792018d5c5129b10bf20c` — record database query verification
+- `1378f4e66b274aea06c82dd9ff3a85941b6ab34c` — add source syntax validation workflow
 
 ### Relevant commits
 - `39721d85fb58bd16f3ec9718a0f827abab32feb3` — homepage support links
