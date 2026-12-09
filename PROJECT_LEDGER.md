@@ -399,3 +399,15 @@ Updated: 2026-12-09
 3. Complete a controlled test order only when checkout/payment and test-order budget are available; validate the order CSV against DSers' downloaded template and verify tracking/returns workflow.
 4. Apply migration 0004 to Production main only before any production deployment containing code that reads `dsers_sku`.
 5. Pursue DSers Open API Channel App approval for later automation; retain CSV fallback until the API access and end-to-end tests are complete.
+
+
+### Preview deployment and runtime smoke check — DSers bridge
+
+Updated: 2026-12-09
+
+- Preview deployment: `dpl_Ct1NB9nZBSNSYDcTHy1FnnNJPcdS`, READY, source commit `deb43cd5cdf4197963788ad39c7a73c931dfa198`.
+- Preview URL: https://nexsora-storefront-gsq8p9t08-nexora-apparel.vercel.app
+- Runtime smoke checks: storefront `/` HTTP 200; admin `/admin/` HTTP 200; public catalogue `/api/products` HTTP 200 (empty catalogue as expected); checkout status HTTP 200 and remains disabled; both DSers export endpoints return HTTP 401 without an authenticated owner session (expected access control).
+- Preview Neon schema read confirms `products.dsers_sku` is NOT NULL and has the expected NXS-prefixed generated default.
+- Authenticated export downloads and a real DSers CSV import were not tested because no owner browser session was available in the smoke-test context and no DSers account is connected. No order data exists; checkout remains disabled.
+- Production database main branch has not received migration 0004; do not promote this application code to Production until migration 0004 is applied to main and runtime checks pass.
