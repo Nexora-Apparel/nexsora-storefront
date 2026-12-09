@@ -266,3 +266,22 @@ Updated: 2026-12-09
 1. Perform authenticated admin workflow tests without exposing or requesting the owner's password.
 2. Review remaining public write handlers for abuse controls and origin enforcement.
 3. Continue genuine catalogue, policy, support-email and Paystack readiness checks before production promotion.
+
+
+## Stage: Additional API security review
+
+Updated: 2026-12-09
+
+- Public review intake now uses the shared Vercel client-IP extraction helper, preferring `x-real-ip` and falling back to the first `x-forwarded-for` entry. Email and IP rate-limit keys remain hashed before storage.
+- Admin login now creates the session, updates the user timestamp and writes the audit event in one PostgreSQL statement. The session cookie is set only after the statement succeeds.
+- Existing write-handler review: public review POST enforces same-origin and DB-backed email/IP throttles; admin login/setup/logout enforce same-origin; admin product create/update/archive/image upload, policy writes and review moderation use `requireAdmin(..., true)` for owner session plus same-origin enforcement.
+- CI passed for review IP extraction commit `600fc48dc3d6a80e892c48cc07d9ba35a9e0a1bd` in run `48275697006`, and for atomic login commit `9a6ff172707ea8b2790b373b037857f40ddf4588` in run `48275744221`.
+- The new application-code commits are on the development branch but are not yet deployed to Preview. Vercel deployment API returned HTTP 402 `api-deployments-free-per-day` with retry-after 86400 seconds. No plan, billing, or team settings were changed. The last verified fixed Preview remains deployment `dpl_A7cN3bzfwALso6ThiVmWWzpaLtLK` at commit `50609d46f1029b958869ec6dd891acb721dbdeeb`; it includes the fixed monolith startup and admin setup/login rate limiting, but not the subsequent public-IP helper and atomic-login refinements.
+
+### Logged blocker
+- Vercel's free daily deployment API quota prevents a new Preview build for the latest application commits until the quota resets or the owner resolves the Vercel plan/billing restriction. Do not promote an older Preview as if it contains the latest commits.
+
+### Next
+1. After Vercel deployment quota is available, deploy the latest development HEAD and rerun the API smoke suite.
+2. Perform authenticated admin write-path tests (product draft creation, image upload, policy save, review moderation) with the owner's existing session; do not request or log the password.
+3. Proceed to genuine product/supplier/shipping verification, accurate policy publication, support mailbox verification and Paystack USD settlement confirmation.
