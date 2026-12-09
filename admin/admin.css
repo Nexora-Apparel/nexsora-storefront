@@ -60,3 +60,21 @@
 .image-upload-panel>strong{font-size:12px}
 .image-upload-panel>p{margin:6px 0 12px;color:var(--muted);font-size:11px;line-height:1.6}
 .image-upload-panel input[type=file]{padding:9px;background:#fff}
+
+/* Review moderation workspace */
+.review-list{display:grid;gap:13px;margin-top:14px}
+.review-card{background:#fff;border:1px solid var(--line);border-radius:9px;padding:18px}
+.review-card-head,.review-card-meta,.review-card-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.review-card-head strong,.review-card-head small{display:block}
+.review-card-head small{margin-top:5px;color:var(--muted);font-size:10px}
+.review-card-meta{justify-content:flex-start;flex-wrap:wrap;margin:14px 0;color:var(--muted);font-size:10px}
+.review-stars{color:#b47732;letter-spacing:.08em;font-size:15px}
+.review-copy{white-space:pre-wrap;line-height:1.65;color:#4f4e47;font-size:12px}
+.review-card label{display:block;margin-top:13px;color:#55554e;font-size:11px;font-weight:600}
+.review-card select,.review-card textarea{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #dcdad2;border-radius:6px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+.review-card textarea{resize:vertical;line-height:1.55}
+.review-card-actions{justify-content:flex-end;margin-top:13px}
+.review-card-actions button{cursor:pointer}
+.status-pill.pending,.status-pill.flagged{background:#fff2df;color:#875c21}
+.status-pill.rejected{background:#f1e8e6;color:#8b4a40}
+@media(max-width:540px){.review-card{padding:14px}.review-card-head{align-items:flex-start}}
