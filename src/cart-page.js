@@ -78,9 +78,11 @@ async function loadCheckoutStatus() {
     const response = await fetch("/api/checkout-status", { headers: { Accept: "application/json" } });
     if (!response.ok) return;
     const status = await response.json();
-    checkoutButton.disabled = status.enabled !== true;
-    checkoutButton.textContent = status.enabled ? "Continue to secure checkout" : "Checkout is being prepared";
-    checkoutNote.textContent = status.message;
+    checkoutButton.disabled = true;
+    checkoutButton.textContent = "Secure checkout is not connected";
+    checkoutNote.textContent = status.enabled === true
+      ? "The payment readiness flags are set, but the server-side checkout and payment verification flow still needs implementation and testing. Payments remain disabled."
+      : status.message;
   } catch {
     checkoutButton.disabled = true;
     checkoutNote.textContent = "Checkout status could not be verified. Payment remains disabled.";
