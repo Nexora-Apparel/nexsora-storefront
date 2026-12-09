@@ -1,0 +1,43 @@
+const { setSecurityHeaders, rejectMethod, database } = require("../lib/admin-products");
+
+module.exports = async (req, res) => {
+  setSecurityHeaders(res);
+  if (req.method !== "GET") return rejectMethod(res, ["GET"]);
+  try {
+    const sql = database();
+    const rows = await sql`
+      SELECT p.id, p.slug, p.name, p.description, p.category,
+        p.price_usd_cents, p.compare_at_usd_cents, p.stock_status, p.featured,
+        image.public_url AS image, image.alt_text AS image_alt
+      FROM products p
+      JOIN LATERAL (
+        SELECT pi.public_url, pi.alt_text
+        FROM product_images pi
+        WHERE pi.product_id = p.id
+        ORDER BY pi.sort_order ASC, pi.created_at ASC
+        LIMIT 1
+      ) image ON true
+      WHERE p.publish_status = 'published'
+      ORDER BY p.featured DESC, p.published_at DESC NULLS LAST, p.created_at DESC
+      LIMIT 100
+    `;
+    const products = rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      description: row.description,
+      category: row.category,
+      priceUsdCents: row.price_usd_cents,
+      compareAtUsdCents: row.compare_at_usd_cents,
+      stockStatus: row.stock_status,
+      featured: row.featured,
+      image: row.image,
+      imageAlt: row.image_alt,
+      active: true
+    }));
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    return res.status(200).json({ ok: true, products });
+  } catch (_error) {
+    return res.status(503).json({ ok: false, error: "catalogue_unavailable" });
+  }
+};
