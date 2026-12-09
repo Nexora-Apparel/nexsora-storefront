@@ -500,3 +500,11 @@ Updated: 2026-12-09
 - Existing verification timestamp columns and their historical values were retained; the publication path no longer writes fabricated verification timestamps.
 - The latest READY Preview deployment found during verification is `dpl_9ojmk1xAfq8oDYQjbEpbkkVvQrDd`, source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`, URL `https://nexsora-storefront-hmpscrwpd-nexora-apparel.vercel.app`. It includes the sequential product-editor/API changes. The migration-file correction is documentation/schema-only and does not change deployed runtime code.
 - Production database and Production deployment remain unchanged. Full authenticated browser test of the owner product editor has not been completed.
+
+
+### Publication simplification — validation record
+
+- GitHub Actions source validation run `48313896237` (run #88) passed on source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`. Checks included monolith API/handler syntax, browser module syntax, relative CommonJS import resolution and DSers CSV unit tests.
+- GitHub Actions run `48313996607` (run #91) passed on migration correction commit `0bce1c880bc64161f357c83e78e74cba487cd453`.
+- Static source verification confirms the product editor no longer contains the three verification checkboxes or their client-side field references.
+- Browser-based authenticated editor verification remains outstanding: the available web inspection client returned an internal access error, and the container environment could not resolve the Preview hostname. Vercel deployment state is READY, but that is not equivalent to an authenticated UI test.
