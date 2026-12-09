@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   try {
     const admin = await requireAdmin(req, res, true);
     if (!admin) return;
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID && !process.env.VERCEL_OIDC_TOKEN) {
       return res.status(503).json({ ok: false, error: "image_storage_not_configured" });
     }
     const productId = text(req.body?.productId, 64);
@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
       access: "public",
       addRandomSuffix: false,
       contentType: mime,
-      token: process.env.BLOB_READ_WRITE_TOKEN
+      ...(process.env.BLOB_READ_WRITE_TOKEN ? { token: process.env.BLOB_READ_WRITE_TOKEN } : {})
     });
     const rows = await sql`
       INSERT INTO product_images (product_id, storage_key, public_url, alt_text, sort_order, rights_source, rights_verified_at)
