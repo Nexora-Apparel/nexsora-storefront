@@ -285,3 +285,20 @@ Updated: 2026-12-09
 1. After Vercel deployment quota is available, deploy the latest development HEAD and rerun the API smoke suite.
 2. Perform authenticated admin write-path tests (product draft creation, image upload, policy save, review moderation) with the owner's existing session; do not request or log the password.
 3. Proceed to genuine product/supplier/shipping verification, accurate policy publication, support mailbox verification and Paystack USD settlement confirmation.
+
+
+## Stage: Neon Preview branch alignment
+
+Updated: 2026-12-09
+
+- Confirmed the Vercel Preview deployment uses Neon child branch `br-wandering-heart-aw72hnsu` (`preview/development/storefront-build`), while Production is attached to default branch `br-sparkling-scene-aw9rrrrt` (`main`).
+- Preview branch contains the existing owner account (1 active admin), while main currently has 0 admin users. Preview branch has 0 products, 0 policies and 0 reviews. No customer or product records were added.
+- Discovered Preview branch did not yet contain either `review_submission_limits` or `admin_auth_attempt_limits`; the migrations previously applied to main had not propagated to the existing child branch.
+- Applied both additive table/index migrations to Preview branch `br-wandering-heart-aw72hnsu` in one transaction. Both tables are now present in the actual Preview database.
+- Main branch still has the same migration tables from the earlier application. Production owner provisioning remains outstanding: the main branch currently has no admin user, and the one-time setup token was previously deleted. Before production, create the production owner using a temporary Production-only setup token, then remove that token again; do not copy the Preview password/session into Production.
+- The existing Preview smoke test remains read-only. Authenticated write tests have not been run.
+
+### Next
+1. After deployment quota resets, deploy the latest application HEAD so public review IP extraction and atomic login are included.
+2. Verify the new deployment uses the Preview Neon child branch with both limiter tables present; perform authenticated admin tests.
+3. Before Production promotion, provision the owner on Neon main securely and verify the Production environment points to main.
