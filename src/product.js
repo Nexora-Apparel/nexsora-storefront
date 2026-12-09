@@ -22,7 +22,7 @@ loadActiveProducts().then(() => {
 const slug = new URLSearchParams(location.search).get("slug");
   const product = slug ? getProductBySlug(slug) : null;
   
-  if (!product || product.stockStatus === "out-of-stock") {
+  if (!product) {
     unavailable.hidden = false;
   } else {
     document.title = `${product.name} — NEXSORA`;
@@ -52,11 +52,11 @@ const slug = new URLSearchParams(location.search).get("slug");
     description.textContent = product.description;
     const stock = document.createElement("p");
     stock.className = "product-stock";
-    stock.textContent = product.stockStatus === "in-stock" ? "In stock" : "Available for preorder";
+    stock.textContent = product.stockStatus === "in-stock" ? "In stock" : product.stockStatus === "out-of-stock" ? "Out of stock" : "Available for preorder";
     const add = document.createElement("button");
     add.className = "primary-link product-detail-add";
     add.type = "button";
-    add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : "Pre-order unavailable";
+    add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : product.stockStatus === "out-of-stock" ? "Out of stock" : "Pre-order unavailable";
     add.disabled = product.stockStatus !== "in-stock";
     add.addEventListener("click", () => {
       cart = writeCart(addToCart(cart, product.id, 1));
