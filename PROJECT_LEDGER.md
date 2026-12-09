@@ -573,3 +573,16 @@ Updated: 2026-12-09
 - Source commits: `04fc14c625331f8887f636b1c301745b8648d581` (API handler), `998ab5f2429c1097b24f6eb90e9b792369dd0c97` (migration), `78a89473e2f78b98cb80514c4d3bea39b75b2dcc` (API route), `ff83847e18e73c54e3c8738f80466be61eaf8781` (admin UI), `0ac934000f36f9845c91b1357dac6962d5887626` (admin behaviour).
 - Runtime validation and CI status are pending. The latest known Vercel daily deployment quota block remains in effect; do not claim the new workspace is live until a fresh Preview deployment and tests succeed.
 - No orders currently exist in Preview Neon, so order transitions have not yet been exercised against a real order. Production remains unchanged.
+
+
+## Stage: Preview deployment, validation and manual customer email drafts — 2026-12-09
+
+- Retried Vercel Preview deployment successfully after the daily deployment quota became available. Manual fulfilment API and owner UI deployment: `dpl_9o1ZeDR3Ea6r82a74BaJSVqatu2w`, READY, commit `86f8688f8396a377574bf54ce995aa5d55870954`.
+- Added manual customer email drafts to the order workspace: payment confirmation (only for payment-verified orders), shipment update (only after shipped status), and delivery confirmation (only after delivered status). Drafts include the order summary and available tracking information; owner copies and sends them manually. No email provider or automatic sending is configured.
+- First CI run for the email-draft change failed because a literal escaped newline was inserted into `admin/admin.js`. Corrected in commit `dfcf26218108063f13d787993e60c4785d227235`.
+- GitHub Actions run #111 / `48362622288` for `dfcf26218108063f13d787993e60c4785d227235`: SUCCESS.
+- Latest Preview deployment: `dpl_BLX48jSQDCXhAtwfrMTVonTeNFX9`, READY, URL `https://nexsora-storefront-nmojkn60j-nexora-apparel.vercel.app`, commit `dfcf26218108063f13d787993e60c4785d227235`.
+- Runtime checks: homepage HTTP 200; owner admin HTTP 200 and contains Orders & fulfilment; admin JS HTTP 200 and contains email draft generation/copy controls; `/api/checkout-status` HTTP 200 with `enabled:false`; unauthenticated `/api/admin/orders` returns HTTP 401 as expected.
+- Preview Neon migration 0007 confirmed all seven fulfilment metadata columns. Production database, production deployment and live payment settings remain unchanged.
+- No real Preview orders exist; state transitions and generated email content have not been exercised against a genuine paid order. Do not treat email drafts as sent messages.
+- Corrected previous pending status: fulfilment implementation and email-draft source validation are now complete on Preview. Physical supplier fulfilment and email delivery remain manual and untested.
