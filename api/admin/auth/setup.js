@@ -1,7 +1,7 @@
 const {
   database, setSecurityHeaders, rejectMethod, sameOrigin,
   hashPassword, createSession
-} = require("../../_lib/admin-auth");
+} = require("../../../lib/admin-auth");
 const { timingSafeEqual } = require("node:crypto");
 
 function equalSecret(a, b) {
