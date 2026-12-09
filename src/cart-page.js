@@ -1,3 +1,5 @@
+import { mountWhatsAppContact } from "./lib/whatsapp.js";
+
 import { getActiveProducts, formatUsd } from "./data/products.js";
 import { calculateCartSubtotal, updateCartQuantity } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
@@ -92,3 +94,5 @@ async function loadCheckoutStatus() {
 subscribeToCart((next) => { cart = next; render(); });
 render();
 loadCheckoutStatus();
+
+mountWhatsAppContact();
