@@ -4,15 +4,15 @@
   "name": "Replace with verified product name",
   "description": "Write an accurate customer-facing description based on verified product specifications.",
   "category": "home",
-  "priceUsdCents": 0,
+  "priceUsdCents": 1999,
   "image": "https://example.com/replace-with-authorized-image.jpg",
   "imageAlt": "Describe the actual product shown",
   "stockStatus": "out-of-stock",
   "featured": false,
   "supplierName": "Supplier legal or trading name",
   "supplierProductUrl": "https://example.com/supplier-product-page",
-  "supplierCostUsdCents": 0,
-  "shippingCostUsdCents": 0,
+  "supplierCostUsdCents": 700,
+  "shippingCostUsdCents": 500,
   "fulfilmentMethod": "supplier-direct",
   "shippingRegions": ["US"],
   "supplierEvidenceUrl": "https://example.com/evidence-of-stock-and-price",
@@ -22,5 +22,5 @@
   "lastVerifiedAt": "2026-12-09T00:00:00Z",
   "targetMarginPercent": 35,
   "reviewStatus": "research",
-  "reviewNotes": "Template only. Replace every placeholder and verify all claims before approval."
+  "reviewNotes": "Illustrative template values only, not a real product or supplier offer. Replace every field and verify all claims before approval."
 }
