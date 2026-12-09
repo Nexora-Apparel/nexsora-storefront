@@ -1,3 +1,5 @@
+import { mountWhatsAppContact } from "./lib/whatsapp.js";
+
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
@@ -42,3 +44,5 @@ async function initializeAnalytics() {
 }
 
 initializeAnalytics();
+
+mountWhatsAppContact();
