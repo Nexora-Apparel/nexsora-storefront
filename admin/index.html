@@ -89,6 +89,7 @@
             <label>Publication status<select name="publishStatus"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
             <label>Supplier reference<input name="supplierReference" maxlength="180"></label>
             <label>Supplier cost (USD)<input name="supplierCost" type="number" min="0" step="0.01"></label>
+            <label>Supplier stock quantity (private)<input name="supplierStockQuantity" type="number" min="0" step="1" inputmode="numeric" placeholder="Only visible to you"></label>
           </div>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
@@ -100,7 +101,7 @@
             </div>
           </div>
           <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
-          <p class="policy-editor-note">You control publication. Confirm supplier details, stock, destination shipping and image usage rights before making a product live. A product needs an image and descriptive alt text to publish.</p>
+          <p class="policy-editor-note">Supplier stock quantity is private and never shown to customers. Keep it updated from the supplier; it is not a reservation. Confirm variant, destination shipping and image usage rights before publishing. A product needs an image and descriptive alt text to publish.</p>
           <p class="inline-status" id="product-form-error" role="alert" hidden></p>
           <div class="editor-actions"><button class="secondary" id="cancel-product-form" type="button">Cancel</button><button class="primary" type="submit" id="save-product-button">Save product</button></div>
         </form>
