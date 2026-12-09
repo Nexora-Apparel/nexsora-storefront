@@ -45,6 +45,14 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - Replaced the split endpoint layout with a single monolithic dispatcher and moved handlers to `lib/handlers/`.
 - Verified only one file remains under `api/`: `api/index.js`.
 
+### Monolith implementation commits
+- `b146c5de608e3f893779a5a989a8c8477d342b17` through `967c5513869b18d017da7cbca83578790c4f3f70` — relocate admin/auth, policies and product handlers under `lib/handlers/`.
+- `080124d53625ab8d98a339171e6cbbeefba8185d` and `587688fa3de9c474a2cb755f8efad5050a7edded` — relocate public catalogue and config handlers.
+- `1846b6abb1a0e60a304c0a281c9d5b96d6f2c104` — add monolithic API router.
+- `2b370f7b9b0c5fb493424ebb14239e7e8c9ebcb0` — rewrite all API paths through the monolith.
+- `87da4b1b8e8f190f40f37017bd7c71244a58a46f` through `b50d3c993020089717380ddff969033a2eb7b6f9` — remove the 11 split API functions.
+- `20a4de20ee3be31c63c799d57eb10691bb99da49` — preserve policies and checkout-status alias routing.
+
 ### Validation automation
 - Added `.github/workflows/validate-storefront.yml` to run Node syntax checks over serverless API files, browser modules and the admin script.
 - GitHub Actions validation run `48224434716` completed successfully: Node syntax checks passed for all API handler files, browser modules and `admin/admin.js`.
@@ -85,7 +93,7 @@ Production domain: `https://nexsora-storefront.vercel.app`
 - `03951464c7e3ca6eb57184dacefe9c768248f279` — cart live catalogue
 - Latest admin status copy update is recorded in branch history after these changes.
 
-### Verification status
+## Verification status
 
 - Neon main branch confirms `products`, `product_images`, `store_policies`, `admin_users` and related store tables exist.
 - Executed the public product-listing SQL against Neon successfully (0 published products currently exist).
@@ -104,6 +112,7 @@ Current development branch HEAD before this ledger update: `ea31f2f5e643aae80e31
 2. Test owner login, create draft, upload a real permitted image, save and publish only after all checks.
 3. Verify `/api/products`, `/shop/`, `/product/`, and `/cart/` in the deployed preview.
 4. Implement review moderation and customer inbox after catalogue upload passes.
+
 
 ## Stage: Reviews & ratings manager — implementation in progress
 
@@ -134,6 +143,7 @@ Updated: 2026-12-09
 4. Add centralized abuse/rate controls before enabling public submissions.
 5. Validate CI, deploy preview and runtime-test the complete review workflow.
 
+
 ## Stage: Public Reviews & Ratings — implemented and preview deployed
 
 Updated: 2026-12-09
@@ -163,8 +173,8 @@ Updated: 2026-12-09
 - GitHub Actions run `48273790911` for commit `018751e37d43e8a09972fda9fb3d321bb6307241` completed successfully.
 - Vercel preview deployment `dpl_HH58NSbNWJdTGebe3FiGLS6ULeii` is READY for commit `018751e37d43e8a09972fda9fb3d321bb6307241`.
 - Preview URL: `https://nexsora-storefront-4tlqfef40-nexora-apparel.vercel.app`.
-- Build logs report `Build Completed` and `Deployment completed`. Production domain was not changed.
-- Runtime HTTP/browser smoke tests could not be completed from this session because the preview host was not accessible to the web inspection client; READY confirms build/deployment, not end-to-end runtime behavior.
+- Build logs report `Build Completed` and `Deployment completed`.
+- Production domain was not changed. Runtime HTTP/browser smoke tests could not be completed from this session because the preview host was not accessible to the web inspection client; READY confirms build/deployment, not end-to-end runtime behavior.
 
 ### Key commits
 - `45ee560e21b3687714d789c913082f747d580b5b` — add review rate-limit migration.
@@ -185,6 +195,8 @@ Updated: 2026-12-09
 5. Publish accurate store policies and verify contact mailbox delivery.
 6. Verify Paystack USD acceptance/settlement and end-to-end payment handling before enabling checkout.
 7. Promote to production only after these release gates pass.
+
+
 
 ## Stage: Pre-production hardening — admin authentication
 
@@ -214,6 +226,7 @@ Updated: 2026-12-09
 2. Run runtime smoke tests against Preview without creating fake customer data.
 3. Continue the remaining API/security review, then catalogue, policy and payment readiness gates.
 
+
 ## Stage: Preview runtime defect — monolith startup
 
 Updated: 2026-12-09
@@ -231,6 +244,7 @@ Updated: 2026-12-09
 2. Verify a READY Preview for the fixed monolith.
 3. Re-run homepage, public catalogue, policies, reviews, admin session and setup-status smoke checks.
 
+
 ## Stage: Preview smoke tests — monolith recovered
 
 Updated: 2026-12-09
@@ -239,12 +253,214 @@ Updated: 2026-12-09
 - Preview URL: `https://nexsora-storefront-4kuyr7hio-nexora-apparel.vercel.app`
 - Deployment state: READY; source commit `50609d46f1029b958869ec6dd891acb721dbdeeb`.
 - GitHub Actions run `48275358094` (run #56) passed, including JavaScript syntax checks and relative CommonJS import resolution across server files.
-- Repeated HTTP smoke checks on the latest READY Preview: 15 paths checked; 10 returned expected HTTP 200, o…7083 tokens truncated…ly disabled; server-side payment initialization/callback/verification is not implemented; no order/customer message operations are fully connected in the admin overview.
+- Repeated HTTP smoke checks on the latest READY Preview: 15 paths checked; 10 returned expected HTTP 200, one invalid review slug returned expected HTTP 404, and four protected admin endpoints returned expected HTTP 401 without a session.
+- HTTP 200 paths: `/`, `/shop/`, `/product/`, `/cart/`, `/faq/`, `/policies/`, `/api/products`, `/api/policies`, `/api/admin/auth/setup-status`, `/api/checkout-status`.
+- Expected HTTP 404: `/api/reviews?slug=invalid` (`product_not_found`).
+- Expected HTTP 401: `/api/admin/auth/session`, `/api/admin/products`, `/api/admin/reviews`, `/api/admin/policies`.
+- Catalogue and published-policy APIs returned empty arrays. This is consistent with the verified current database state: no published products and no published policies. No fake data was created.
+- Checkout status remained disabled (`enabled: false`, `status: preparing`).
+- The previous API startup error group is associated with old deployment `dpl_5r8KQYMePnxcj24ZBFpVrRBQwaTc`; the fixed deployment returned expected API responses.
+- POST/write-path tests, authenticated owner workflows, image upload, review submission/moderation, browser interaction and mobile layout testing remain outstanding. The smoke suite does not claim those passed.
+
+### Next
+1. Perform authenticated admin workflow tests without exposing or requesting the owner's password.
+2. Review remaining public write handlers for abuse controls and origin enforcement.
+3. Continue genuine catalogue, policy, support-email and Paystack readiness checks before production promotion.
+
+
+## Stage: Additional API security review
+
+Updated: 2026-12-09
+
+- Public review intake now uses the shared Vercel client-IP extraction helper, preferring `x-real-ip` and falling back to the first `x-forwarded-for` entry. Email and IP rate-limit keys remain hashed before storage.
+- Admin login now creates the session, updates the user timestamp and writes the audit event in one PostgreSQL statement. The session cookie is set only after the statement succeeds.
+- Existing write-handler review: public review POST enforces same-origin and DB-backed email/IP throttles; admin login/setup/logout enforce same-origin; admin product create/update/archive/image upload, policy writes and review moderation use `requireAdmin(..., true)` for owner session plus same-origin enforcement.
+- CI passed for review IP extraction commit `600fc48dc3d6a80e892c48cc07d9ba35a9e0a1bd` in run `48275697006`, and for atomic login commit `9a6ff172707ea8b2790b373b037857f40ddf4588` in run `48275744221`.
+- The new application-code commits are on the development branch but are not yet deployed to Preview. Vercel deployment API returned HTTP 402 `api-deployments-free-per-day` with retry-after 86400 seconds. No plan, billing, or team settings were changed. The last verified fixed Preview remains deployment `dpl_A7cN3bzfwALso6ThiVmWWzpaLtLK` at commit `50609d46f1029b958869ec6dd891acb721dbdeeb`; it includes the fixed monolith startup and admin setup/login rate limiting, but not the subsequent public-IP helper and atomic-login refinements.
+
+### Logged blocker
+- Vercel's free daily deployment API quota prevents a new Preview build for the latest application commits until the quota resets or the owner resolves the Vercel plan/billing restriction. Do not promote an older Preview as if it contains the latest commits.
+
+### Next
+1. After Vercel deployment quota is available, deploy the latest development HEAD and rerun the API smoke suite.
+2. Perform authenticated admin write-path tests (product draft creation, image upload, policy save, review moderation) with the owner's existing session; do not request or log the password.
+3. Proceed to genuine product/supplier/shipping verification, accurate policy publication, support mailbox verification and Paystack USD settlement confirmation.
+
+
+## Stage: Neon Preview branch alignment
+
+Updated: 2026-12-09
+
+- Confirmed the Vercel Preview deployment uses Neon child branch `br-wandering-heart-aw72hnsu` (`preview/development/storefront-build`), while Production is attached to default branch `br-sparkling-scene-aw9rrrrt` (`main`).
+- Preview branch contains the existing owner account (1 active admin), while main currently has 0 admin users. Preview branch has 0 products, 0 policies and 0 reviews. No customer or product records were added.
+- Discovered Preview branch did not yet contain either `review_submission_limits` or `admin_auth_attempt_limits`; the migrations previously applied to main had not propagated to the existing child branch.
+- Applied both additive table/index migrations to Preview branch `br-wandering-heart-aw72hnsu` in one transaction. Both tables are now present in the actual Preview database.
+- Main branch still has the same migration tables from the earlier application. Production owner provisioning remains outstanding: the main branch currently has no admin user, and the one-time setup token was previously deleted. Before production, create the production owner using a temporary Production-only setup token, then remove that token again; do not copy the Preview password/session into Production.
+- The existing Preview smoke test remains read-only. Authenticated write tests have not been run.
+
+### Next
+1. After deployment quota resets, deploy the latest application HEAD so public review IP extraction and atomic login are included.
+2. Verify the new deployment uses the Preview Neon child branch with both limiter tables present; perform authenticated admin tests.
+3. Before Production promotion, provision the owner on Neon main securely and verify the Production environment points to main.
+
+
+## Stage: Supplier sourcing research — leads only
+
+Updated: 2026-12-09
+
+- Reviewed public supplier listings for portable blenders, kitchen appliances and fulfilment terms. No supplier has been verified by a test order or direct confirmation; no product has been published.
+- Trustpoint (Giddam Varieties Trustpoint) publicly lists a FreshGo HM-03 380ml rechargeable blender at ₦8,000 (MOQ 1), an Ultra-Blend 6-blade portable juicer at ₦12,010 (MOQ 1), and Silver Crest SC-1589 at ₦40,000 (MOQ 1). Site claims delivery to all states; its shipping page lists Rivers at ₦5,000 / 3–7 days. Its published ordering guide says online payment is not live yet and payment is confirmed by contact/WhatsApp. No public confirmation found for blind dropshipping, direct dispatch to the NEXSORA customer's address, live stock or product image rights.
+- Trustpoint Laundry category currently lists 0 products; portable garment steamer not confirmed from this source.
+- Jiji listing from HandyMart Nigeria advertises a portable rechargeable juicer cup at ₦7,000 and gives a Lagos Island address. Seller profile shows Verified ID but only 1 feedback on the opened listing. This is an unverified lead, not a vetted supplier; Jiji itself advises buyers to inspect goods and avoid advance payment.
+- Rehmie Wholesale lists multiple small appliances at MOQ 10 and 2–7 day delivery, and publishes an escrow process where the buyer inspects goods before supplier payment is released. The MOQ makes it a poor fit for zero-inventory, one-at-a-time fulfilment unless the supplier offers an exception.
+- Source URLs: https://www.trustpoint.com.ng/category/home-appliances ; https://www.trustpoint.com.ng/how-it-works ; https://www.trustpoint.com.ng/shipping-returns ; https://www.trustpoint.com.ng/category/home-appliances-laundry ; https://jiji.ng/lagos-island-west/kitchen-appliances/portable-rechargeable-juicer-blender-cup-dDVDioa36pHypP4BDZ69gPVM.html ; https://wholesale.rehmie.com.ng/categories/small-kitchen-appliances ; https://wholesale.rehmie.com.ng/escrow-policy
+- Manual verification still required: current stock, exact model/specification, order-by-order direct-to-customer dispatch, blind shipping/branding, exact delivery quote, return/warranty process, payment terms and written image-use permission.
+
+### Next
+1. Obtain supplier answers to the fulfilment questions before selecting a product for publication.
+2. Continue policy preparation as unpublished drafts only until shipping and returns terms are confirmed.
+
+
+## Business constraint clarification: international target market
+
+Updated: 2026-12-09
+
+- Binding market requirement: NEXSORA targets customers in the United States and Europe. Nigeria is the business operating base, not the intended customer market.
+- Storefront commercial currency requirement: USD for product prices, shipping, taxes, totals and Paystack transactions, subject to payment provider approval and supported settlement.
+- Nigerian domestic suppliers found in preliminary research are NOT approved for launch unless they explicitly confirm reliable international fulfilment to US and European customer addresses, export/shipping documentation, tracking, returns handling and acceptable delivery costs.
+- Sourcing priority must shift to suppliers/fulfilment partners with stock in the US and/or Europe, or suppliers with verified economical international direct-to-customer delivery. Prefer fulfilment close to target buyers to reduce delivery time, customs friction and return costs.
+- Do not publish products or activate checkout until target-country delivery zones, shipping rates, delivery estimates, duties/tax treatment, returns/refunds and payment settlement are verified for the US and the specific European countries served.
+- Paystack USD acceptance and settlement for the Nigerian business remains unverified; never infer approval from account setup or USD display preferences.
+- Previous Trustpoint, HandyMart and Rehmie research remains research-only and is not evidence of international fulfilment suitability.
+
+### Updated next steps
+1. Keep Vercel/Preview security hardening sequence intact; do not promote to production.
+2. Replace Nigeria-only supplier research with US/Europe-compatible supplier and fulfilment research.
+3. Define initial target countries and fulfilment coverage; do not imply all of Europe until country-by-country delivery and tax/returns support are verified.
+4. Verify Paystack international card acceptance, USD processing and settlement to the Nigerian business.
+5. Configure accurate USD pricing, shipping/tax disclosures, returns, privacy and terms for the actual launch countries.
+6. Publish only products with verified supplier stock, international delivery, product specifications and image rights.
+
+
+## Fulfilment strategy decision: DSers + overseas warehouses
+
+Updated: 2026-12-09
+
+- Owner has confirmed DSers as NEXSORA's intended sourcing and order-fulfilment platform for the US and European target markets.
+- Source products through DSers/AliExpress and select supplier variants with genuine US or relevant European/local warehouse stock where available. Use destination-specific supplier mapping (Advanced Mapping) so US orders route to US-stock suppliers and European orders route to suitable EU/nearby-stock suppliers.
+- Warehouse availability is supplier-, product-, variant-, destination- and date-specific. Verify exact variant stock, Ship From, Ship To, shipping method, shipping charge and current delivery estimate before publishing or accepting an order. A warehouse label alone is not a delivery guarantee; DSers documentation says delivery depends on stock, processing and shipping service, and it does not automatically switch to another country's supplier mapping when local stock runs out.
+- DSers is the sourcing/order-management automation layer; physical storage, packing, dispatch, returns and actual delivery are performed by the selected AliExpress supplier or agent/fulfilment partner, not by DSers itself.
+- NEXSORA uses a custom-built Vercel/Neon storefront, not a currently connected standard DSers channel. DSers lists several native integrations and an Open API, but a plug-and-play connection to this custom storefront has not been verified. Before launch, choose and test a supported integration route: DSers Open API/custom connector if available and approved, or a documented manual/semi-automated order workflow with tracking updates. Do not claim automatic fulfilment until end-to-end sync is implemented and tested.
+- Supplier selection standard: prefer US/EU warehouse stock; verify exact SKU/variant, stock status, ship-to eligibility, shipping method/cost, delivery estimate, tracking, packaging/branding, returns address and refund handling. Maintain a backup supplier for each published SKU; note DSers country mapping does not automatically fail over when a local supplier runs out.
+- Start with the US and only those European countries for which shipping, taxes/duties, consumer returns and payment acceptance have been verified. Do not advertise blanket 'worldwide' or 'all Europe' shipping.
+- Previous Nigeria-only supplier leads are excluded from the launch supply pool unless a supplier separately proves reliable international fulfilment under these requirements.
+
+### Next DSers implementation sequence
+1. Confirm the initial target countries (US first, then selected European countries).
+2. Build a product sourcing scorecard using DSers results: landed cost, exact ship-from warehouse, stock, ship-to country, shipping method/cost, delivery estimate, tracking, supplier history and return terms.
+3. Select one test product and map its exact variant separately for each target market.
+4. Verify the custom storefront ↔ DSers order import, supplier order placement, tracking sync and failure handling before enabling live checkout.
+5. Keep products unpublished until a real fulfilment test validates delivery and returns.
+
+
+## DSers integration feasibility clarification
+
+Updated: 2026-12-09
+
+- DSers officially supports custom storefront workflows through CSV import/export. Its current integration directory explicitly describes CSV as the bridge for custom-built storefronts that are not directly supported. Product CSV import requires Product ID and SKU; supplier SKU mapping is completed in DSers. Order CSVs can then be uploaded for supplier fulfilment, with manual review/placement in DSers.
+- A direct API integration is technically possible in principle, but it is NOT an ordinary merchant toggle or confirmed plug-and-play connection. DSers Open API developer registration is intended for developers building a Supplier App or Channel App; registration is reviewed, and API documentation/sandbox access are provided after approval. Do not begin production API implementation or promise automatic fulfilment until DSers approves the application and provides the current API contract, authentication method, scopes, sandbox and app review requirements.
+- Recommended rollout: Phase 1 CSV bridge (export paid/eligible NEXSORA orders, import into DSers, manually review supplier/shipping and place orders, then import/sync tracking back into NEXSORA). Phase 2 pursue DSers developer approval for a Channel App and implement API automation only after access is granted.
+- Official references checked 2026-12-09: https://help.dsers.com/partner-account-registration-for-third-party-app-integrations-2/ ; https://www.dsers.com/en/integration ; https://help.dsers.com/dsers-doesnt-support-your-platform-use-csv-upload-to-connect-your-store/ ; https://www.dsers.dev/ .
+- This supersedes any earlier assumption that a custom Vercel storefront can immediately connect to DSers through a generally available merchant API. No DSers account has been connected and no integration has been tested yet.
+
+
+## DSers CSV fulfilment bridge — implemented in development
+
+Updated: 2026-12-09
+
+- Merged PR #1: https://github.com/Nexora-Apparel/nexsora-storefront/pull/1
+- Squash merge commit: `deb43cd5cdf4197963788ad39c7a73c931dfa198`.
+- Feature branch head before merge: `91384ecbc20b752712198cd9a4e5fc810074d92c`.
+- GitHub Actions run `48278125385` completed SUCCESS on feature head; syntax checks, browser module checks, relative CommonJS import resolution and DSers CSV unit tests all passed. The DSers test suite contains 3 tests.
+- Added additive migration `database/migrations/0004_dsers_product_skus.sql`: immutable unique SKU for each product, generated with an NXS- prefix. Product slug changes do not alter the DSers SKU.
+- Applied migration to Preview Neon child branch `br-wandering-heart-aw72hnsu`. Read-only verification confirms `products.dsers_sku` exists, is NOT NULL and has a generation default. Production main branch was not changed.
+- Added authenticated monolith route `GET /api/admin/dsers/export?type=products|orders`, implemented under `lib/handlers/admin/dsers-export.js`. No extra API function was added; `api/index.js` remains the single serverless entry point.
+- Product export follows DSers template columns: Product ID, SKU, Supplier URL, SKU (Supplier SKU). IDs are product UUIDs; SKUs are stable NXS identifiers. Supplier URL is included only when the saved supplier reference is a valid HTTP(S) URL; supplier SKU remains blank for mapping inside DSers.
+- Order export follows DSers order CSV fields. It includes only orders with status paid/processing and a non-null payment_verified_at. It validates destination country (full name), address, province, city, postal code and phone. Address2 defaults to "Not Applicable" if absent. If any eligible order has incomplete required delivery data, the export fails closed with order numbers rather than silently omitting those orders.
+- Added two download controls to the existing Admin > Products view. No storefront redesign or checkout activation was made.
+- Added 3 Node tests for CSV quoting, shipping-address normalization and rejection of country codes/incomplete address data.
+- DSers remains a manual fulfilment bridge at this stage: import the product CSV, map each product SKU to the supplier SKU and destination-specific warehouse inside DSers, then upload paid-order CSVs. The owner must review destination, supplier warehouse, stock and shipping method and place supplier orders manually. No automatic DSers order placement or tracking sync is claimed.
+- The order export route is built for the existing orders schema, but checkout is still disabled and no paid production/preview orders exist; therefore real order CSV import has not yet been end-to-end tested.
+- No Preview deployment or live DSers account connection has been confirmed for this merge. Vercel Preview deployment remains subject to deployment quota and must be verified before runtime acceptance.
+
+### Next DSers stage
+1. Deploy merged development head to Preview and verify authenticated product CSV download.
+2. Configure a DSers CSV-upload account, import product CSV and map a real test product to a supplier/warehouse.
+3. Complete a controlled test order only when checkout/payment and test-order budget are available; validate the order CSV against DSers' downloaded template and verify tracking/returns workflow.
+4. Apply migration 0004 to Production main only before any production deployment containing code that reads `dsers_sku`.
+5. Pursue DSers Open API Channel App approval for later automation; retain CSV fallback until the API access and end-to-end tests are complete.
+
+
+### Preview deployment and runtime smoke check — DSers bridge
+
+Updated: 2026-12-09
+
+- Preview deployment: `dpl_Ct1NB9nZBSNSYDcTHy1FnnNJPcdS`, READY, source commit `deb43cd5cdf4197963788ad39c7a73c931dfa198`.
+- Preview URL: https://nexsora-storefront-gsq8p9t08-nexora-apparel.vercel.app
+- Runtime smoke checks: storefront `/` HTTP 200; admin `/admin/` HTTP 200; public catalogue `/api/products` HTTP 200 (empty catalogue as expected); checkout status HTTP 200 and remains disabled; both DSers export endpoints return HTTP 401 without an authenticated owner session (expected access control).
+- Preview Neon schema read confirms `products.dsers_sku` is NOT NULL and has the expected NXS-prefixed generated default.
+- Authenticated export downloads and a real DSers CSV import were not tested because no owner browser session was available in the smoke-test context and no DSers account is connected. No order data exists; checkout remains disabled.
+- Production database main branch has not received migration 0004; do not promote this application code to Production until migration 0004 is applied to main and runtime checks pass.
+
+
+### Production schema preparation — DSers SKU migration
+
+Updated: 2026-12-09
+
+- Applied additive migration 0004 to Production Neon main branch `br-sparkling-scene-aw9rrrrt`. No product, customer, order or admin records were inserted or changed.
+- Read-only verification confirms `products.dsers_sku` exists on main, is NOT NULL, and has the NXS-prefixed generated default. The unique index was created by the migration.
+- Preview and Production database schemas now both support the merged DSers product export code. This does not enable checkout, create products, provision the Production owner or promote the storefront.
+
+
+## Target DSers automation model — custom Channel App
+
+Updated: 2026-12-09
+
+- Owner's required operating model: import products from DSers into NEXSORA; customer pays NEXSORA; customer order synchronizes into DSers; DSers prepares supplier order; owner only needs to pay supplier; supplier ships directly; DSers returns tracking and fulfilment status to NEXSORA automatically.
+- Confirmed by official DSers Channel App API documentation: a Channel App can receive product create/update/delete pushes from DSers, expose product list/link/details back to DSers, provide order list/details to DSers, and receive order-status and fulfilment/tracking callbacks. This API architecture is specifically intended to connect custom sales channels. Source: https://www.dsers.dev/api/channel_app_api .
+- DSers developer registration and app review are mandatory before production installation: https://help.dsers.com/partner-account-registration-for-third-party-app-integrations-2/ . After approval, DSers provides API docs, sandbox and submission guidance. OAuth2 is used for API access and merchant app installation: https://www.dsers.dev/auth_service .
+- DSers does not provide universal automatic supplier payment for every sourcing channel. For AliExpress, current official DSers guidance says orders sync into DSers but the merchant still selects shipping, places the supplier order and pays on AliExpress; tracking and store fulfilment sync after payment. Source: https://www.dsers.com/help/auto-sync-tracking-numbers-to-your-store/ and https://help.dsers.com/fulfilling-customer-orders-how-to-place-pay-for-supplier-orders/ . Thus requested 'I only pay' workflow is achievable with AliExpress once order auto-sync is connected, with a manual supplier-order placement step as well as payment; DSers reduces the remaining work to review/select shipping/place/pay.
+- DSers documents automatic supplier order placement for supported Alibaba and Agent workflows when configured; supplier/channel and account eligibility must be verified. Source: https://www.dsers.com/features and https://www.dsers.com/help/dsers-settings-modules-overview-and-how-to-navigate/ . Therefore fully automated supplier order submission may be possible with an eligible Agent/Alibaba channel, while payment/quote conditions need confirmation with DSers.
+- NEXSORA custom storefront is not currently a native DSers channel. CSV is manual and does not provide real-time product push, order sync or tracking callbacks. CSV remains fallback only, not the target architecture.
+- Architecture decision: pursue DSers Channel App approval and implement the official Channel App contract inside the existing monolith (one Vercel Serverless Function in api/, route handlers under lib/handlers/). Implement OAuth install/authorization, store authorization status, DSers product push/list/details/link endpoints, order list/details endpoints, status/fulfilment callbacks, idempotency, signature/auth verification, retries, event logs and admin mapping. Do not invent API schemas: wait for approved developer docs/sandbox before writing contract-specific handlers.
+- No claim that automation is live. No DSers developer application submitted or approved; no DSers account connected; no end-to-end tests performed. Existing CSV export feature is fallback and should not be represented as full integration.
+
+
+## Full DSers automation target — verified capability boundaries
+
+Updated: 2026-12-09
+
+- Owner requirement: import products from DSers into the custom NEXSORA storefront; after a customer order, synchronize order details to DSers, have DSers route the order through the mapped supplier/warehouse, return tracking and status to NEXSORA, and leave the owner primarily responsible for supplier payment and exception handling.
+- DSers official Channel App API documentation describes DSers pushing imported products into a channel store (create product API), pulling product lists/details from a channel store, pulling channel order lists/details for supplier processing, and pushing order status/fulfillment tracking back to the channel. This is the correct API integration type for NEXSORA, not the Supplier App API.
+- DSers developer programme is for teams building a custom Channel App; developer registration is reviewed. API docs, sandbox and app submission guidance are provided after approval. OAuth2 client credentials are documented for app access. This is not a normal merchant-side integration switch.
+- Official API docs do not establish that an AliExpress supplier order can be automatically placed and paid without merchant action. DSers' current official AliExpress workflow says the merchant manually selects shipping, clicks Place Order, and pays on AliExpress; tracking/status synchronisation is automatic after payment. DSers says automatic supplier order placement is supported for Agent (and the Settings guide lists this for Agent), but payment and the exact NEXSORA custom-channel compatibility must be confirmed with DSers before promising a pay-only workflow.
+- DSers current integrations page identifies CSV as the supported file bridge for custom-built storefronts without a direct integration. Therefore current merged CSV bridge remains a valid fallback but does not provide real-time automatic order import, product push or tracking webhooks.
+- Recommended implementation path: apply for DSers Channel App developer access; build the NEXSORA Channel App integration against the approved sandbox and current API contracts; implement product push from DSers to NEXSORA, order list/detail APIs, status/fulfillment update APIs, idempotency, webhook/polling reconciliation, and error handling. Separately validate supplier automation with DSers Agent/Alibaba if owner requires only payment approval. Until DSers confirms these supplier-side capabilities for the selected source, AliExpress workflow must retain manual Place Order + Pay steps.
+- Official sources checked 2026-12-09: https://www.dsers.dev/api/channel_app_api ; https://www.dsers.dev/ ; https://www.dsers.dev/auth_service ; https://help.dsers.com/auto-sync-tracking-numbers-to-your-store/ ; https://help.dsers.com/dsers-settings-modules-overview-and-how-to-navigate/ ; https://www.dsers.com/en/integration .
+- No DSers developer application has been submitted, no DSers account is connected, and no live/sandbox API call has been tested. Do not claim the full automation is implemented or available yet.
+
+
+## Stage: Storefront completion audit — 2026-12-09
+
+- Repository access confirmed: `Nexora-Apparel/nexsora-storefront`; active working branch: `development/storefront-build`; Vercel project: `nexsora-storefront`.
+- Latest Vercel Preview deployment discovered for the working branch: `dpl_Ef24dHvyastvy56gbBXzrZ3E2D5M`, state READY, source commit `11e3d38c4ce7f4efc27b811f9df93f70ffc1640f`, preview URL `https://nexsora-storefront-pyhcqbr2o-nexora-apparel.vercel.app`.
+- Source audit confirms homepage, shop, product detail, cart, FAQ, policies, admin workspace, monolithic API, Neon-backed catalogue, review intake/moderation, and DSers CSV export code are present in the development branch.
+- Confirmed incomplete launch blockers in source and existing ledger: homepage still says the store is coming soon; catalogue contains zero published products; published policy records are zero; cart checkout is intentionally disabled; server-side payment initialization/callback/verification is not implemented; no order/customer message operations are fully connected in the admin overview.
 - The current checkout status handler is only a fail-closed readiness/config endpoint and is not a payment processor. Existing UI uses USD throughout; Nigeria NGN localization and the future Squad international payment route are not implemented.
 - Existing trust/policy editor supports shipping, returns, privacy, terms and contact content, but content must be accurate to verified US/EU supplier fulfilment and selected launch countries before publication.
 - Existing review submission/moderation and DSers CSV workflow are implemented in source; DSers Channel App approval/API access remains pending. Do not represent either full DSers automation or payment processing as live.
 - Public HTTP inspection of the new Preview URL could not be completed from the web inspection client; deployment READY confirms deployment state, not live functional acceptance. Prior ledger records a successful 15-path smoke test on an earlier Preview, but later code changes still require fresh runtime validation.
-- No application source or Production config changed during this audit. This entry records findings only.
+- No application source or production configuration changed during this audit. This entry records findings only.
 
 ### Completion sequence from this audit
 1. Verify current Preview runtime and run the latest source validation workflow.
@@ -253,6 +469,7 @@ Updated: 2026-12-09
 4. Complete customer order lifecycle and admin operations.
 5. Implement payment architecture only after store data and fulfilment rules are stable: Paystack for Nigeria and Squad for eligible international USD checkout, with server-side initialization, webhook verification, idempotency and currency-safe order records.
 6. Complete browser/mobile, security and end-to-end acceptance before production promotion.
+
 
 ## Stage: Remove image rights source field — 2026-12-09
 
@@ -264,14 +481,16 @@ Updated: 2026-12-09
 - Commits: `3419e3209e0925f3cfbd60aee50e1cdf5b8ff2ad` (admin form), `c35711dd5bd3b11d72d1b1567342f9dd868d64f0` (upload UI), `71c6d0fa6f3dbb104ee4b07268d464c68a70ff0c` (upload API), `2e9e39ea157ff486b4c05925f3ca12b4dfa0b3dd` (migration).
 - Next: apply migration to Preview, run CI, then verify image upload from the Preview admin workspace.
 
+
 ## Stage: Simplify product publication — 2026-12-09
 
 - Removed the three manual publication verification checkboxes for supplier, shipping and image rights from the owner product editor.
 - Removed the corresponding client payload fields and server-side boolean requirements. Existing supplier reference and supplier cost fields remain optional product metadata; no verification timestamps are fabricated or updated by publication.
 - Product publication still requires a real uploaded product image and descriptive alt text. Image uploads remain restricted to JPEG, PNG or WebP up to 3 MB; the editor reminds the owner to upload only images they own or are authorised to use. The separate image-rights checkbox is removed.
-- Added migration 0006 to remove the database constraint that forced all three verification timestamps to be populated before publication. Existing timestamp values and product records are preserved; the publication path no longer writes fabricated verification timestamps.
+- Added migration 0006 to remove the database constraint that forced all three verification timestamps to be populated before publication. Existing timestamp values and product records are preserved.
 - This simplifies the owner's workflow; it does not verify supplier stock, shipping eligibility, costs, or image licensing. Those remain operational responsibilities and must be checked before accepting customer orders.
 - Changes are on `development/storefront-build`; Preview migration/deployment and runtime checks are pending. Production was not changed.
+
 
 ### Publication simplification — Preview database verification
 
@@ -282,12 +501,14 @@ Updated: 2026-12-09
 - The latest READY Preview deployment found during verification is `dpl_9ojmk1xAfq8oDYQjbEpbkkVvQrDd`, source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`, URL `https://nexsora-storefront-hmpscrwpd-nexora-apparel.vercel.app`. It includes the sequential product-editor/API changes. The migration-file correction is documentation/schema-only and does not change deployed runtime code.
 - Production database and Production deployment remain unchanged. Full authenticated browser test of the owner product editor has not been completed.
 
+
 ### Publication simplification — validation record
 
 - GitHub Actions source validation run `48313896237` (run #88) passed on source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`. Checks included monolith API/handler syntax, browser module syntax, relative CommonJS import resolution and DSers CSV unit tests.
 - GitHub Actions run `48313996607` (run #91) passed on migration correction commit `0bce1c880bc64161f357c83e78e74cba487cd453`.
 - Static source verification confirms the product editor no longer contains the three verification checkboxes or their client-side field references.
 - Browser-based authenticated editor verification remains outstanding: the available web inspection client returned an internal access error, and the container environment could not resolve the Preview hostname. Vercel deployment state is READY, but that is not equivalent to an authenticated UI test.
+
 
 ## Stage: Homepage collection card click-target fix — 2026-12-09
 
@@ -297,6 +518,7 @@ Updated: 2026-12-09
 - No layout redesign, destination changes, catalogue changes or payment changes were made.
 - Source commit: `7e4cc66a7aacfed9ea348998dd0e521e75f13970`.
 - Preview deployment, CI and real-device tap verification are pending; do not claim the issue is fixed in the deployed site until those checks pass.
+
 
 ## Stage: Render published out-of-stock product details — 2026-12-09
 
@@ -314,6 +536,7 @@ Updated: 2026-12-09
 - Vercel Preview deployment was not created: Vercel returned HTTP 402, resource `api-deployments-free-per-day`, with retry-after 86,400 seconds (>100 deployments in the current 24-hour window).
 - Production was not targeted or changed. The source fix is committed and CI-validated but is not yet deployed; the existing Preview URL still serves the previous build until Vercel permits a new deployment.
 
+
 ## Stage: Display compare-at price on product detail — 2026-12-09
 
 - Finding: the public product API returned `compareAtUsdCents: 1999` for the Portable Mini Garment Steamer, but `src/product.js` rendered only `priceUsdCents`.
@@ -322,11 +545,13 @@ Updated: 2026-12-09
 - Commit: `390e2f4ae1c0ae0fd0c5de5bbf3ce359fd2be495`.
 - Deployment and CI validation: pending.
 
+
 ## Stage: Replace homepage coming-soon messaging — 2026-12-09
 - Updated `index.html` on `development/storefront-build` to remove the inaccurate “THE STORE IS COMING SOON” label and copy stating the first edit is still being prepared.
 - Replaced it with accurate copy directing visitors to the currently published portable mini garment steamer product page (`/product/?slug=portable-mini-garment-steamer`).
 - Source commit: `17e6e461d2fcbfddae34ec15b1c2712237b9aa23` (`fix(storefront): replace coming soon homepage message`).
 - This is a Preview-branch source change only. Deployment, CI validation, and browser verification are pending; Production is unchanged.
+
 
 ## Stage: Preview smoke test and homepage deployment blocker — 2026-12-09
 - GitHub Actions validation run `48324032119` (run #101) completed successfully for homepage source commit `17e6e461d2fcbfddae34ec15b1c2712237b9aa23`.
@@ -336,6 +561,7 @@ Updated: 2026-12-09
 - Attempted Preview deployment of latest ledger commit `4c698eb2226f76d262bc6cd6262632ec30f23463`; Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry-after 86400 seconds. No CLI/local source path is available in this session, so no fallback deployment was attempted. Existing Preview remains on commit `2f8d0986073e0e763b1bd0389e1a8d9b1f986c58`; homepage copy update is committed but not deployed.
 - Production remains unchanged. Next gates: deploy homepage copy when Vercel quota permits; confirm supplier inventory and US/EU fulfilment; publish only accurate policies; then implement and test payment/order workflows.
 
+
 ## Stage: Manual order fulfilment workspace — 2026-12-09
 
 - Owner decision: continue with manual supplier ordering and fulfilment while the DSers Channel App review is pending. DSers automation/API credentials remain deferred; the existing product/order CSV exports remain available.
@@ -344,9 +570,10 @@ Updated: 2026-12-09
 - Added Preview schema migration `0007_manual_fulfilment_metadata.sql` and applied its seven nullable fulfilment columns to Neon Preview branch `br-wandering-heart-aw72hnsu`. Production schema was not changed.
 - Added an Orders & fulfilment section to the owner workspace with search, stage filter, refresh, supplier reference, tracking and internal notes.
 - Saving fulfilment details is an internal admin operation only; it does not place supplier orders, send customer emails, or generate tracking data. Supplier ordering and customer communication remain manual.
-- Source commits: `04fc14c625331f8887f636b1c301745b8648d581` (API handler), `998ab5f2429c1097b24f6eb90e9b792369dd0c97` (migration), `78a89473e2f78b98cb80514c4d3bea39b75d2dcc` (API route), `ff83847e18e73c54e3c8738f80466be61eaf8781` (admin UI), `0ac934000f36f9845c91b1357dac6962d5887626` (admin behaviour).
+- Source commits: `04fc14c625331f8887f636b1c301745b8648d581` (API handler), `998ab5f2429c1097b24f6eb90e9b792369dd0c97` (migration), `78a89473e2f78b98cb80514c4d3bea39b75b2dcc` (API route), `ff83847e18e73c54e3c8738f80466be61eaf8781` (admin UI), `0ac934000f36f9845c91b1357dac6962d5887626` (admin behaviour).
 - Runtime validation and CI status are pending. The latest known Vercel daily deployment quota block remains in effect; do not claim the new workspace is live until a fresh Preview deployment and tests succeed.
 - No orders currently exist in Preview Neon, so order transitions have not yet been exercised against a real order. Production remains unchanged.
+
 
 ## Stage: Preview deployment, validation and manual customer email drafts — 2026-12-09
 
@@ -360,6 +587,7 @@ Updated: 2026-12-09
 - No real Preview orders exist; state transitions and generated email content have not been exercised against a genuine paid order. Do not treat email drafts as sent messages.
 - Corrected previous pending status: fulfilment implementation and email-draft source validation are now complete on Preview. Physical supplier fulfilment and email delivery remain manual and untested.
 
+
 ## Stage: Shipping and returns policy drafts — 2026-12-09
 
 - Owner-provided terms: a 30-day return/refund request window and an estimated 1–7-day delivery period, with possible delays caused by destination location or transport issues.
@@ -370,6 +598,7 @@ Updated: 2026-12-09
 - Public policies remain unpublished. Do not publish until the owner confirms the return conditions and supplier/carrier evidence supports the 1–7-day estimate for each launch destination.
 - Contact: `hello@shopnexsora.store` and the existing WhatsApp support link.
 - Database transaction succeeded; follow-up row verification and CI/deployment are pending. Checkout remains disabled; Production is unchanged.
+
 
 ## Stage: DSers destination-coverage review — 2026-12-09
 
