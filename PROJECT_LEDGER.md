@@ -518,3 +518,14 @@ Updated: 2026-12-09
 - No layout redesign, destination changes, catalogue changes or payment changes were made.
 - Source commit: `7e4cc66a7aacfed9ea348998dd0e521e75f13970`.
 - Preview deployment, CI and real-device tap verification are pending; do not claim the issue is fixed in the deployed site until those checks pass.
+
+
+## Stage: Render published out-of-stock product details — 2026-12-09
+
+- Owner reported that the published Portable Mini Garment Steamer URL showed the generic “Product not available” state.
+- Preview Neon read confirms the product exists with `publish_status='published'`, `stock_status='out-of-stock'`, price `1599` USD cents ($15.99, owner-entered), and one uploaded product image with descriptive alt text.
+- Root cause: `src/product.js` treated an out-of-stock product as if the product record did not exist, hiding the entire detail page.
+- Updated product detail rendering to show any published product returned by the active catalogue, regardless of stock status. Out-of-stock products now display their product details and an “Out of stock” label; the add-to-bag control remains disabled and reads “Out of stock”. Missing/unpublished products still use the unavailable state.
+- No price, stock, supplier, publication or production database values were changed. This is a display-only source correction.
+- Source commit: `b2da98b72bf429f07fb322a5c83f1872c8a4cd85`.
+- CI and Preview deployment/runtime verification are pending.
