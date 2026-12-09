@@ -640,5 +640,7 @@ Updated: 2026-12-09
 - Added a dedicated catalogue compare-price style while preserving the existing storefront layout and responsive grid.
 - Data source remains the product API's `compareAtUsdCents`; no price, stock, publication, supplier or checkout data was changed.
 - Source commits: `a1418e97f59704f1ed668b698319b71d068a82e3` (shop card rendering) and `4807d3030408d9f6be6dbeeb4c9ff083161dc2d0` (catalogue styling).
-- GitHub Actions validation runs #117 / `48370705034` and #118 / `48370714210` were started for the source commits; results and Preview deployment must be checked before describing the change as live.
+- GitHub Actions validation runs #117 / `48370705034` and #118 / `48370714210`: SUCCESS.
+- Vercel Preview deployments for both source commits are READY: `dpl_AHCWjZfRpPx7QxCwdxRxFfsPVF33` for the shop-card logic and `dpl_EjD6DJDH3J2r4UXunKoUBj3C7tJU` for the styling. Current Preview URL: `https://nexsora-storefront-7azaf6ani-nexora-apparel.vercel.app`.
+- Runtime fetch checks returned HTTP 200 for `/shop/`, `/src/shop.js`, `/src/styles/catalogue.css`, `/api/products` and the steamer product page. Served JS/CSS contain the compare-at rendering and style; `/api/products` returns the steamer at $15.99 with compare-at $19.99. The static HTML fetch does not execute browser JavaScript, so visual rendering was not browser-tested.
 - Preview and Production database records, payment settings, policy publication state and checkout availability were not changed.
