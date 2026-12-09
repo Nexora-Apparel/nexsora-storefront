@@ -1,22 +1,13 @@
-const links = [...document.querySelectorAll("[data-view]")];
-const views = [...document.querySelectorAll(".view")];
-const title = document.querySelector("#page-title");
-const titles = { overview: "Store overview", products: "Products", reviews: "Reviews & ratings", messages: "Customer messages", trust: "Trust centre", settings: "Store settings" };
-function showView(name) {
-  if (!titles[name]) return;
-  views.forEach((view) => view.classList.toggle("active", view.id === `view-${name}`));
-  links.forEach((link) => link.classList.toggle("active", link.dataset.view === name));
-  title.textContent = titles[name];
-}
-links.forEach((link) => link.addEventListener("click", (event) => {
-  event.preventDefault();
-  const name = link.dataset.view;
-  history.replaceState({}, "", `#${name}`);
-  showView(name);
-}));
-document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => {
-  const name = button.dataset.go;
-  history.replaceState({}, "", `#${name}`);
-  showView(name);
-}));
-showView(location.hash.slice(1) || "overview");
+
+const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),authError=document.querySelector("#auth-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]");
+const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
+const titles={overview:"Store overview",products:"Products",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];}
+function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;authError.textContent=message||"";authError.hidden=!message;}
+function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
+async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;throw e;}return data;}
+links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
+document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
+loginForm.addEventListener("submit",async event=>{event.preventDefault();authError.hidden=true;loginButton.disabled=true;loginButton.textContent="Signing in…";const values=new FormData(loginForm);try{const data=await request("/api/admin/auth/login",{method:"POST",body:JSON.stringify({email:values.get("email"),password:values.get("password")})});showAdmin(data.admin);loginForm.reset();}catch(error){showLogin(error.status===401?"Email or password is incorrect.":"Sign-in is temporarily unavailable. Try again.");}finally{loginButton.disabled=false;loginButton.textContent="Sign in";}});
+signoutButton.addEventListener("click",async()=>{signoutButton.disabled=true;try{await request("/api/admin/auth/logout",{method:"POST",body:"{}"});}finally{signoutButton.disabled=false;showLogin("You have signed out.");}});
+(async()=>{try{const data=await request("/api/admin/auth/session");showAdmin(data.admin);}catch{showLogin("");}})();
