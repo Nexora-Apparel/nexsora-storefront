@@ -1,4 +1,4 @@
-const { database, setSecurityHeaders, rejectMethod, currentAdmin } = require("../../_lib/admin-auth");
+const { database, setSecurityHeaders, rejectMethod, currentAdmin } = require("../../../lib/admin-auth");
 
 module.exports = async (req, res) => {
   setSecurityHeaders(res);
