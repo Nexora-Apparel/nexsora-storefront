@@ -28,8 +28,7 @@ function productPayload(form){const data=new FormData(form);return {
  name:data.get("name"),slug:data.get("slug"),description:data.get("description"),category:data.get("category"),
  price:data.get("price"),compareAt:data.get("compareAt"),stockStatus:data.get("stockStatus"),
  publishStatus:data.get("publishStatus"),supplierReference:data.get("supplierReference"),supplierCost:data.get("supplierCost"),
- featured:data.has("featured"),supplierVerified:data.has("supplierVerified"),shippingVerified:data.has("shippingVerified"),
- imageRightsVerified:data.has("imageRightsVerified")
+ featured:data.has("featured")
 };}
 async function loadProducts(){
  const sequence=++productRequestSequence;
@@ -62,9 +61,6 @@ function openProductEditor(product){
  form.featured.checked=Boolean(product?.featured);
  form.supplierReference.value=product?.supplier_reference||"";
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
- form.supplierVerified.checked=Boolean(product?.supplier_verified_at);
- form.shippingVerified.checked=Boolean(product?.shipping_verified_at);
- form.imageRightsVerified.checked=Boolean(product?.image_rights_verified_at);
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -91,12 +87,11 @@ async function uploadProductImage(productId,file,form){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use a JPEG, PNG or WebP image.");
  const altText=String(form.elements.imageAlt.value||"").trim();
  if(altText.length<5)throw new Error("Add descriptive image alt text (at least 5 characters).");
- if(!form.elements.imageRightsVerified.checked)throw new Error("Confirm that you have the right to use this image.");
  const dataUrl=await new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("The image file could not be read."));reader.readAsDataURL(file);
  });
  await request("/api/admin/products/image",{method:"POST",body:JSON.stringify({
-  productId,contentType:file.type,data:dataUrl,altText,imageRightsVerified:true
+  productId,contentType:file.type,data:dataUrl,altText
  })});
 }
 productForm.addEventListener("submit",async event=>{
@@ -126,7 +121,7 @@ productForm.addEventListener("submit",async event=>{
   closeProductEditor();showProductMessage("Product saved successfully.");await loadProducts();
  }catch(error){
   const messages={
-   400:"Check the product fields and publication checks. Publishing requires a verified image, supplier and shipping checks.",
+   400:"Check the product details. A published product must have an image and descriptive alt text.",
    401:"Your owner session has expired. Sign in again.",
    409:"That product URL slug is already in use. Change the slug and save again.",
    503:"Image storage is not connected yet, or the upload service is temporarily unavailable. The product may have been saved as a draft."
