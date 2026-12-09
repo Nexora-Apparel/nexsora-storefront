@@ -1,7 +1,7 @@
 const {
   database, setSecurityHeaders, rejectMethod, sameOrigin,
   verifyPassword, createSession
-} = require("../../_lib/admin-auth");
+} = require("../../../lib/admin-auth");
 
 module.exports = async (req, res) => {
   setSecurityHeaders(res);
