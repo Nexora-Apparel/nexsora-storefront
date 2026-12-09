@@ -1,6 +1,6 @@
 import { mountWhatsAppContact } from "./lib/whatsapp.js";
 
-import { getActiveProducts, formatUsd } from "./data/products.js";
+import { loadActiveProducts, formatUsd } from "./data/products.js";
 import { calculateCartSubtotal, updateCartQuantity } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
 
@@ -14,7 +14,7 @@ const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
 let cart = readCart();
-const catalogue = getActiveProducts();
+let catalogue = [];
 const updateHeader = () => document.querySelectorAll(".cart-count").forEach((node) => {
   node.textContent = String(getCartItemCount(cart));
 });
@@ -92,7 +92,7 @@ async function loadCheckoutStatus() {
 }
 
 subscribeToCart((next) => { cart = next; render(); });
-render();
+loadActiveProducts().then((items) => { catalogue = items; render(); });
 loadCheckoutStatus();
 
 mountWhatsAppContact();
