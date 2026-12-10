@@ -138,3 +138,12 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - Automated tests cover initialization, currency/release gates, verification mismatches, and webhook signatures. GitHub Actions run `48556277843` passed all source validation and unit-test steps.
 - These adapters are not yet exposed through a customer order endpoint. No order creation, checkout redirect, webhook route, or paid-order transition is active.
 - The payment schema migration now resides in the canonical `database/migrations/` directory as `0011_dual_payment_providers.sql`; the earlier duplicate under `db/migrations/` was removed to avoid competing migration locations.
+
+
+## Authoritative cart pricing core — 10 Dec 2026
+
+- `lib/payments/order-pricing.js` validates a cart as product/variant identifiers and quantities only, rejects duplicate lines, malformed UUIDs, unavailable products/options, invalid prices, and integer overflow.
+- It recalculates line prices and USD subtotal from published server catalogue rows and snapshots product/variant names, SKUs, prices, quantities, and line totals. Browser-supplied prices are ignored.
+- Tests cover base product and variant pricing, publication/stock state, invalid/missing options, duplicate lines, quantity bounds, and overflow.
+- GitHub Actions run `48556774909` passed all source checks and all 29 tests (29 passed, 0 failed).
+- The helper is not yet called by a customer order endpoint. Shipping, taxes, validated address collection, and NGN FX conversion remain intentionally unconfigured; no total or payment attempt is created until those values can be calculated authoritatively.
