@@ -118,28 +118,46 @@ const slug = new URLSearchParams(location.search).get("slug");
     const descriptionLines = descriptionText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     const introParts = [];
     const bulletItems = [];
+    let hasFeaturesHeading = false;
+
     for (const line of descriptionLines.length ? descriptionLines : [descriptionText]) {
       const segments = line.split(/\s+-\s+/).map((part) => part.trim()).filter(Boolean);
-      const lineStartsWithBullet = /^-\s*/.test(line);
-      if (lineStartsWithBullet) {
-        bulletItems.push(line.replace(/^-\\s*/, ""));
-      } else if (segments.length > 1) {
-        introParts.push(segments.shift());
-        bulletItems.push(...segments);
-      } else {
-        introParts.push(line);
+      const lineStartsWithBullet = /^[-–—]\s*/.test(line);
+      const parts = lineStartsWithBullet
+        ? [line.replace(/^[-–—]\s*/, "")]
+        : segments;
+
+      for (const rawPart of parts) {
+        const part = rawPart.replace(/^[-–—]\s*/, "").trim();
+        if (!part) continue;
+        if (/^features\s*:?$/i.test(part)) {
+          hasFeaturesHeading = true;
+        } else if (lineStartsWithBullet || segments.length > 1) {
+          bulletItems.push(part);
+        } else {
+          introParts.push(part);
+        }
       }
     }
+
     if (introParts.length) {
       const intro = document.createElement("p");
       intro.textContent = introParts.join(" ");
       description.append(intro);
     }
+    if (hasFeaturesHeading) {
+      const heading = document.createElement("p");
+      heading.className = "product-description-features-heading";
+      const strong = document.createElement("strong");
+      strong.textContent = "Features";
+      heading.append(strong);
+      description.append(heading);
+    }
     if (bulletItems.length) {
       const list = document.createElement("ul");
       bulletItems.forEach((item) => {
         const entry = document.createElement("li");
-        entry.textContent = item;
+        entry.textContent = item.replace(/^[-–—]\s*/, "").trim();
         list.append(entry);
       });
       description.append(list);

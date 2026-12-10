@@ -107,3 +107,20 @@
   .footer-bottom{align-items:flex-start;flex-direction:column;gap:9px;padding-top:19px}
   .footer-copyright{text-align:left}
 }
+
+/* Product detail conversion controls: full-width tap target on mobile. */
+@media(max-width:768px){
+  .product-detail-add{
+    display:flex;
+    width:100%;
+    min-height:52px;
+    justify-content:center;
+    align-items:center;
+  }
+  .product-description-features-heading{
+    margin:16px 0 7px;
+    font-size:12px;
+    line-height:1.5;
+  }
+}
+.product-description-features-heading strong{font-weight:700}
