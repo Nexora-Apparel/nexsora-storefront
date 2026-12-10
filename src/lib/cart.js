@@ -39,15 +39,15 @@ export function getCartLinePrice(item, catalogue) {
   if (Array.isArray(product.variants) && product.variants.length) {
     const variant = product.variants.find(entry => entry.id === item.variantId);
     if (!variant || !Number.isSafeInteger(variant.priceUsdCents) || variant.stockStatus !== "in-stock") return null;
-    return { product, variant, priceUsdCents: variant.priceUsdCents };
+    return { product, variant, priceUsdCents: variant.priceUsdCents, available: variant.stockStatus === "in-stock" };
   }
   if (item.variantId || !Number.isSafeInteger(product.priceUsdCents) || product.stockStatus !== "in-stock") return null;
-  return { product, variant: null, priceUsdCents: product.priceUsdCents };
+  return { product, variant: null, priceUsdCents: product.priceUsdCents, available: product.stockStatus === "in-stock" };
 }
 
 export function calculateCartSubtotal(items, catalogue) {
   return normalizeCart(items).reduce((subtotal, item) => {
     const line = getCartLinePrice(item, catalogue);
-    return line ? subtotal + line.priceUsdCents * item.quantity : subtotal;
+    return line?.available ? subtotal + line.priceUsdCents * item.quantity : subtotal;
   }, 0);
 }
