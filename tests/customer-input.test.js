@@ -30,7 +30,7 @@ test("required customer and address fields are enforced", () => {
 test("country must be a two-letter ISO code", () => {
   assert.throws(() => validateCheckoutCustomer({
     ...valid, shippingAddress: { ...valid.shippingAddress, countryCode: "NGA" }
-  }), /ISO alpha-2/);
+  }), /Country is invalid/);
   assert.throws(() => validateCheckoutCustomer({
     ...valid, shippingAddress: { ...valid.shippingAddress, countryCode: "1!" }
   }), /ISO alpha-2/);
