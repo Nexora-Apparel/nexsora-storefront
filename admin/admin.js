@@ -37,7 +37,7 @@ function makeVariantRow(variant={}){
  addField("Option name (e.g. Small / Black)","label",variant.label||"");
  addField("Price (USD)","price",variant.priceUsdCents!=null?(variant.priceUsdCents/100).toFixed(2):"","number");
  addField("Compare-at price (USD)","compareAt",variant.compareAtUsdCents!=null?(variant.compareAtUsdCents/100).toFixed(2):"","number");
- addField("Variant SKU (optional)","sku",variant.sku||"");
+ addField("Supplier variant SKU (optional)","sku",variant.sku||"");
  const stockLabel=document.createElement("label");stockLabel.textContent="Stock status";
  const stock=document.createElement("select");stock.dataset.variantField="stockStatus";
  for(const [value,label] of [["in-stock","In stock"],["out-of-stock","Out of stock"],["preorder","Pre-order"]]){const option=document.createElement("option");option.value=value;option.textContent=label;stock.append(option);}
