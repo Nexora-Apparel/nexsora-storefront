@@ -6,7 +6,7 @@ Base: development/storefront-build @ 370133fb5ab227445fe8f198c53827b5c1556c00
 
 ## Implementation ledger
 
-- Commit `32a8fc840998309c65ef988913b2633b1f852c2b` adds the additive schema migration.
+- Canonical additive migration: `database/migrations/0011_dual_payment_providers.sql` (applied to Neon Preview as recorded in the database ledger).
 - The migration has been applied and verified on Neon Preview branch `br-wandering-heart-aw72hnsu` in project `purple-band-73189338`, database `neondb`.
 - Preview verification: `orders=0`, `payment_attempts=0`; existing USD order columns and constraints remain intact.
 - Production branch `br-sparkling-scene-aw9rrrrt` was not changed.
@@ -126,3 +126,15 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - The cart chooser is informational only. The final payment action remains disabled and no provider initialization or payment is possible.
 - The delivery-country dropdown in this first UI pass is a chooser-local value used for recommendation only; it is not yet connected to a persisted shipping-address form. The eventual order request must use the validated delivery address as the source of truth.
 - The provider configuration unit tests currently cover six server-side availability/recommendation cases. Frontend interaction tests and full browser checkout tests remain outstanding.
+
+
+## Provider adapter implementation — 10 Dec 2026
+
+- `lib/payments/provider-adapters.js` implements server-only Paystack NGN and Flutterwave USD/NGN hosted checkout initialization, provider-side transaction verification, and webhook signature validation helpers.
+- The adapter rechecks `NEXSORA_CHECKOUT_READY`, provider secret presence, and the selected provider/currency environment flag at initialization time. Provider references use Paystack-compatible alphanumeric/dot/equal/hyphen characters.
+- Paystack initialization uses kobo minor units; Flutterwave initialization converts the integer minor-unit amount into a two-decimal currency amount. Both use HTTPS hosted checkout URLs and the branded NEXSORA title for Flutterwave.
+- Paystack verification compares successful status, reference, exact amount, and currency. Flutterwave verification compares successful status, tx_ref, transaction ID, exact currency, and minor-unit amount.
+- Webhook helpers validate raw-body Paystack HMAC signatures (timestamped signing-secret format and legacy signature format) and Flutterwave `verif-hash` secret hashes. Handlers must still re-query the provider before changing order state.
+- Automated tests cover initialization, currency/release gates, verification mismatches, and webhook signatures. GitHub Actions run `48556277843` passed all source validation and unit-test steps.
+- These adapters are not yet exposed through a customer order endpoint. No order creation, checkout redirect, webhook route, or paid-order transition is active.
+- The payment schema migration now resides in the canonical `database/migrations/` directory as `0011_dual_payment_providers.sql`; the earlier duplicate under `db/migrations/` was removed to avoid competing migration locations.
