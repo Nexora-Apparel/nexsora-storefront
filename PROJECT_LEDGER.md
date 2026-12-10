@@ -937,3 +937,11 @@ Updated: 2026-12-09
 - Attempted to create a Preview deployment for final commit `7f0a76351ba0778814994cf1ed9908163d30f9ec`. Vercel rejected the deployment request with HTTP 402, resource `api-deployments-free-per-day`, limit exceeded (>100 deployments/day), retry-after 86,400 seconds. No deployment was created by this attempt.
 - Last verified Preview deployment still points to older commit `b0224b4162f75e4f1475532ea2f670c0bbb9cef8`; therefore it does not contain the full variants implementation. Feature is committed and CI-tested but not yet live/verified in Preview UI.
 - No workaround was used to bypass the Vercel rate limit. Wait for the quota window to reset or have the account/team resolve the limit, then deploy the exact latest development branch commit and complete API/admin/product/cart browser checks. Production remains untouched.
+
+
+### Final variant editor polish and validation — 2026-12-10
+
+- Clarified the optional row field as **Supplier variant SKU** and corrected the admin input typography.
+- Final code commit: `96121a4a50ac403f2fa4507354130c80d8cc850a`.
+- GitHub Actions run `48447050407` completed successfully on that exact commit: syntax checks passed and 9/9 tests passed (6 variant-cart, 3 DSers CSV).
+- Vercel Preview deployment remains blocked by the recorded 24-hour API deployment quota. The final code is not yet present in the currently deployed Preview URL; no production deployment was attempted.
