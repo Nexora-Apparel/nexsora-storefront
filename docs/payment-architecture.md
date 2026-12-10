@@ -1,6 +1,6 @@
 # NEXSORA Dual Payment Architecture
 
-Status: design baseline — checkout remains disabled.
+Status: implementation complete through provider adapters and reconciliation foundation; checkout remains disabled pending Preview sandbox E2E.
 Branch: feat/flutterwave-checkout-foundation
 Base: development/storefront-build @ 370133fb5ab227445fe8f198c53827b5c1556c00
 
@@ -103,21 +103,24 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 
 ## Release blockers
 
-1. Merchant approval and international-card activation for both providers.
-2. Written/dashboard confirmation of USD transaction currency for the Nigerian merchant profile and the resulting NGN payout/FX behavior.
-3. Approved USD-to-NGN pricing policy for the USD-based catalogue.
-4. Shipping/tax calculation policy for each supported destination.
-5. Provider verification/webhook and order reconciliation tests.
-6. Test transactions in Preview.
+1. Complete first-owner account initialization in the Preview admin workspace. The one-time setup token is configured as a sensitive Preview-only variable; the owner must choose and submit their email/password.
+2. Configure real Paystack and Flutterwave **sandbox** credentials in Vercel Preview environment variables. No Production keys are to be copied into Preview.
+3. Configure the HTTPS checkout callback URL and provider webhook URLs/secrets in each provider's sandbox dashboard.
+4. Verify the Nigerian Flutterwave merchant account's USD charge and settlement behavior. Do not promise USD settlement or enable USD checkout until the account dashboard/provider confirms the capability.
+5. Run provider sandbox end-to-end tests for initialization, redirect return, signed webhooks, exact amount/currency/reference verification, duplicate events, failed payments, and idempotent retries.
+6. Confirm that the current Preview database and environment are isolated from Production before any release-gate changes.
+
+Owner-approved customer pricing policy: worldwide free delivery and zero checkout tax. Supplier evidence, country allowlists, supplier verification timestamps, and tax-rule configuration are not checkout blockers. The merchant remains responsible for its legal/tax obligations outside checkout.
+
+NGN checkout uses a daily USD/NGN quote from ExchangeRate-API Open Access. The quote is used for currency conversion only; NEXSORA adds no FX fee or markup. The customer-facing attribution link is present in the checkout dialog. This daily rate is not a guarantee of a bank's settlement rate.
 
 ## Immediate next implementation stages
 
-1. Shared checkout service and provider adapters.
-2. Server-side order creation and provider initialization endpoints.
-3. Callback and webhook verification/reconciliation endpoints.
-4. Checkout chooser UI and customer-facing status handling.
-5. Sandbox integration tests; keep production disabled.
-
+1. Complete first-owner bootstrap at `/admin` on the Preview deployment and verify authenticated session persistence/sign-out.
+2. Add provider sandbox keys and webhook secrets to Preview only, using Vercel's encrypted/sensitive environment variable controls.
+3. Configure callback/webhook URLs in Paystack and Flutterwave sandbox dashboards.
+4. Run isolated end-to-end sandbox payments and verify callbacks/webhooks against persisted attempts.
+5. Keep both checkout release gates closed until all sandbox checks pass; do not enable Production checkout without separate explicit release approval.
 
 ## Current implementation ledger — 10 Dec 2026
 
