@@ -165,7 +165,7 @@ productForm.addEventListener("submit",async event=>{
    400:"Check the product details. A published product must have an image and descriptive alt text.",
    401:"Your owner session has expired. Sign in again.",
    409:"That product URL slug is already in use. Change the slug and save again.",
-   503:"Image storage is not connected yet, or the upload service is temporarily unavailable. The product may have been saved as a draft."
+   500:"The product update failed. Your saved product and uploaded images have been retained; refresh the catalogue before retrying."
   };
   productFormError.textContent=error.message||messages[error.status]||"The product could not be saved. Check the fields and storage configuration.";
   if(error.status)productFormError.textContent=messages[error.status]||productFormError.textContent;
