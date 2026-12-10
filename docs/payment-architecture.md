@@ -147,3 +147,11 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - Tests cover base product and variant pricing, publication/stock state, invalid/missing options, duplicate lines, quantity bounds, and overflow.
 - GitHub Actions run `48556774909` passed all source checks and all 29 tests (29 passed, 0 failed).
 - The helper is not yet called by a customer order endpoint. Shipping, taxes, validated address collection, and NGN FX conversion remain intentionally unconfigured; no total or payment attempt is created until those values can be calculated authoritatively.
+
+
+## Customer and delivery-address validation — 10 Dec 2026
+
+- `lib/payments/customer-input.js` validates customer email, name, phone, and structured shipping address fields; it normalizes email/country code and rejects malformed country codes, control characters, and overlong values.
+- Automated validation covers normalization, missing required fields, invalid email/phone/country, control characters, and field-length boundaries.
+- GitHub Actions run `48557134483` passed all source checks and all 33 tests (33 passed, 0 failed).
+- This parser does not calculate shipping or tax. A customer-provided country is not sufficient to calculate a payable total; shipping eligibility/rates and tax treatment still need configured, server-authoritative rules before order creation.
