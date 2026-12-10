@@ -1070,3 +1070,15 @@ Updated: 2026-12-09
 - Run `48652346972` (run number 285) passed on commit `284a91a21ae40fa5dcf1bb51c3918423e56fa42b`: 52 tests, 0 failures; monolith syntax, browser syntax, and relative imports passed. The checkout UI attribution and NGN wording commits came after that run and require a fresh CI run.
 - Latest Preview deployment attempt for the newer FX/UI commits was rejected by Vercel with HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No production deployment or database was touched. Last successful Preview remains `https://nexsora-storefront-lee60x4s4-nexora-apparel.vercel.app` on commit `81c99f30b5b0cccc3e855cb490280ce551c5d579`; it does not include the newer FX policy/UI commits.
 - Remaining release requirements: latest commit CI; Preview deployment after Vercel quota reset; sandbox provider credentials and end-to-end Paystack/Flutterwave verification. Checkout stays disabled; no live payment credentials were added.
+
+
+## Preview bootstrap, redeployment and provider-verification hardening — 11 Dec 2026
+
+- Added `NEXSORA_ADMIN_SETUP_TOKEN` as a Vercel **sensitive Preview-only** environment variable scoped to `feat/flutterwave-checkout-foundation` (environment variable ID `ralPVavc240WwOgV`). The secret value is intentionally not stored in GitHub or the ledger. No Production variable was changed.
+- Re-deployed commit `70fda256a5b6dbb9a8d9171e63d0849a123da042` after setting the Preview bootstrap token. Deployment `dpl_75ccuDNs5neDTLg7S8seoq1yadMy` reached READY at `https://nexsora-storefront-5dpiwf31p-nexora-apparel.vercel.app`.
+- The prior admin login blocker was missing first-owner initialization, not a broken sign-in handler. `/admin` now has the required Preview setup token available; the owner still needs to submit the one-time setup form with their chosen email and password. The setup handler creates the first owner, audit row and session atomically, then sets the HTTP-only session cookie.
+- Added strict Flutterwave decimal amount parsing: over-precision amounts can no longer round into a false exact match. Added 15-second provider request timeout and tests for the timeout signal and exact minor-unit conversion.
+- Draft PR #2 opened: https://github.com/Nexora-Apparel/nexsora-storefront/pull/2. It is intentionally not merged; base branch and Production remain unchanged.
+- GitHub Actions run `48676666226` (run #293, pull_request) completed successfully on head `0a013ea887297be81fca260e922ad5e4755a6b44`: **54 tests passed, 0 failed**; monolith syntax, browser syntax and relative imports passed.
+- Vercel Preview payment credentials are still absent. Inspection found only Production-targeted Paystack key entries; no Preview Paystack/Flutterwave secret, webhook secret hash, or checkout callback URL is configured. Do not copy Production keys into Preview and do not enable release gates.
+- Checkout remains disabled pending sandbox credentials, provider dashboard callback/webhook setup, and real Paystack/Flutterwave sandbox end-to-end tests. Production database, Production environment variables, and Production deployment were not modified.
