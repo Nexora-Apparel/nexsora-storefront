@@ -155,3 +155,15 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - Automated validation covers normalization, missing required fields, invalid email/phone/country, control characters, and field-length boundaries.
 - GitHub Actions run `48557134483` passed all source checks and all 33 tests (33 passed, 0 failed).
 - This parser does not calculate shipping or tax. A customer-provided country is not sufficient to calculate a payable total; shipping eligibility/rates and tax treatment still need configured, server-authoritative rules before order creation.
+
+
+
+## Checkout orchestration and persistence foundation — 10 Dec 2026
+
+- Added `lib/payments/checkout-service.js` as a fail-closed orchestration layer. It validates customer/address input, checks server-side provider/currency availability, loads catalogue rows through a repository, recalculates prices, and requires server-authoritative shipping and tax quotes before persisting anything.
+- NGN checkout requires a server-supplied USD/NGN FX quote with source, timestamp, policy version, and explicit half-up rounding. Conversion uses decimal-string/BigInt arithmetic; zero, malformed, stale-format, or missing quotes are rejected. No exchange rate is hardcoded.
+- Added `lib/payments/checkout-repository.js`. It reads catalogue prices from PostgreSQL and persists the pending order, line-item snapshots, and payment attempt in one data-modifying SQL statement. The unique payment-attempt idempotency key prevents duplicate order/payment-attempt creation; an existing attempt is returned on a retry.
+- Added focused service/repository tests. The initial CI runs exposed a zero-FX-rate validation edge case; it was corrected and the latest validation run is recorded in the project ledger.
+- This is an orchestration and persistence foundation, not yet a customer-facing API route. No payment provider initialization is called, no checkout URL is issued, and no order is marked paid. Shipping eligibility, tax treatment, and FX policy implementations remain unconfigured; the service deliberately fails closed until supplied.
+- Flutterwave API credentials are not required for this layer. A Flutterwave sandbox secret key and webhook secret hash will be needed when the next stage connects hosted checkout initialization and webhook verification. Add them to Vercel Preview environment variables; do not paste secrets into chat or commit them.
+- Production code, Production database, live credentials, and checkout activation remain untouched.
