@@ -927,3 +927,13 @@ Updated: 2026-12-09
 - CI run `48446593921` on commit `3763610ffeaa6ebb50c8f25cb125f006733c7fc2` passed server syntax, browser syntax and relative imports but failed the new cart tests because unavailable variants were initially rejected rather than retained for display. Corrected this in commit `702f57c1701e4abb9ad299038b1e7d5e86e47765`; corrected CI run `48446807938` on commit `76342330d9dbdd4e6767a54f80e2f5c45a35be96` completed successfully: 9/9 tests passed; server syntax, browser syntax and relative-import validation all passed.
 - Source changes are confined to `development/storefront-build` and Preview database schema. No researched products were imported or published; no Production database/deployment, custom domain/DNS, payment settings or checkout activation was changed.
 - Preview deployment and browser-level end-to-end verification remain pending. Do not claim the feature is live until a deployment using the final source commit is READY and public API/admin/product/cart behaviour is checked.
+
+
+### Variant feature deployment gate — 2026-12-10
+
+- Final source commit at validation: `7f0a76351ba0778814994cf1ed9908163d30f9ec`.
+- GitHub Actions run `48446897321` completed successfully. The run inherited the validated code from `76342330d9dbdd4e6767a54f80e2f5c45a35be96`; all 9/9 tests passed, including six variant-cart tests and three DSers CSV tests. Server syntax, browser module syntax and relative-import checks passed.
+- Preview DB migration was applied only on `br-wandering-heart-aw72hnsu`; information_schema confirms `products.variants` (jsonb, NOT NULL) and all three nullable `order_items` variant snapshot columns.
+- Attempted to create a Preview deployment for final commit `7f0a76351ba0778814994cf1ed9908163d30f9ec`. Vercel rejected the deployment request with HTTP 402, resource `api-deployments-free-per-day`, limit exceeded (>100 deployments/day), retry-after 86,400 seconds. No deployment was created by this attempt.
+- Last verified Preview deployment still points to older commit `b0224b4162f75e4f1475532ea2f670c0bbb9cef8`; therefore it does not contain the full variants implementation. Feature is committed and CI-tested but not yet live/verified in Preview UI.
+- No workaround was used to bypass the Vercel rate limit. Wait for the quota window to reset or have the account/team resolve the limit, then deploy the exact latest development branch commit and complete API/admin/product/cart browser checks. Production remains untouched.
