@@ -47,13 +47,29 @@ initializeAnalytics();
 
 mountWhatsAppContact();
 
-// Keep the fixed WhatsApp control out of the way while customers use footer links.
+// Hide the fixed WhatsApp control whenever it would overlap the mobile footer.
 const siteFooter = document.querySelector(".site-footer");
-if (siteFooter && "IntersectionObserver" in window) {
-  const footerObserver = new IntersectionObserver(([entry]) => {
-    document.body.classList.toggle("whatsapp-footer-obstructed", entry.isIntersecting);
-  }, { threshold: 0.01 });
-  footerObserver.observe(siteFooter);
+const whatsappFloat = document.querySelector(".whatsapp-float");
+
+if (siteFooter && whatsappFloat) {
+  const updateWhatsAppFooterOverlap = () => {
+    const isMobile = window.matchMedia("(max-width: 760px)").matches;
+    const footerRect = siteFooter.getBoundingClientRect();
+    const overlapsBottomControlZone =
+      isMobile &&
+      footerRect.top < window.innerHeight &&
+      footerRect.bottom > window.innerHeight - 104;
+
+    document.body.classList.toggle("whatsapp-footer-obstructed", overlapsBottomControlZone);
+    whatsappFloat.setAttribute("aria-hidden", String(overlapsBottomControlZone));
+    whatsappFloat.tabIndex = overlapsBottomControlZone ? -1 : 0;
+  };
+
+  window.addEventListener("scroll", updateWhatsAppFooterOverlap, { passive: true });
+  window.addEventListener("resize", updateWhatsAppFooterOverlap);
+  window.addEventListener("orientationchange", updateWhatsAppFooterOverlap);
+  window.addEventListener("pageshow", updateWhatsAppFooterOverlap);
+  updateWhatsAppFooterOverlap();
 }
 
 
