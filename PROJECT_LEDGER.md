@@ -961,3 +961,12 @@ Updated: 2026-12-09
 - Latest verified test commit at time of this entry: `0038eaaac079192f624f7ac27252013ef8e4c176`. Subsequent adapter hardening adds Flutterwave transaction-ID response matching and its negative test; a fresh CI run is pending.
 - Not implemented yet: customer order-creation endpoint, server-authoritative shipping/tax/FX calculation, pending-order transaction boundary, payment-attempt persistence and idempotency flow, provider callbacks, webhook HTTP routes, admin payment display, and end-to-end sandbox tests.
 - No live keys were added. No live payment can be initiated. Production remains untouched.
+
+
+### 2026-12-10 — Authoritative cart pricing core
+
+- Added `lib/payments/order-pricing.js` to validate product/variant UUIDs and quantities, reject duplicate lines, verify published and in-stock catalogue records, and recalculate prices and subtotal exclusively from server catalogue rows.
+- Added six pricing tests for identifier-only cart input, ignored browser prices, variant pricing, unavailable/unpublished/out-of-stock items, invalid options, duplicates, quantity bounds, invalid prices, and integer overflow.
+- CI run `48556774909`: source syntax checks PASS; relative-import validation PASS across 24 server files; **29 tests passed, 0 failed**.
+- Latest test-verified code commit: `4f33d0d5d5bc76a1e6cd1da7b5908d8f72533c68`. Subsequent documentation/ledger-only commits are not expected to alter runtime code; CI is rerun on each push.
+- The pricing core is not yet wired to an order-creation route. Shipping costs, tax calculation, validated shipping-address collection, and NGN FX quote policy are not yet configured. Do not create an order or initialize a provider until all four are authoritatively available.
