@@ -1,7 +1,7 @@
 import { mountWhatsAppContact } from "./lib/whatsapp.js";
 
 import { loadActiveProducts, isCatalogueLoaded, formatUsd } from "./data/products.js";
-import { calculateCartSubtotal, updateCartQuantity } from "./lib/cart.js";
+import { calculateCartSubtotal, updateCartQuantity, getCartLinePrice } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
 
 const lines = document.querySelector("#cart-lines");
@@ -28,14 +28,15 @@ function render() {
     return;
   }
   const byId = new Map(catalogue.map((product) => [product.id, product]));
-  const valid = cart.filter((item) => byId.has(item.productId));
+  const valid = cart.filter((item) => Boolean(getCartLinePrice(item, catalogue)));
   if (valid.length !== cart.length) cart = writeCart(valid);
   lines.replaceChildren();
   empty.hidden = valid.length > 0;
   summary.hidden = valid.length === 0;
 
   for (const item of valid) {
-    const product = byId.get(item.productId);
+    const line = getCartLinePrice(item, catalogue);
+    const product = line.product;
     const row = document.createElement("article");
     row.className = "cart-line";
     const image = document.createElement("img");
@@ -46,7 +47,21 @@ function render() {
     const name = document.createElement("h2");
     name.textContent = product.name;
     const price = document.createElement("p");
-    price.textContent = formatUsd(product.priceUsdCents);
+    price.textContent = formatUsd(line.priceUsdCents);
+    if (line.variant) {
+      const variant = document.createElement("small");
+      variant.className = "cart-variant-label";
+      variant.textContent = "Option: " + line.variant.label;
+      detail.append(name, variant, price);
+    } else {
+      detail.append(name, price);
+    }
+    if (!line.available) {
+      const unavailable = document.createElement("small");
+      unavailable.className = "cart-unavailable";
+      unavailable.textContent = "Currently unavailable — this item is excluded from the subtotal.";
+      detail.append(unavailable);
+    }
     const quantity = document.createElement("label");
     quantity.textContent = "Quantity ";
     const select = document.createElement("select");
@@ -59,7 +74,7 @@ function render() {
       select.append(option);
     }
     select.addEventListener("change", () => {
-      cart = writeCart(updateCartQuantity(cart, item.productId, Number(select.value)));
+      cart = writeCart(updateCartQuantity(cart, item.productId, Number(select.value), item.variantId));
       render();
     });
     quantity.append(select);
@@ -68,12 +83,12 @@ function render() {
     remove.className = "cart-remove";
     remove.textContent = "Remove";
     remove.addEventListener("click", () => {
-      cart = writeCart(updateCartQuantity(cart, item.productId, 0));
+      cart = writeCart(updateCartQuantity(cart, item.productId, 0, item.variantId));
       render();
     });
-    detail.append(name, price, quantity, remove);
+    detail.append(quantity, remove);
     const total = document.createElement("strong");
-    total.textContent = formatUsd(product.priceUsdCents * item.quantity);
+    total.textContent = line.available ? formatUsd(line.priceUsdCents * item.quantity) : "Unavailable";
     row.append(image, detail, total);
     lines.append(row);
   }
