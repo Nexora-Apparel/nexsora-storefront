@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const {
-  initializePayment, verifyPayment, verifyPaystackWebhook, verifyFlutterwaveWebhook
+  initializePayment, verifyPayment, verifyPaystackWebhook, verifyFlutterwaveWebhook, parseMajorAmountToMinor
 } = require("../lib/payments/provider-adapters");
 
 const baseEnv = {
@@ -22,6 +22,7 @@ test("Paystack initialization sends NGN minor units and returns hosted URL", asy
   global.fetch = async (url, options) => {
     assert.equal(url, "https://api.paystack.co/transaction/initialize");
     assert.equal(options.headers.Authorization, "Bearer sk_test_unit");
+    assert.ok(options.signal instanceof AbortSignal);
     const body = JSON.parse(options.body);
     assert.equal(body.amount, "125000");
     assert.equal(body.currency, "NGN");
@@ -128,4 +129,29 @@ test("Paystack timestamped webhook signature rejects stale timestamps", () => {
 test("Flutterwave webhook secret hash comparison is exact", () => {
   assert.equal(verifyFlutterwaveWebhook("secret-hash", { FLW_WEBHOOK_SECRET_HASH: "secret-hash" }), true);
   assert.equal(verifyFlutterwaveWebhook("wrong", { FLW_WEBHOOK_SECRET_HASH: "secret-hash" }), false);
+});
+
+
+test("Flutterwave major-unit amounts are parsed exactly without rounding extra decimals", () => {
+  assert.equal(parseMajorAmountToMinor("19.99"), 1999);
+  assert.equal(parseMajorAmountToMinor(19.9), 1990);
+  assert.equal(parseMajorAmountToMinor("0.01"), 1);
+  assert.equal(parseMajorAmountToMinor("19.9901"), null);
+  assert.equal(parseMajorAmountToMinor("NaN"), null);
+  assert.equal(parseMajorAmountToMinor("-1.00"), null);
+});
+
+test("Flutterwave verification rejects amounts with more than two decimal places", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({
+    status: "success",
+    data: { id: 789, status: "successful", tx_ref: "nxf-test-12345678", amount: "19.9901", currency: "USD" }
+  });
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "789",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(result.verified, false);
+  } finally { global.fetch = originalFetch; }
 });
