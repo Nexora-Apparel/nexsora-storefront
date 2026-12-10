@@ -1082,3 +1082,12 @@ Updated: 2026-12-09
 - GitHub Actions run `48676666226` (run #293, pull_request) completed successfully on head `0a013ea887297be81fca260e922ad5e4755a6b44`: **54 tests passed, 0 failed**; monolith syntax, browser syntax and relative imports passed.
 - Vercel Preview payment credentials are still absent. Inspection found only Production-targeted Paystack key entries; no Preview Paystack/Flutterwave secret, webhook secret hash, or checkout callback URL is configured. Do not copy Production keys into Preview and do not enable release gates.
 - Checkout remains disabled pending sandbox credentials, provider dashboard callback/webhook setup, and real Paystack/Flutterwave sandbox end-to-end tests. Production database, Production environment variables, and Production deployment were not modified.
+
+
+## Latest validation and Preview deployment — 11 Dec 2026
+
+- Draft PR #2 head is `54ccbfaa3df1c2ac662b191f431ac423fa0c9396`; PR remains open and unmerged.
+- Push validation run `48676780943` (run #295) and pull-request validation run `48676783236` (run #296) both completed successfully on the same head: **54 tests passed, 0 failed**. Server syntax, browser syntax, and relative import validation all passed.
+- Vercel automatically deployed the current branch head after the ledger update: deployment `dpl_7WztEioPXUYL7UjTrPvLEDn2Uj6b`, READY, URL `https://nexsora-storefront-qyzw34zxl-nexora-apparel.vercel.app`, commit `54ccbfaa3df1c2ac662b191f431ac423fa0c9396`.
+- The sensitive first-owner setup token remains Preview-only and scoped to this feature branch. The owner must complete `/admin` first-time setup using the one-time token and their chosen email/password; the application then creates the owner and session. No admin account was created by automation.
+- Preview has no Paystack or Flutterwave sandbox secrets/webhook hash or checkout callback configured. Production-only Paystack entries were left untouched. Checkout release flags remain unset/closed.
