@@ -47,6 +47,15 @@ initializeAnalytics();
 
 mountWhatsAppContact();
 
+// Keep the fixed WhatsApp control out of the way while customers use footer links.
+const siteFooter = document.querySelector(".site-footer");
+if (siteFooter && "IntersectionObserver" in window) {
+  const footerObserver = new IntersectionObserver(([entry]) => {
+    document.body.classList.toggle("whatsapp-footer-obstructed", entry.isIntersecting);
+  }, { threshold: 0.01 });
+  footerObserver.observe(siteFooter);
+}
+
 
 async function loadHomepageMedia() {
   try {
