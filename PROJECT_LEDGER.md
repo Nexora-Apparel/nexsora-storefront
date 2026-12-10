@@ -991,3 +991,17 @@ Updated: 2026-12-09
 - This code is not yet wired to a public checkout endpoint. Server-authoritative shipping eligibility, tax policy, and a production-grade FX quote source are still required. Provider initialization and webhooks are not connected; no checkout URLs or paid orders can be generated.
 - Flutterwave sandbox secret key and webhook secret hash will be requested at the next provider-integration stage. Credentials must be configured in Vercel Preview environment variables, never committed or pasted into chat.
 - All work remains on `feat/flutterwave-checkout-foundation`; base branch `development/storefront-build` and Production remain unchanged.
+
+
+## Monolithic checkout policy enforcement — 10 Dec 2026
+
+- Added `lib/payments/checkout-policies.js` as the server-side policy adapter used by checkout. Shipping is free only for configured destination country codes and products with a non-null `shipping_verified_at` timestamp. The catalogue repository now loads this verification field and order-pricing snapshots it into each line.
+- Tax requires an explicit `NEXSORA_TAX_RULES_JSON` country rule containing integer basis points, shipping-tax treatment, and a policy version. Missing country rules fail closed; the implementation does not assume a zero tax rate.
+- NGN conversion requires an HTTPS FX endpoint configured by `NEXSORA_FX_API_URL`, a source identifier, a policy version, a positive decimal rate, exact USD/NGN pair, and a fresh timestamp. Optional bearer credentials are read only from `NEXSORA_FX_API_KEY`. Default quote freshness is 15 minutes; configurable range is 30 seconds to 24 hours. No exchange rate is hardcoded.
+- Added `POST /api/checkout` to the existing `api/index.js` monolithic dispatcher. It uses the existing checkout service, Neon repository, policy adapter and provider adapters; it does not create a separate function or service.
+- The endpoint requires same-origin HTTPS writes, `NEXSORA_ORDER_CREATION_READY=true`, provider readiness, and a configured HTTPS `NEXSORA_CHECKOUT_CALLBACK_URL`. It persists pending orders atomically, initializes hosted payment, then stores the checkout URL. Idempotent retries return the existing hosted URL or retry initialization against the existing payment reference.
+- Added repository support for updating a pending payment attempt with its hosted checkout URL.
+- Added `tests/checkout-policies.test.js` for shipping allowlisting, product shipping verification, explicit tax rules, basis-point rounding, FX source/pair/freshness, and HTTPS enforcement.
+- Neon Preview inspection confirms the existing published Shipping policy is conditional on supplier/carrier destination eligibility; product rows expose `shipping_verified_at`. The store has no structured tax rules yet. Preview Production branch was not queried or modified.
+- **Configuration still required before enabling order creation:** approved shipping-country allowlist and policy version; approved country tax schedule and tax treatment; contracted/approved FX provider endpoint, API key if required, source name and policy version; HTTPS callback URL; sandbox provider credentials and webhook secret hash. These are merchant/policy inputs, not safe defaults to invent.
+- Checkout remains disabled unless both order-creation and provider release gates are explicitly enabled. No production database or production deployment was modified.
