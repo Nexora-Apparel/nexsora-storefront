@@ -1038,3 +1038,14 @@ Updated: 2026-12-09
 - The initial retry request used an unsupported `target=preview` value and was corrected by omitting target (Vercel defaults omitted target to Preview); the corrected request then returned the quota error above.
 - No CLI fallback was available because this execution environment has no checked-out local repository path or verified Vercel CLI session. No billing or plan setting was changed.
 - Do not retry until the 24-hour quota window resets or the owner changes the Vercel plan. The last successful Preview remains `dpl_ersBswGCPkZHSXYugFQcJnEU2HtN`; the rate-limited source commits are newer and not yet deployed.
+
+
+## Owner policy correction — worldwide free delivery / zero checkout tax — 10 Dec 2026
+
+- Owner instruction: NEXSORA will select suppliers that deliver to all countries; delivery is free to customers worldwide. Remove supplier evidence from checkout.
+- Checkout policy now returns eligible shipping for every destination with amountMinor 0; it no longer checks a country allowlist or shippingVerifiedAt.
+- Checkout tax policy returns amountMinor 0 for every destination and no longer requires NEXSORA_TAX_RULES_JSON.
+- Removed shipping_verified_at from the checkout catalogue SELECT and removed the field from authoritative order line snapshots. Existing schema columns remain for compatibility but are not used as checkout gates.
+- Added policy tests for multiple countries, missing supplier evidence, absent allowlists, and zero tax without tax configuration.
+- No shipping charge, checkout tax, FX fee, or FX markup is added. NGN transactions still require a currency conversion calculation from the USD catalogue price; this is not a fee/markup and no rate is hardcoded.
+- Checkout remains disabled until provider sandbox credentials, callback configuration, and provider E2E tests are complete. No Production database or deployment was changed.
