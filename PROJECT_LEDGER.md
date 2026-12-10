@@ -904,3 +904,12 @@ Updated: 2026-12-09
 - Preview deployment URL: `https://nexsora-storefront-br9yqgcoa-nexora-apparel.vercel.app/policies/`.
 - Production database/deployment was not changed. Preview is marked noindex and is not the public production storefront. Production still requires its own readiness gates and a separately approved deployment/data operation.
 - The internal publication checklist was not copied into customer-facing policy bodies.
+
+
+### Customer FAQ rewrite — 2026-12-10
+
+- Reworked `faq/index.html` around the questions customers are most likely to ask before and after ordering: product fit/details, stock, displayed currency, checkout/payment status, order changes, free delivery, international destination limits, delivery estimates, tracking, customs charges, late/lost parcels, damaged or incorrect items, return procedure/costs, refund timing, privacy and support.
+- Answers are aligned with the currently published Preview policies and known store state. In particular: checkout/payment methods are not yet active; USD is the display currency and is not a promise of USD charging/settlement; free delivery applies where the product can be shipped to the destination; delivery estimates are not guarantees; customers must contact NEXSORA before returns; NEXSORA arranges/covers reasonable return shipping for approved returns; the 30-day request period does not override statutory rights.
+- Added direct links to the policies, support email and WhatsApp; clarified account/payment safety (never share PINs, passwords or one-time codes).
+- Updated FAQ file commit: `d1fed400aff30a1f34ad1abfea640b84a3328749`.
+- Source change is on `development/storefront-build`. No Production deployment, DNS, payment configuration, checkout, product catalogue or database records were changed. Preview deployment verification remains outstanding.
