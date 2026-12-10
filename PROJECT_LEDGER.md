@@ -1019,3 +1019,14 @@ Updated: 2026-12-09
 - Vercel Preview deployment `dpl_9HeGdpD1NSxwpC6j43po9BbTRbn8` for commit `2e7c8680ad418a72e4f86428352883527464ad0a` reached READY. Runtime smoke checks confirmed `/api/payment-return` rejects missing references, both webhook paths accept POST only, and checkout status remains disabled.
 - No sandbox payment was initiated and no live or Production payment configuration was enabled. Production database and production deployment remain untouched.
 - Remaining activation inputs: verify each supplier and product's shipping countries; populate approved tax rules; configure a trusted FX quote endpoint for NGN; configure HTTPS callback URL; provide Paystack/Flutterwave sandbox secrets and Flutterwave webhook hash; then run real provider sandbox webhook/redirect E2E tests. Checkout must remain disabled until these pass.
+
+
+## Checkout abuse controls and deployment quota note — 10 Dec 2026
+
+- Added additive migration `database/migrations/0012_checkout_attempt_limits.sql` and applied it to Neon Preview branch `br-wandering-heart-aw72hnsu` only.
+- `POST /api/checkout` now applies atomic database-backed fixed-window limits before pricing/provider work: 10 attempts per hashed source IP and 5 per hashed normalized email per hour. Raw IP and email are not stored in the limiter table.
+- Latest source commit before this ledger entry: `79efd1231d8fd688c0dda5595b651839c2953323`.
+- GitHub Actions run `48639958433` completed successfully: **52 tests passed, 0 failed**, including monolith syntax and relative-import checks.
+- Vercel refused the latest source deployment with status target `upgradeToPro=build-rate-limit`. No deployment was forced again because the quota refusal is explicit and repeated retries would not fix it.
+- Latest READY Preview before that rate-limit refusal is `dpl_ersBswGCPkZHSXYugFQcJnEU2HtN`, commit `0a1ee7bead436367c4f6d0d0ea9c9dcfe50d4d86`. It includes payment callback/webhook reconciliation but predates the checkout rate-limit patch.
+- Checkout remains disabled. Current Preview database has 2 published products and 0 supplier-verified / 0 shipping-verified products. Shipping policy, tax rules, FX source, provider sandbox credentials and callback configuration remain unconfigured.
