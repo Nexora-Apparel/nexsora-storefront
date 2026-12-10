@@ -9,9 +9,9 @@
 
 ## 1. Shipping & Delivery
 
-NEXSORA serves customers in multiple countries. Shipping availability, available delivery services, shipping charges and delivery estimates depend on the destination, product, supplier and carrier. Not every product may be deliverable to every country.
+NEXSORA offers **free delivery**, with the expected delivery cost included in the product price. Customers will not be charged a separate delivery fee at checkout. Free delivery applies only where the selected product can be shipped to the customer's destination; not every product or destination may be serviceable.
 
-Before an order is accepted, the applicable shipping option, charge and estimated delivery timeframe should be shown or confirmed for the customer's destination. Any delivery timeframe is an estimate, not a guaranteed arrival date, unless NEXSORA expressly confirms otherwise in writing.
+Delivery availability and estimated delivery time depend on the destination, product, supplier and carrier. Any delivery timeframe shown or confirmed before purchase is an estimate, not a guaranteed arrival date, unless NEXSORA expressly confirms otherwise in writing. Import duties, taxes or customs-clearance charges may still apply where required by the destination country; these are separate from NEXSORA's delivery charge and must be disclosed or allocated before purchase where required by law.
 
 Orders may require processing and dispatch by an external fulfilment warehouse or supplier. Dispatch and transit are separate stages. Tracking information will be shared when it is made available to NEXSORA.
 
@@ -23,7 +23,7 @@ If an order is delayed, appears lost, arrives damaged, or tracking has stopped u
 
 ## 2. Returns & Refunds
 
-Contact NEXSORA before returning any item. Do not send a parcel to a supplier, warehouse or other address until NEXSORA has provided return instructions and confirmed the correct return destination.
+**Customers must contact NEXSORA for return procedures before sending an item back.** NEXSORA will review the request and provide the applicable return instructions and the correct return destination. Do not send a parcel to a supplier, warehouse or any address until NEXSORA has provided those instructions.
 
 **Return shipping:** Where NEXSORA approves a return, NEXSORA will arrange or cover the reasonable return shipping cost and provide instructions for the return. Customers should not pay for return shipping or independently arrange a return before contacting NEXSORA. If a customer sends an item without following the provided instructions, NEXSORA may be unable to identify or receive the parcel.
 
