@@ -46,14 +46,35 @@ const slug = new URLSearchParams(location.search).get("slug");
     name.textContent = product.name;
     const price = document.createElement("p");
     price.className = "product-detail-price";
-    price.textContent = formatUsd(product.priceUsdCents);
-    if (Number.isInteger(product.compareAtUsdCents) && product.compareAtUsdCents > product.priceUsdCents) {
-      const comparePrice = document.createElement("del");
-      comparePrice.className = "product-detail-compare-price";
-      comparePrice.textContent = formatUsd(product.compareAtUsdCents);
-      comparePrice.style.cssText = "display:inline-block;margin-left:10px;color:#85877f;font-size:13px;font-weight:400";
-      price.append(comparePrice);
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    let selectedVariant = variants[0] || null;
+    const optionLabel = document.createElement("label");
+    optionLabel.className = "product-variant-label";
+    optionLabel.textContent = "Choose an option";
+    const optionSelect = document.createElement("select");
+    optionSelect.className = "product-variant-select";
+    optionSelect.setAttribute("aria-label", "Choose a product option");
+    for (const variant of variants) {
+      const option = document.createElement("option");
+      option.value = variant.id; option.textContent = variant.label; optionSelect.append(option);
     }
+    if (variants.length) { optionSelect.value = selectedVariant.id; optionLabel.append(optionSelect); }
+    const renderPrice = () => {
+      const currentPrice = selectedVariant ? selectedVariant.priceUsdCents : product.priceUsdCents;
+      const compareAt = selectedVariant ? selectedVariant.compareAtUsdCents : product.compareAtUsdCents;
+      price.replaceChildren(document.createTextNode(formatUsd(currentPrice)));
+      if (Number.isInteger(compareAt) && compareAt > currentPrice) {
+        const comparePrice = document.createElement("del");
+        comparePrice.className = "product-detail-compare-price";
+        comparePrice.textContent = formatUsd(compareAt);
+        comparePrice.style.cssText = "display:inline-block;margin-left:10px;color:#85877f;font-size:13px;font-weight:400";
+        price.append(comparePrice);
+      }
+      const status = selectedVariant ? selectedVariant.stockStatus : product.stockStatus;
+      stock.textContent = status === "in-stock" ? "In stock" : status === "out-of-stock" ? "Out of stock" : "Available for preorder";
+      add.disabled = status !== "in-stock";
+      add.textContent = status === "in-stock" ? "Add to bag" : status === "out-of-stock" ? "Out of stock" : "Pre-order unavailable";
+    };
     const description = document.createElement("p");
     description.className = "product-detail-description";
     description.textContent = product.description;
@@ -63,14 +84,21 @@ const slug = new URLSearchParams(location.search).get("slug");
     const add = document.createElement("button");
     add.className = "primary-link product-detail-add";
     add.type = "button";
-    add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : product.stockStatus === "out-of-stock" ? "Out of stock" : "Pre-order unavailable";
-    add.disabled = product.stockStatus !== "in-stock";
     add.addEventListener("click", () => {
-      cart = writeCart(addToCart(cart, product.id, 1));
+      cart = writeCart(addToCart(cart, product.id, 1, selectedVariant?.id || null));
       updateCartCount();
       add.textContent = "Added to bag";
     });
-    info.append(category, name, price, description, stock, add);
+    if (variants.length) {
+      optionSelect.addEventListener("change", () => {
+        selectedVariant = variants.find(variant => variant.id === optionSelect.value) || null;
+        renderPrice();
+      });
+    }
+    info.append(category, name, price);
+    if (variants.length) info.append(optionLabel);
+    info.append(description, stock, add);
+    renderPrice();
     layout.append(visual, info);
     content.append(layout);
     loadProductReviews(product);
