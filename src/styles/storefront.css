@@ -32,3 +32,78 @@
     display:none !important;
   }
 }
+
+/* NEXSORA editorial forest-green footer — shared by every customer-facing page. */
+.site-footer{
+  display:block;
+  position:relative;
+  z-index:1;
+  margin-top:0;
+  padding:58px 7.2% 34px;
+  border-top:1px solid rgba(163,177,168,.24);
+  background:#14261C;
+  color:#F5F2EB;
+}
+.footer-main{
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(140px,.8fr) minmax(170px,1fr);
+  gap:clamp(28px,6vw,90px);
+  max-width:1240px;
+  margin:0 auto;
+  padding-bottom:46px;
+}
+.footer-brand{max-width:330px}
+.footer-wordmark{
+  display:inline-block;
+  color:#F5F2EB;
+  font:800 27px var(--display);
+  letter-spacing:-1.8px;
+  text-decoration:none;
+}
+.footer-wordmark span{color:#B75C43}
+.footer-brand p{
+  max-width:285px;
+  margin:18px 0 17px;
+  color:#A3B1A8;
+  font-size:12px;
+  line-height:1.85;
+}
+.footer-email,.footer-column a{
+  color:#A3B1A8;
+  font-size:11px;
+  line-height:1.7;
+  text-decoration:none;
+  transition:color .18s ease;
+}
+.footer-email:hover,.footer-column a:hover{color:#F5F2EB;text-decoration:underline;text-underline-offset:3px}
+.footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.footer-column h2{
+  margin:6px 0 7px;
+  color:#F5F2EB;
+  font:600 11px var(--sans);
+  letter-spacing:.13em;
+  text-transform:uppercase;
+}
+.footer-bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  max-width:1240px;
+  margin:0 auto;
+  padding-top:22px;
+  border-top:1px solid rgba(163,177,168,.24);
+}
+.footer-bottom p{margin:0;color:#A3B1A8;font-size:10px;line-height:1.7}
+.footer-payments span{padding:0 7px;color:#B75C43}
+.footer-copyright{text-align:right}
+@media(max-width:760px){
+  .site-footer{padding:42px 7% calc(96px + env(safe-area-inset-bottom));}
+  .footer-main{grid-template-columns:1fr;gap:34px;padding-bottom:34px}
+  .footer-brand{max-width:100%}
+  .footer-brand p{max-width:300px}
+  .footer-column{gap:11px}
+  .footer-column h2{margin:0 0 4px}
+  .footer-bottom{align-items:flex-start;flex-direction:column;gap:9px;padding-top:19px}
+  .footer-copyright{text-align:left}
+}

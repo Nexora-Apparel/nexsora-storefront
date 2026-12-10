@@ -115,12 +115,12 @@ const slug = new URLSearchParams(location.search).get("slug");
     const description = document.createElement("div");
     description.className = "product-detail-description";
     const descriptionText = String(product.description || "").trim();
-    const descriptionLines = descriptionText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    const descriptionLines = descriptionText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     const introParts = [];
     const bulletItems = [];
     for (const line of descriptionLines.length ? descriptionLines : [descriptionText]) {
-      const segments = line.split(/\\s+-\\s+/).map((part) => part.trim()).filter(Boolean);
-      const lineStartsWithBullet = /^-\\s*/.test(line);
+      const segments = line.split(/\s+-\s+/).map((part) => part.trim()).filter(Boolean);
+      const lineStartsWithBullet = /^-\s*/.test(line);
       if (lineStartsWithBullet) {
         bulletItems.push(line.replace(/^-\\s*/, ""));
       } else if (segments.length > 1) {
