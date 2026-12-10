@@ -1030,3 +1030,11 @@ Updated: 2026-12-09
 - Vercel refused the latest source deployment with status target `upgradeToPro=build-rate-limit`. No deployment was forced again because the quota refusal is explicit and repeated retries would not fix it.
 - Latest READY Preview before that rate-limit refusal is `dpl_ersBswGCPkZHSXYugFQcJnEU2HtN`, commit `0a1ee7bead436367c4f6d0d0ea9c9dcfe50d4d86`. It includes payment callback/webhook reconciliation but predates the checkout rate-limit patch.
 - Checkout remains disabled. Current Preview database has 2 published products and 0 supplier-verified / 0 shipping-verified products. Shipping policy, tax rules, FX source, provider sandbox credentials and callback configuration remain unconfigured.
+
+
+### Vercel redeployment retry — 10 Dec 2026
+- A manual Preview deployment retry for latest ledger commit `32b980ef5e220fe1ef3e0522c4b22e52397ad93d` was attempted once after source work and CI completed.
+- Vercel rejected the API deployment request with HTTP 402, resource `api-deployments-free-per-day`, stating the daily free deployment allowance was exceeded and to retry in 24 hours (`retryAfter=86400`).
+- The initial retry request used an unsupported `target=preview` value and was corrected by omitting target (Vercel defaults omitted target to Preview); the corrected request then returned the quota error above.
+- No CLI fallback was available because this execution environment has no checked-out local repository path or verified Vercel CLI session. No billing or plan setting was changed.
+- Do not retry until the 24-hour quota window resets or the owner changes the Vercel plan. The last successful Preview remains `dpl_ersBswGCPkZHSXYugFQcJnEU2HtN`; the rate-limited source commits are newer and not yet deployed.
