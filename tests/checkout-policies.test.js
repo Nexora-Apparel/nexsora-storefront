@@ -32,3 +32,5 @@ test("checkout tax is zero without tax-rule configuration", async () => {
     assert.deepEqual(quote, { eligible: true, amountMinor: 0, currency: "USD", policyVersion: "zero-checkout-tax-v1" });
   }
 });
+
+// Regression coverage for the owner-approved worldwide free-delivery and zero-tax policy.
