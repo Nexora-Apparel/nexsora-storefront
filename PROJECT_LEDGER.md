@@ -893,3 +893,14 @@ Updated: 2026-12-09
 - Moved operational/legal verification items into a clearly marked internal publication checklist, not intended for customer-facing policy pages.
 - Updated draft commit: `fcceeb2bcbc03e5088150f8d2f37f802b779ee47`.
 - These remain working drafts. No Preview or Production policy records have been changed or published. Verify actual website technologies, support channels, fulfilment procedures and legal disclosures before publication.
+
+
+### NEXSORA policy publication — Preview only — 2026-12-10
+
+- Owner explicitly approved publication after reviewing the policy copy.
+- Published all five customer-facing policy records in Neon Preview branch `br-wandering-heart-aw72hnsu` (project `purple-band-73189338`, database `neondb`): shipping, returns, privacy, terms and contact. All five records now have `is_published=true`.
+- Used the existing Trust Centre policy schema and owner admin identity; added audit event `store_policies_published` with environment metadata `preview`.
+- Verified Preview public endpoint `/api/policies` returns HTTP 200 and all five published records. Verified Preview `/policies/` page returns HTTP 200 and loads the public policy script.
+- Preview deployment URL: `https://nexsora-storefront-br9yqgcoa-nexora-apparel.vercel.app/policies/`.
+- Production database/deployment was not changed. Preview is marked noindex and is not the public production storefront. Production still requires its own readiness gates and a separately approved deployment/data operation.
+- The internal publication checklist was not copied into customer-facing policy bodies.
