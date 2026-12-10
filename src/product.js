@@ -31,11 +31,48 @@ const slug = new URLSearchParams(location.search).get("slug");
   
     const visual = document.createElement("div");
     visual.className = "product-detail-image";
+    const galleryImages = Array.isArray(product.images) && product.images.length
+      ? product.images.filter((item) => item && typeof item.url === "string" && /^https:\/\//i.test(item.url))
+      : [{ url: product.image, alt: product.imageAlt }];
     const image = document.createElement("img");
-    image.src = product.image;
-    image.alt = product.imageAlt;
+    image.src = galleryImages[0]?.url || product.image;
+    image.alt = galleryImages[0]?.alt || product.imageAlt || product.name;
     image.fetchPriority = "high";
+    image.loading = "eager";
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      visual.classList.add("product-image-fallback");
+    }, { once: true });
     visual.append(image);
+    if (galleryImages.length > 1) {
+      const thumbnails = document.createElement("div");
+      thumbnails.className = "product-gallery-thumbnails";
+      thumbnails.setAttribute("aria-label", "Product images");
+      galleryImages.forEach((item, index) => {
+        const thumbnail = document.createElement("button");
+        thumbnail.type = "button";
+        thumbnail.className = "product-gallery-thumbnail";
+        thumbnail.setAttribute("aria-label", `Show product image ${index + 1}`);
+        thumbnail.setAttribute("aria-pressed", String(index === 0));
+        const thumbImage = document.createElement("img");
+        thumbImage.src = item.url;
+        thumbImage.alt = "";
+        thumbImage.loading = "lazy";
+        thumbImage.addEventListener("error", () => { thumbnail.hidden = true; }, { once: true });
+        thumbnail.append(thumbImage);
+        thumbnail.addEventListener("click", () => {
+          image.hidden = false;
+          visual.classList.remove("product-image-fallback");
+          image.src = item.url;
+          image.alt = item.alt || product.name;
+          thumbnails.querySelectorAll("button").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button === thumbnail));
+          });
+        });
+        thumbnails.append(thumbnail);
+      });
+      visual.append(thumbnails);
+    }
   
     const info = document.createElement("div");
     info.className = "product-detail-info";
@@ -75,9 +112,38 @@ const slug = new URLSearchParams(location.search).get("slug");
       add.disabled = status !== "in-stock";
       add.textContent = status === "in-stock" ? "Add to bag" : status === "out-of-stock" ? "Out of stock" : "Pre-order unavailable";
     };
-    const description = document.createElement("p");
+    const description = document.createElement("div");
     description.className = "product-detail-description";
-    description.textContent = product.description;
+    const descriptionText = String(product.description || "").trim();
+    const descriptionLines = descriptionText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    const introParts = [];
+    const bulletItems = [];
+    for (const line of descriptionLines.length ? descriptionLines : [descriptionText]) {
+      const segments = line.split(/\\s+-\\s+/).map((part) => part.trim()).filter(Boolean);
+      const lineStartsWithBullet = /^-\\s*/.test(line);
+      if (lineStartsWithBullet) {
+        bulletItems.push(line.replace(/^-\\s*/, ""));
+      } else if (segments.length > 1) {
+        introParts.push(segments.shift());
+        bulletItems.push(...segments);
+      } else {
+        introParts.push(line);
+      }
+    }
+    if (introParts.length) {
+      const intro = document.createElement("p");
+      intro.textContent = introParts.join(" ");
+      description.append(intro);
+    }
+    if (bulletItems.length) {
+      const list = document.createElement("ul");
+      bulletItems.forEach((item) => {
+        const entry = document.createElement("li");
+        entry.textContent = item;
+        list.append(entry);
+      });
+      description.append(list);
+    }
     const stock = document.createElement("p");
     stock.className = "product-stock";
     stock.textContent = product.stockStatus === "in-stock" ? "In stock" : product.stockStatus === "out-of-stock" ? "Out of stock" : "Available for preorder";
@@ -97,7 +163,15 @@ const slug = new URLSearchParams(location.search).get("slug");
     }
     info.append(category, name, price);
     if (variants.length) info.append(optionLabel);
-    info.append(description, stock, add);
+    const trust = document.createElement("ul");
+    trust.className = "product-trust-badges";
+    trust.setAttribute("aria-label", "Shopping information");
+    ["International shipping options", "Thoughtfully selected", "USD checkout coming soon"].forEach((label) => {
+      const badge = document.createElement("li");
+      badge.textContent = label;
+      trust.append(badge);
+    });
+    info.append(description, stock, add, trust);
     renderPrice();
     layout.append(visual, info);
     content.append(layout);

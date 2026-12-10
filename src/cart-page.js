@@ -102,7 +102,7 @@ async function loadCheckoutStatus() {
     if (!response.ok) return;
     const status = await response.json();
     checkoutButton.disabled = true;
-    checkoutButton.textContent = "Secure checkout is not connected";
+    checkoutButton.textContent = "Checkout — Coming Soon";
     checkoutNote.textContent = status.enabled === true
       ? "The payment readiness flags are set, but the server-side checkout and payment verification flow still needs implementation and testing. Payments remain disabled."
       : status.message;
