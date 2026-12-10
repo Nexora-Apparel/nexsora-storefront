@@ -1049,3 +1049,12 @@ Updated: 2026-12-09
 - Added policy tests for multiple countries, missing supplier evidence, absent allowlists, and zero tax without tax configuration.
 - No shipping charge, checkout tax, FX fee, or FX markup is added. NGN transactions still require a currency conversion calculation from the USD catalogue price; this is not a fee/markup and no rate is hardcoded.
 - Checkout remains disabled until provider sandbox credentials, callback configuration, and provider E2E tests are complete. No Production database or deployment was changed.
+
+
+## NGN conversion blocker reduced — 10 Dec 2026
+
+- Implemented a keyless daily USD/NGN rate quote using ExchangeRate-API Open Access; strict response/base/rate/timestamp checks reject stale (>36h), future, failed, and unsupported-pair quotes.
+- The source rate is only used internally for NGN checkout calculation. No FX fee or markup is added; half-up rounding and the quote snapshot are retained for payment reconciliation.
+- Added tests for successful source parsing, attribution metadata, unsupported pairs, provider failure, and stale-rate rejection alongside the worldwide free-delivery/zero-tax policy.
+- Provider terms require attribution and prohibit redistribution of raw rates. Checkout must display “Rates By Exchange Rate API” with link to https://www.exchangerate-api.com/docs/free before NGN checkout is released.
+- Sandbox payment credentials and provider end-to-end tests remain outstanding. Production remains untouched.
