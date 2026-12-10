@@ -4,6 +4,14 @@ Status: design baseline — checkout remains disabled.
 Branch: feat/flutterwave-checkout-foundation
 Base: development/storefront-build @ 370133fb5ab227445fe8f198c53827b5c1556c00
 
+## Implementation ledger
+
+- Commit `32a8fc840998309c65ef988913b2633b1f852c2b` adds the additive schema migration.
+- The migration has been applied and verified on Neon Preview branch `br-wandering-heart-aw72hnsu` in project `purple-band-73189338`, database `neondb`.
+- Preview verification: `orders=0`, `payment_attempts=0`; existing USD order columns and constraints remain intact.
+- Production branch `br-sparkling-scene-aw9rrrrt` was not changed.
+- Checkout remains disabled; no provider credentials were configured and no real payments were initiated.
+
 ## Decision
 
 Implement Paystack and Flutterwave behind one provider-neutral checkout interface. Keep both choices visible to customers, with a location-based recommendation only. Never silently switch providers or create duplicate charges.
@@ -22,10 +30,10 @@ Implement Paystack and Flutterwave behind one provider-neutral checkout interfac
 - Do not promise a fixed USD checkout amount to an international customer until the selected provider confirms it can charge USD while paying the Nigerian merchant in NGN without a domiciliary account.
 
 Official account/currency references:
-- Paystack international payments and country currencies: https://support.paystack.com/en/articles/2130690
-- Paystack payout requirements and timelines: https://support.paystack.com/en/articles/2125314
-- Flutterwave Nigeria pricing: https://flutterwave.com/ng/pricing
-- Flutterwave settlement in different currencies: https://flutterwave.com/us/support/payments/settlement-in-different-currencies/
+- https://support.paystack.com/en/articles/2130690
+- https://support.paystack.com/en/articles/2125314
+- https://flutterwave.com/ng/pricing
+- https://flutterwave.com/us/support/payments/settlement-in-different-currencies/
 
 ## Customer flow
 
@@ -61,14 +69,10 @@ Official references:
 
 ## Data model requirements
 
-The existing orders schema is USD-only. Before enabling either provider, introduce provider-neutral fields and immutable payment snapshots:
-- order currency and integer minor-unit totals;
-- provider and provider transaction reference;
-- payment attempt status and idempotency key;
-- base catalogue subtotal in USD cents;
-- FX rate, source, timestamp, rounding rule, and converted minor-unit total when conversion is used;
-- shipping and tax calculation snapshots;
-- provider verification timestamp and sanitized verification metadata.
+The additive Preview migration retains the USD catalogue/order snapshot fields and adds:
+- payment currency and integer minor-unit totals;
+- FX rate, source, timestamp, and rounding rule when conversion is used;
+- a `payment_attempts` table with provider, unique reference, transaction ID, amount, currency, status, idempotency key, checkout URL, verification time, and sanitized metadata.
 
 Do not remove legacy USD fields until admin order views, exports, and existing records have a compatible migration path. Use additive migrations first.
 
@@ -100,14 +104,13 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 2. Written/dashboard confirmation of USD transaction currency for the Nigerian merchant profile and the resulting NGN payout/FX behavior.
 3. Approved USD-to-NGN pricing policy for the USD-based catalogue.
 4. Shipping/tax calculation policy for each supported destination.
-5. Additive database migration and provider verification/webhook tests.
-6. Test transactions and order reconciliation in Preview.
+5. Provider verification/webhook and order reconciliation tests.
+6. Test transactions in Preview.
 
 ## Immediate next implementation stages
 
-1. Additive schema migration for provider-neutral payment attempts and multi-currency order snapshots.
-2. Shared checkout service and provider adapters.
-3. Server-side order creation and provider initialization endpoints.
-4. Callback and webhook verification/reconciliation endpoints.
-5. Checkout chooser UI and customer-facing status handling.
-6. Sandbox integration tests; keep production disabled.
+1. Shared checkout service and provider adapters.
+2. Server-side order creation and provider initialization endpoints.
+3. Callback and webhook verification/reconciliation endpoints.
+4. Checkout chooser UI and customer-facing status handling.
+5. Sandbox integration tests; keep production disabled.
