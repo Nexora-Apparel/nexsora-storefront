@@ -61,14 +61,20 @@ function makeProductCard(product) {
   const add = document.createElement("button");
   add.className = "product-add-button";
   add.type = "button";
-  add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : "Unavailable";
-  add.disabled = product.stockStatus !== "in-stock";
-  add.addEventListener("click", () => {
-    cart = writeCart(addToCart(cart, product.id, 1));
-    updateCartCount();
-    add.textContent = "Added";
-    window.setTimeout(() => { add.textContent = "Add to bag"; }, 1100);
-  });
+  if (Array.isArray(product.variants) && product.variants.length) {
+    add.textContent = "Choose options";
+    add.disabled = false;
+    add.addEventListener("click", () => { window.location.href = link.href; });
+  } else {
+    add.textContent = product.stockStatus === "in-stock" ? "Add to bag" : "Unavailable";
+    add.disabled = product.stockStatus !== "in-stock";
+    add.addEventListener("click", () => {
+      cart = writeCart(addToCart(cart, product.id, 1));
+      updateCartCount();
+      add.textContent = "Added";
+      window.setTimeout(() => { add.textContent = "Add to bag"; }, 1100);
+    });
+  }
 
   details.append(name, price, add);
   card.append(link, details);
