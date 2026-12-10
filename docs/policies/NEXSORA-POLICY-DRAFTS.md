@@ -1,94 +1,129 @@
-# NEXSORA Customer Policies — Working Draft
+# NEXSORA Customer Policies
 
-**Status:** Draft for owner review. Do not publish until operational details and applicable legal requirements have been checked.
-**Business name:** NEXSORA
-**Business address:** Not supplied; do not invent or publish one.
-**Markets:** International enquiries and orders, including the United States, Europe, Australia and Africa, subject to destination-level shipping availability.
+**Working draft — for review before publication**
 
----
+These policies explain how NEXSORA handles delivery, returns and refunds, personal information, use of the online store, and customer support. They apply subject to the consumer protection and privacy laws that govern each customer's purchase.
 
 ## 1. Shipping & Delivery
 
-NEXSORA offers **free delivery**. Customers will not be charged a separate delivery fee at checkout. Free delivery applies only where the selected product can be shipped to the customer's destination; not every product or destination may be serviceable.
+### Free delivery
+NEXSORA offers **free delivery**. Customers will not be charged a separate delivery fee at checkout. Free delivery is available where the selected product can be shipped to the customer's destination. Product and destination restrictions may apply.
 
-Delivery availability and estimated delivery time depend on the destination, product, supplier and carrier. Any delivery timeframe shown or confirmed before purchase is an estimate, not a guaranteed arrival date, unless NEXSORA expressly confirms otherwise in writing. Import duties, taxes or customs-clearance charges may still apply where required by the destination country; these are separate from NEXSORA's delivery charge and must be disclosed or allocated before purchase where required by law.
+### Delivery estimates
+Delivery availability and estimated delivery times vary according to the product, destination, supplier, fulfilment location and carrier. Any delivery estimate provided before purchase is an estimate only and is not a guaranteed delivery date unless NEXSORA confirms otherwise in writing.
 
-Orders may require processing and dispatch by an external fulfilment warehouse or supplier. Dispatch and transit are separate stages. Tracking information will be shared when it is made available to NEXSORA.
+Some orders are processed and dispatched by an external supplier or fulfilment partner. Processing, dispatch and transit are separate stages. Where tracking is available, NEXSORA will share the tracking details once they have been provided.
 
-Delivery may be affected by customs inspections, import procedures, local taxes or duties, carrier delays, weather, public holidays and events outside NEXSORA's reasonable control. Any import duties, taxes or clearance charges payable by the recipient must be disclosed or allocated before purchase where required by applicable law. NEXSORA will not describe an order as delivered solely because a supplier has marked it dispatched.
+### Customs and import charges
+Depending on the destination country's rules, an order may be subject to import duties, taxes or customs-clearance charges. These charges are separate from NEXSORA's free-delivery offer. Any applicable charges and responsibility for payment will be communicated before purchase where required by law.
 
-If an order is delayed, appears lost, arrives damaged, or tracking has stopped updating, contact NEXSORA with the order number. NEXSORA will review the available supplier and carrier information and explain the next steps.
+### Delays and delivery issues
+Delivery may be affected by customs inspections, carrier disruption, weather, public holidays or other circumstances outside NEXSORA's reasonable control. If your order is delayed, appears to be lost, arrives damaged, or its tracking information stops updating, contact NEXSORA and include your order number. We will review the available order and carrier information and advise you on the next steps.
 
-**Destination availability:** International coverage is not a guarantee that every item can be shipped to every address. Orders may be declined or cancelled where the supplier or carrier cannot fulfil the destination, subject to applicable consumer law and refund obligations.
+### Delivery availability
+NEXSORA welcomes customers from the United States, Europe, Australia, Africa and other international markets. However, this does not mean every product can be delivered to every country or address. Orders may be declined or cancelled if the supplier or carrier cannot serve the destination. Any resulting cancellation or refund will be handled in accordance with applicable law.
 
 ## 2. Returns & Refunds
 
-**Customers must contact NEXSORA for return procedures before sending an item back.** NEXSORA will review the request and provide the applicable return instructions and the correct return destination. Do not send a parcel to a supplier, warehouse or any address until NEXSORA has provided those instructions.
+### Contact us before returning an item
+**Please contact NEXSORA before sending any item back.** Our team will review your request and provide the return procedure, including the correct return destination and any instructions you need to follow.
 
-**Return shipping:** Where NEXSORA approves a return, NEXSORA will arrange or cover the reasonable return shipping cost and provide instructions for the return. Customers should not pay for return shipping or independently arrange a return before contacting NEXSORA. If a customer sends an item without following the provided instructions, NEXSORA may be unable to identify or receive the parcel.
+Do not send an item directly to a supplier, warehouse or other address without receiving return instructions from NEXSORA. Return locations may vary, so a return address will be provided individually when required.
 
-To request help, contact NEXSORA and provide the order number, a description of the issue and clear photographs or other evidence where relevant. This helps NEXSORA assess damaged, faulty, missing or incorrect items.
+### Return shipping
+For returns approved by NEXSORA, we will arrange or cover the reasonable return shipping cost and explain how the item should be sent back. Please do not pay for return shipping or arrange a return independently before contacting us and receiving instructions.
 
-NEXSORA's current customer-service target is to accept return or refund enquiries within 30 days after delivery. This service period does not remove, reduce or replace any mandatory cancellation, return, repair, replacement or refund rights that apply under the consumer laws of the customer's country.
+### How to request a return or refund
+Contact NEXSORA with:
+- Your order number.
+- A brief explanation of the issue or reason for the request.
+- Clear photographs or other supporting information, where relevant (particularly for damaged, faulty, incomplete or incorrect items).
 
-Refunds are assessed according to the reason for the request, the condition of the item, the order and tracking information, and applicable consumer law. If a refund is approved, NEXSORA will confirm the amount and refund route. Refunds are normally sent through the original payment method where supported; the payment provider or bank may take additional time to post the funds.
+Our current customer-service request period is 30 days from delivery. This period does not limit or replace any longer cancellation, return, repair, replacement or refund rights that may apply under the consumer laws of your country.
 
-If an item arrives damaged, faulty, unsafe, incomplete or materially different from what was ordered, contact NEXSORA promptly. NEXSORA will explain the available remedy under applicable law. Customers do not have to waive statutory rights to use this policy.
+### Refund assessment and processing
+Each request is reviewed based on the circumstances, the condition of the item, the order and delivery information, and applicable consumer law. If a refund is approved, NEXSORA will confirm the approved amount and the refund method.
 
-**Important:** No public return address is provided here. The correct warehouse or return destination is confirmed individually by NEXSORA.
+Where supported, refunds are generally issued to the original payment method. The time it takes for the funds to appear depends on the payment provider or bank.
+
+If an item is damaged, faulty, unsafe, incomplete or materially different from the item ordered, contact us promptly so we can review the issue and explain the available remedy. Nothing in this policy removes any consumer right that cannot legally be excluded.
 
 ## 3. Privacy Notice
 
-NEXSORA should collect and use only information reasonably needed to operate the store, respond to enquiries, process orders, prevent fraud and meet legal obligations. Depending on how a customer uses the store, this may include contact details, delivery address, order contents, order status, support correspondence, device or usage information, and payment status or transaction references.
+### Information we collect
+NEXSORA may collect information needed to operate the online store, process and support orders, respond to enquiries, protect the store and meet legal obligations. Depending on how you use the store, this may include your name, email address, telephone number, delivery address, order details, support correspondence, and relevant device or website-usage information.
 
-NEXSORA should not request or store a customer's full payment-card number, security code, banking password or one-time authentication code through email, WhatsApp or customer-support messages. Payment details should be entered only through the payment provider's secure checkout when checkout is enabled. Payment providers process payment information under their own privacy terms.
+### How we use information
+We use personal information, as appropriate, to:
+- Process and manage orders and delivery.
+- Respond to customer-service, return and refund requests.
+- Provide order updates and relevant support.
+- Maintain store security and help prevent fraud or misuse.
+- Operate, maintain and improve the online store.
+- Meet applicable legal, accounting and regulatory requirements.
 
-To fulfil an order, NEXSORA may need to share the customer's name, delivery address, contact details and relevant order information with the supplier, fulfilment warehouse, shipping carrier, payment provider, fraud-prevention provider or technical service provider involved in that order or service. Information should be shared only to the extent needed for the stated purpose and subject to appropriate safeguards.
+### When information may be shared
+To complete an order or provide a requested service, NEXSORA may share relevant information with suppliers, fulfilment partners, warehouses, delivery carriers, payment providers and technical or security service providers. Information is shared only where reasonably necessary for the relevant service, subject to applicable legal requirements.
 
-NEXSORA may use essential cookies or similar technologies needed for site operation, security, shopping-cart functions and preferences. Any analytics or advertising cookies should be disclosed and consent obtained where required by law. The final published notice must identify the actual technologies used by the live website; this draft does not assert that any particular analytics or advertising service is active.
+Payment transactions are handled by the relevant payment provider. Do not send full payment-card numbers, card security codes, banking passwords or one-time authentication codes to NEXSORA by email, WhatsApp or other support channels.
 
-Personal information should be retained only for as long as reasonably necessary for the purposes for which it was collected, including order administration, customer support, accounting, dispute resolution, fraud prevention and legal compliance. Specific retention periods and deletion procedures must be set by NEXSORA and applied consistently.
+### Cookies and similar technologies
+The website may use essential cookies or similar technologies to support core functions, security, shopping-cart features and user preferences. Where analytics or advertising technologies are used, they should be disclosed and consent obtained where required by applicable law.
 
-Depending on the laws that apply, customers may have rights to request access to, correction of, deletion of, restriction of or a copy of their personal information, or to object to certain uses. Contact NEXSORA through the customer-support channel on the website to make a privacy request. NEXSORA may need to verify the requester's identity and may retain information where required or permitted by law.
+### Data retention and security
+NEXSORA retains personal information for as long as reasonably necessary for the purposes described in this notice, including order administration, customer support, accounting, dispute resolution, fraud prevention and legal compliance. Retention periods may vary depending on the type of information and applicable legal requirements.
 
-NEXSORA should maintain reasonable technical and organisational safeguards to protect personal information. No online service can guarantee absolute security.
+We use reasonable technical and organisational measures to protect personal information. However, no method of online transmission or electronic storage can be guaranteed to be completely secure.
+
+### Your privacy rights
+Depending on the laws that apply to you, you may have the right to request access to, correction of, deletion of or a copy of your personal information, or to object to or restrict certain processing. You may contact NEXSORA through the support details on our website to make a privacy request. We may need to verify your identity before acting on a request and may retain certain information where required or permitted by law.
 
 ## 4. Terms of Service
 
-These terms apply to use of the NEXSORA online store and to purchase enquiries and orders made through it. By using the store, customers agree to use it lawfully and not to interfere with its security, operation or other users.
+### Use of the website
+These terms apply to your use of the NEXSORA online store and to enquiries and orders placed through it. You agree to use the website lawfully and not to interfere with its security, functionality or availability, or the rights of other users.
 
-Product descriptions, photographs, specifications, availability and prices are provided to help customers make an informed choice. NEXSORA takes reasonable care to keep listings accurate, but colours and appearance may vary by screen, and suppliers may change product specifications or availability. If a material change affects an order, NEXSORA will contact the customer and explain the available options.
+### Product information and availability
+We make reasonable efforts to ensure that product descriptions, images, specifications, prices and availability are accurate. Product colours and appearance may vary depending on your screen and device. Product specifications and availability may also change if a supplier updates or discontinues an item.
 
-Prices displayed in USD are display prices. The currency actually charged, any conversion rate, payment-provider fee, tax, duty or other charge must be made clear before the customer places an order. Displaying a price in USD does not by itself guarantee that the payment provider will charge or settle in USD.
+If a material change affects an order, NEXSORA will contact you and explain the available options. Products remain subject to availability and destination-level delivery eligibility.
 
-An order is subject to product availability, destination shipping eligibility, payment authorisation and order confirmation. An order acknowledgement does not necessarily mean that payment has been accepted or that the order has been dispatched. NEXSORA will not knowingly retain payment for an order it cannot fulfil; any cancellation and refund will be handled in accordance with applicable law and the payment provider's rules.
+### Prices, currencies and charges
+Prices displayed on the website are presented for customer reference. The currency actually charged, any currency conversion, payment-provider fees, taxes, duties or other applicable charges will be identified before an order is completed, where required. A price displayed in USD does not, by itself, guarantee that a payment will be charged or settled in USD.
 
-Customers are responsible for entering accurate delivery and contact information and for promptly notifying NEXSORA of an error. NEXSORA cannot guarantee successful delivery to an incorrect or incomplete address supplied by the customer, but this does not limit any rights that cannot legally be excluded.
+NEXSORA offers free delivery where the selected product can be shipped to the customer's destination. Customs duties, import taxes or clearance charges may still apply as described in the Shipping & Delivery policy.
 
-Nothing in these terms excludes or limits consumer guarantees, statutory rights, remedies or liability that cannot lawfully be excluded or limited in the customer's jurisdiction. Where a term conflicts with mandatory local consumer law, the mandatory law prevails.
+### Orders and payment
+Orders are subject to product availability, delivery eligibility, payment authorisation and order confirmation. An order acknowledgement does not necessarily mean that payment has been accepted or that the order has been dispatched.
 
-The governing law, dispute-resolution process and any required business disclosures must be completed after NEXSORA confirms the legal jurisdiction under which it operates. This draft intentionally does not invent a registered address, governing-law clause or legal entity status.
+If NEXSORA cannot fulfil an order, we will notify you and handle any cancellation and refund in accordance with applicable law and the relevant payment provider's rules.
+
+### Customer information
+You are responsible for providing accurate delivery and contact information and for notifying NEXSORA promptly if you identify an error. Incorrect or incomplete details may affect delivery. This does not limit any rights or remedies that cannot legally be excluded.
+
+### Consumer rights and applicable law
+Nothing in these terms excludes, restricts or replaces any consumer guarantee, statutory right, remedy or liability that cannot lawfully be excluded or restricted in your country. If any part of these terms conflicts with mandatory consumer protection law, the applicable law will prevail.
 
 ## 5. Contact & Customer Support
 
-For order, delivery, return, refund, product or privacy enquiries, contact NEXSORA using the customer-support email address or WhatsApp contact link displayed on the official NEXSORA website.
+For questions about products, orders, delivery, returns, refunds or privacy, contact NEXSORA using the customer-support email address or WhatsApp link published on our official website.
 
-Include your order number when contacting support about an existing order. For returns, always contact NEXSORA before sending an item back. NEXSORA will confirm the applicable return instructions, destination and shipping arrangements.
+When contacting us about an order, include your order number and a clear description of the issue. For all return requests, contact NEXSORA first and wait for the return instructions before sending an item.
 
-Do not send payment-card details, security codes, passwords or one-time authentication codes through customer-support channels.
+For your security, never send payment-card details, card security codes, passwords or one-time authentication codes through customer-support channels.
 
 ---
 
-## Publication checklist — not yet confirmed
+## Internal publication checks — not for the customer-facing policy pages
 
-- Confirm the actual support email and WhatsApp destination displayed on the live storefront.
-- Confirm shipping options, fees and realistic delivery estimates for each enabled destination and product.
-- Confirm how import duties and taxes are displayed and collected for each market.
-- Confirm operational return workflow, warehouse acceptance and the process for issuing prepaid labels or reimbursing return postage.
-- Confirm the actual payment providers, currencies charged, settlement currencies and refund capabilities.
-- Inspect the live website for cookies, analytics, advertising pixels, hosting logs and other data processors; add accurate disclosures and consent controls where required.
-- Set retention periods, privacy-request handling and security procedures.
-- Confirm the legal operator, jurisdiction, governing law and mandatory consumer disclosures. Do not publish a fabricated business address.
-- Have the final policies reviewed for the laws applicable to the countries in which NEXSORA actively sells.
+Before publication, NEXSORA must verify:
+- The support email address and WhatsApp link displayed on the live website.
+- Actual product and destination shipping availability and realistic delivery estimates.
+- How destination-specific customs duties and taxes are disclosed and collected.
+- The return warehouse workflow and how approved return shipping is arranged or paid.
+- The live payment providers, currencies charged, settlement currencies and refund capabilities.
+- The website's actual cookies, analytics, advertising technologies, hosting logs and other data processors, including any required consent controls.
+- Data-retention periods, privacy-request handling and security procedures.
+- The legal operator, applicable jurisdiction, governing law and any mandatory business disclosures.
 
-**Publication rule:** Keep these policies as drafts until the checklist items affecting customer promises and legal disclosures have been verified.
+Do not publish unverified delivery promises, payment-currency claims, legal-entity details or a business/return address that NEXSORA has not confirmed. Have the final policies reviewed against the laws applicable in the countries where NEXSORA sells.
