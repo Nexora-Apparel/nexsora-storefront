@@ -1005,3 +1005,17 @@ Updated: 2026-12-09
 - Neon Preview inspection confirms the existing published Shipping policy is conditional on supplier/carrier destination eligibility; product rows expose `shipping_verified_at`. The store has no structured tax rules yet. Preview Production branch was not queried or modified.
 - **Configuration still required before enabling order creation:** approved shipping-country allowlist and policy version; approved country tax schedule and tax treatment; contracted/approved FX provider endpoint, API key if required, source name and policy version; HTTPS callback URL; sandbox provider credentials and webhook secret hash. These are merchant/policy inputs, not safe defaults to invent.
 - Checkout remains disabled unless both order-creation and provider release gates are explicitly enabled. No production database or production deployment was modified.
+
+
+## Payment event reconciliation and Preview validation — 10 Dec 2026
+
+- Added `lib/payments/payment-reconciliation.js`: a single verification path for payment redirects and provider webhooks. It looks up the persisted attempt, checks provider identity and reconcilable state, re-queries the provider, and requires exact reference, amount, currency and successful status before changing order state.
+- Added `lib/handlers/payment-events.js` and monolith routes `GET /api/payment-return`, `POST /api/webhooks/paystack`, and `POST /api/webhooks/flutterwave`.
+- Paystack webhook requests are validated against the raw request bytes and the configured signature. Flutterwave requests are validated using the configured `verif-hash`. Redirect callbacks are treated as untrusted and trigger server-side provider verification.
+- Added a bounded 5 MiB raw JSON reader to the monolithic dispatcher and disabled the platform JSON parser so webhook signature verification can use original request bytes. Existing JSON handlers continue receiving parsed `req.body`.
+- The repository now supports provider-reference lookup and an atomic payment-attempt / order paid-state transition. Duplicate successful events return idempotently without a second paid-state write.
+- Added `tests/payment-reconciliation.test.js` for exact persisted amount/currency verification, failed-verification no-write behavior, duplicate event idempotency and provider mismatch.
+- GitHub Actions run `48639324634` completed successfully on commit `2e7c8680ad418a72e4f86428352883527464ad0a`: monolith syntax PASS, browser syntax PASS, relative imports PASS, **52 tests passed / 0 failed**.
+- Vercel Preview deployment `dpl_9HeGdpD1NSxwpC6j43po9BbTRbn8` for commit `2e7c8680ad418a72e4f86428352883527464ad0a` reached READY. Runtime smoke checks confirmed `/api/payment-return` rejects missing references, both webhook paths accept POST only, and checkout status remains disabled.
+- No sandbox payment was initiated and no live or Production payment configuration was enabled. Production database and production deployment remain untouched.
+- Remaining activation inputs: verify each supplier and product's shipping countries; populate approved tax rules; configure a trusted FX quote endpoint for NGN; configure HTTPS callback URL; provide Paystack/Flutterwave sandbox secrets and Flutterwave webhook hash; then run real provider sandbox webhook/redirect E2E tests. Checkout must remain disabled until these pass.
