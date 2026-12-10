@@ -874,3 +874,12 @@ Updated: 2026-12-09
 - Owner instruction: customers must contact NEXSORA for return procedures before sending anything back. The policy now explicitly requires contacting NEXSORA first and waiting for the correct return instructions and destination. Existing commitment remains that NEXSORA arranges/covers return shipping for approved returns.
 - Updated policy draft commit: `4c65ab8193bbfae082a6ff474103ea50e6ef40c5`.
 - These are draft-document changes only. No Preview or Production policy records were updated or published; legal and operational publication checks remain outstanding.
+
+
+### Free-delivery wording correction — 2026-12-10
+
+- Owner clarified that the public policy must say only **free delivery**; it must not explain that delivery costs are included in product prices.
+- Updated the shipping policy to state: NEXSORA offers free delivery and customers will not be charged a separate delivery fee at checkout. The separate explanation about delivery costs being built into product prices was removed.
+- Owner confirmed the Returns & Refunds policy wording is acceptable; the contact-first procedure and NEXSORA-covered return shipping for approved returns remain unchanged.
+- Policy draft correction commit: `5b3d1dc5444f24b6dd0dc26990298cb2cc8ded80`.
+- Draft only; no policy records were published or changed in Preview or Production.
