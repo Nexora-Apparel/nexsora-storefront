@@ -19,7 +19,7 @@ Implement Paystack and Flutterwave behind one provider-neutral checkout interfac
 - Paystack: NGN checkout only in the NEXSORA product configuration; eligible local and international-issued cards remain subject to merchant activation.
 - Flutterwave: NGN and USD checkout where enabled for the merchant account; USD is the default currency when the customer selects Flutterwave, with NGN available as an explicit alternative.
 - Currency is selected independently of provider. Do not assume Paystack is NGN-only or Flutterwave is USD-only.
-- Current catalogue is USD-denominated. NGN checkout requires a server-controlled FX policy and a persisted rate/rounding snapshot. Do not invent or hardcode an FX rate.
+- Current catalogue is USD-denominated. NGN checkout still requires a server-controlled currency conversion rate and persisted rounding snapshot; NEXSORA adds no FX fee or markup. USD checkout does not require conversion.
 - International customers may be offered USD only where the selected provider/account has USD charging enabled. Transaction currency and settlement currency are separate.
 
 ### Currency and settlement constraints (Nigeria)
@@ -171,13 +171,24 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 
 ## Monolithic checkout policy enforcement — 10 Dec 2026
 
-- Added `lib/payments/checkout-policies.js` as the server-side policy adapter used by checkout. Shipping is free only for configured destination country codes and products with a non-null `shipping_verified_at` timestamp. The catalogue repository now loads this verification field and order-pricing snapshots it into each line.
-- Tax requires an explicit `NEXSORA_TAX_RULES_JSON` country rule containing integer basis points, shipping-tax treatment, and a policy version. Missing country rules fail closed; the implementation does not assume a zero tax rate.
+- Added `lib/payments/checkout-policies.js` as the server-side policy adapter used by checkout. Per owner instruction, delivery is free worldwide (zero customer shipping charge) and does not depend on a country allowlist, supplier evidence, or `shipping_verified_at`.
+- Checkout tax is zero for all destinations under the current store policy. No `NEXSORA_TAX_RULES_JSON` configuration is required. This is a checkout-pricing decision, not a claim that the merchant has no tax obligations outside checkout.
 - NGN conversion requires an HTTPS FX endpoint configured by `NEXSORA_FX_API_URL`, a source identifier, a policy version, a positive decimal rate, exact USD/NGN pair, and a fresh timestamp. Optional bearer credentials are read only from `NEXSORA_FX_API_KEY`. Default quote freshness is 15 minutes; configurable range is 30 seconds to 24 hours. No exchange rate is hardcoded.
 - Added `POST /api/checkout` to the existing `api/index.js` monolithic dispatcher. It uses the existing checkout service, Neon repository, policy adapter and provider adapters; it does not create a separate function or service.
 - The endpoint requires same-origin HTTPS writes, `NEXSORA_ORDER_CREATION_READY=true`, provider readiness, and a configured HTTPS `NEXSORA_CHECKOUT_CALLBACK_URL`. It persists pending orders atomically, initializes hosted payment, then stores the checkout URL. Idempotent retries return the existing hosted URL or retry initialization against the existing payment reference.
 - Added repository support for updating a pending payment attempt with its hosted checkout URL.
-- Added `tests/checkout-policies.test.js` for shipping allowlisting, product shipping verification, explicit tax rules, basis-point rounding, FX source/pair/freshness, and HTTPS enforcement.
+- Updated `tests/checkout-policies.test.js` to assert worldwide zero-cost delivery without supplier evidence and zero checkout tax without country tax-rule configuration.
 - Neon Preview inspection confirms the existing published Shipping policy is conditional on supplier/carrier destination eligibility; product rows expose `shipping_verified_at`. The store has no structured tax rules yet. Preview Production branch was not queried or modified.
-- **Configuration still required before enabling order creation:** approved shipping-country allowlist and policy version; approved country tax schedule and tax treatment; contracted/approved FX provider endpoint, API key if required, source name and policy version; HTTPS callback URL; sandbox provider credentials and webhook secret hash. These are merchant/policy inputs, not safe defaults to invent.
+- **Configuration still required before enabling order creation:** a trusted USD/NGN conversion source only if NGN checkout is enabled; HTTPS callback URL; sandbox provider credentials and webhook secret hash. No shipping allowlist, supplier-evidence fields, tax schedule, or tax-rule environment variable is required by the current free-delivery/zero-checkout-tax policy. NGN conversion is a currency calculation, not an FX fee; no markup is added.
 - Checkout remains disabled unless both order-creation and provider release gates are explicitly enabled. No production database or production deployment was modified.
+
+
+## Owner policy correction — worldwide free delivery and zero checkout tax — 10 Dec 2026
+
+- Owner confirmed NEXSORA will use suppliers capable of delivering to all countries and instructed that supplier evidence must be removed from checkout.
+- Checkout policy returns eligible worldwide delivery with a USD zero amount; no supplier verification timestamp, shipping verification timestamp, country allowlist, or supplier-evidence record is required by the payment path.
+- Checkout tax is zero for every destination and no tax-rule configuration is required.
+- No delivery charge, checkout tax, FX fee, or FX markup is added to the customer total.
+- NGN checkout still requires a conversion calculation because the catalogue is USD-denominated and Paystack is configured for NGN. This is not an FX fee or markup; no rate is hardcoded. If no currency conversion at all is desired, the catalogue/payment currency design must be changed before enabling NGN checkout.
+- Removed shipping_verified_at from the checkout catalogue query and authoritative order-pricing lines. Existing database columns are left untouched for compatibility; they no longer gate checkout.
+- Checkout release gates remain closed pending provider sandbox credentials, callback configuration, and end-to-end verification. Production remains untouched.
