@@ -970,3 +970,12 @@ Updated: 2026-12-09
 - CI run `48556774909`: source syntax checks PASS; relative-import validation PASS across 24 server files; **29 tests passed, 0 failed**.
 - Latest test-verified code commit: `4f33d0d5d5bc76a1e6cd1da7b5908d8f72533c68`. Subsequent documentation/ledger-only commits are not expected to alter runtime code; CI is rerun on each push.
 - The pricing core is not yet wired to an order-creation route. Shipping costs, tax calculation, validated shipping-address collection, and NGN FX quote policy are not yet configured. Do not create an order or initialize a provider until all four are authoritatively available.
+
+
+### 2026-12-10 — Customer input validation and deployment limit
+
+- Added `lib/payments/customer-input.js` for server-side validation/normalization of email, customer name, phone, and delivery address fields. Four new tests cover normalization and invalid/missing values.
+- GitHub Actions run `48557134483`: **33 tests passed, 0 failed**; server syntax, browser syntax, and relative-import validation all passed.
+- Checkout still cannot create orders: shipping eligibility/rates, tax treatment, and NGN FX policy are not configured. The new customer parser is a foundation only.
+- Vercel Preview deployment lookup still points to READY deployment `dpl_2A6V9hFXhgsNQJSVrQBgw68B5WLU` at commit `dfc9ad865fcec186b05f53f18c5abf288aa5e278`, which predates the later pricing/customer-input modules.
+- A direct Preview deployment request for branch head `8e1c96a9b3c8d6bcb9340821cbb703d08b3711d7` was blocked by Vercel API quota: more than 100 deployment API requests in the daily window; retry after 24 hours. No Production deployment was attempted or changed.
