@@ -100,6 +100,11 @@ test("Flutterwave verification matches transaction reference and amount", async 
       expectedAmountMinor: 1999, expectedCurrency: "USD"
     }, baseEnv);
     assert.equal(result.verified, true);
+    const wrongId = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "457",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(wrongId.verified, false);
   } finally { global.fetch = originalFetch; }
 });
 
