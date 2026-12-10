@@ -14,6 +14,19 @@ Implement Paystack and Flutterwave behind one provider-neutral checkout interfac
 - Current catalogue is USD-denominated. NGN checkout requires a server-controlled FX policy and a persisted rate/rounding snapshot. Do not invent or hardcode an FX rate.
 - International customers may be offered USD only where the selected provider/account has USD charging enabled. Transaction currency and settlement currency are separate.
 
+### Currency and settlement constraints (Nigeria)
+
+- Paystack documents NGN and USD transaction currencies for Nigerian businesses. However, receiving USD payouts requires an eligible Zenith USD domiciliary account. Without that account, Paystack's documented default international-payment flow charges/settles in the merchant's local currency; the customer's card issuer performs the currency conversion. Do not enable Paystack USD checkout on this project unless account-specific approval and payout behavior are confirmed.
+- Flutterwave's Nigeria pricing/support material says international cards are charged and settled in the merchant's local currency by default. Its dashboard/API may expose additional currency and payout configurations, but the NEXSORA account's exact USD charge and NGN settlement behavior must be confirmed before USD checkout is enabled.
+- A foreign-issued card paying an NGN-denominated transaction is not the same as a USD-denominated transaction. The card issuer may convert the NGN amount to the cardholder's currency.
+- Do not promise a fixed USD checkout amount to an international customer until the selected provider confirms it can charge USD while paying the Nigerian merchant in NGN without a domiciliary account.
+
+Official account/currency references:
+- Paystack international payments and country currencies: https://support.paystack.com/en/articles/2130690
+- Paystack payout requirements and timelines: https://support.paystack.com/en/articles/2125314
+- Flutterwave Nigeria pricing: https://flutterwave.com/ng/pricing
+- Flutterwave settlement in different currencies: https://flutterwave.com/us/support/payments/settlement-in-different-currencies/
+
 ## Customer flow
 
 1. Cart sends product IDs, variant IDs, quantities, customer email, and shipping destination; never sends trusted prices.
