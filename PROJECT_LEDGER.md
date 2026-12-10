@@ -945,3 +945,19 @@ Updated: 2026-12-09
 - Final code commit: `96121a4a50ac403f2fa4507354130c80d8cc850a`.
 - GitHub Actions run `48447050407` completed successfully on that exact commit: syntax checks passed and 9/9 tests passed (6 variant-cart, 3 DSers CSV).
 - Vercel Preview deployment remains blocked by the recorded 24-hour API deployment quota. The final code is not yet present in the currently deployed Preview URL; no production deployment was attempted.
+
+
+---
+
+## 2026-12-10 — Dual-provider checkout foundation (feature branch)
+
+- Active branch: `feat/flutterwave-checkout-foundation`; base: `development/storefront-build`.
+- Added a cart payment-method dialog with provider availability from `GET /api/checkout-status?country=XX`. Paystack is fixed to NGN; Flutterwave defaults to USD when the server returns USD as enabled and exposes NGN only when enabled. Location changes recommendation, not customer choice.
+- The dialog is informational only. Its final payment action remains disabled. Its country selector is currently a temporary chooser value and must be replaced by the verified delivery country from the shipping-address flow before real checkout.
+- Added server-only provider adapter helpers in `lib/payments/provider-adapters.js`: Paystack NGN and Flutterwave USD/NGN hosted initialization, provider-side verification, and webhook signature helpers. References follow Paystack's allowed character set.
+- Added adapter tests covering provider initialization, currency/release gates, exact amount/currency/reference checks, transaction ID mismatch, and webhook signature validation.
+- GitHub Actions validation run `48556277843` passed source syntax, relative-import checks, and the complete test command after correcting the provider reference format. Earlier run `48556194149` failed three adapter tests because generated/test references contained underscores; the implementation and fixtures were corrected and the later run passed.
+- Payment schema migration is stored at canonical path `database/migrations/0011_dual_payment_providers.sql`. The duplicate file under the noncanonical `db/migrations/` path was removed. Preview-only schema status and production isolation remain as documented in the payment architecture document.
+- Latest verified test commit at time of this entry: `0038eaaac079192f624f7ac27252013ef8e4c176`. Subsequent adapter hardening adds Flutterwave transaction-ID response matching and its negative test; a fresh CI run is pending.
+- Not implemented yet: customer order-creation endpoint, server-authoritative shipping/tax/FX calculation, pending-order transaction boundary, payment-attempt persistence and idempotency flow, provider callbacks, webhook HTTP routes, admin payment display, and end-to-end sandbox tests.
+- No live keys were added. No live payment can be initiated. Production remains untouched.
