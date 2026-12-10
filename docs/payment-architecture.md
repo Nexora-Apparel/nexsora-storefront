@@ -79,11 +79,11 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 ## Checkout UI
 
 - Preserve the current NEXSORA design.
-- Replace the disabled checkout button only after the backend and release gates pass.
-- Show a clean provider chooser with Paystack and Flutterwave.
+- The cart's “Choose payment method” control may open a read-only selection preview while checkout is being built; the final payment action stays disabled until the backend and release gates pass.
+- Show a clean provider chooser with Paystack and Flutterwave when each provider is enabled by the server. If none are enabled, explain that checkout is still being prepared.
 - Recommendation: Paystack for Nigeria; Flutterwave internationally. This is a default recommendation, not a restriction.
-- Selecting Paystack sets currency to NGN and offers no currency switch.
-- Selecting Flutterwave selects USD by default. Show NGN as an alternative only when the merchant account has Flutterwave NGN enabled.
+- Selecting Paystack sets currency to NGN and offers no currency switch. The current cart UI labels the Nigeria recommendation based on the delivery-country selector.
+- Selecting Flutterwave selects USD by default when enabled. Show NGN as an alternative only when the merchant account has Flutterwave NGN enabled. If USD is unavailable, use the server-provided default currency.
 - The default must be chosen from the server-returned enabled currency list. Never show USD as selectable merely because it is the preferred default; if USD is not enabled, show the available NGN option and mark USD unavailable.
 - Display the final amount and currency before redirecting.
 - Clearly report unavailable providers rather than presenting a dead choice.
@@ -117,3 +117,12 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 3. Callback and webhook verification/reconciliation endpoints.
 4. Checkout chooser UI and customer-facing status handling.
 5. Sandbox integration tests; keep production disabled.
+
+
+## Current implementation ledger — 10 Dec 2026
+
+- Cart payment chooser, country-based recommendation refresh, provider availability rendering, and currency defaults are implemented on `feat/flutterwave-checkout-foundation`.
+- Paystack is fixed to NGN in the UI; Flutterwave selects USD by default when present in the server-returned currency list; NGN is shown only when enabled.
+- The cart chooser is informational only. The final payment action remains disabled and no provider initialization or payment is possible.
+- The delivery-country dropdown in this first UI pass is a chooser-local value used for recommendation only; it is not yet connected to a persisted shipping-address form. The eventual order request must use the validated delivery address as the source of truth.
+- The provider configuration unit tests currently cover six server-side availability/recommendation cases. Frontend interaction tests and full browser checkout tests remain outstanding.
