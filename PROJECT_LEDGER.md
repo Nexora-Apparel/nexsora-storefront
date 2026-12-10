@@ -853,3 +853,16 @@ Updated: 2026-12-09
   - Brush cleaner alternative: https://s.click.aliexpress.com/e/_c32OlcrP (US AliExpress).
 - DSers compatibility is not individually certified for every listing. AliExpress offers should be checked by importing the exact product URL into DSers at fulfilment time. CJdropshipping offers require their own supplier workflow and are not assumed to be DSers-compatible.
 - This register is a retained research reference, not a promise that every supplier will still carry the same variant or ship to every destination.
+
+
+## Stage: NEXSORA international customer policy drafts — 2026-12-10
+
+- Owner confirmed the storefront business name is **NEXSORA**; no business address is to be published.
+- Owner confirmed customers must contact NEXSORA before returning an item. NEXSORA will provide the applicable return destination and instructions; for approved returns NEXSORA covers/arranges return shipping. No fixed warehouse address is published.
+- Intended customer markets: United States, Europe, Australia, Africa and other countries worldwide, subject to actual item- and destination-level shipping availability.
+- Created `docs/policies/NEXSORA-POLICY-DRAFTS.md` in the development branch, commit `f927209907b0e930999d75e3153bce8713a6082d`.
+- Draft covers shipping/delivery, returns/refunds, privacy, terms of service, and contact/support. It avoids fabricated business address, fixed return address, universal delivery promises, unverified checkout currency/settlement claims, and an invented governing-law clause.
+- Returns draft includes the current 30-day customer-service enquiry target, expressly without limiting mandatory statutory rights. Return postage is covered by NEXSORA for approved returns; customers must contact NEXSORA before dispatching a return.
+- Publication is **not complete**. The existing Preview database still has the shipping policy published with an unverified 1–7 day post-dispatch estimate and the returns policy saved as a draft. Privacy, terms and contact policy records are absent. No database policy records were changed by this drafting step.
+- Before publication, verify destination shipping availability/fees/estimates, customs/tax handling, support channels, warehouse return workflow, live cookies/analytics/data processors, privacy retention/security procedures, payment provider/currency behaviour, and applicable legal operator/jurisdiction requirements.
+- Production database, production deployment, checkout and domains were not changed.
