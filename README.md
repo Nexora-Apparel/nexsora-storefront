@@ -18,7 +18,7 @@ International e-commerce storefront targeting customers in the United States and
 
 ## Payment architecture status
 
-The dual-provider design is documented in [docs/payment-architecture.md](docs/payment-architecture.md). This is a design baseline only; no payment provider is connected and checkout remains disabled.
+The dual-provider design is documented in [docs/payment-architecture.md](docs/payment-architecture.md). Provider adapter foundations and the payment-method selection UI are implemented on the payment feature branch, but the adapters are not yet connected to customer order creation or webhooks. Checkout remains disabled.
 
 - Paystack and Flutterwave will be independent provider adapters behind one server-side checkout service.
 - Customers can choose either available provider; location changes the recommendation only.
