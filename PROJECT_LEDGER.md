@@ -883,3 +883,13 @@ Updated: 2026-12-09
 - Owner confirmed the Returns & Refunds policy wording is acceptable; the contact-first procedure and NEXSORA-covered return shipping for approved returns remain unchanged.
 - Policy draft correction commit: `5b3d1dc5444f24b6dd0dc26990298cb2cc8ded80`.
 - Draft only; no policy records were published or changed in Preview or Production.
+
+
+### Professional policy copy revision — 2026-12-10
+
+- Reworked all five NEXSORA customer policy drafts for a consistent, professional storefront voice and clearer structure: Shipping & Delivery, Returns & Refunds, Privacy Notice, Terms of Service, and Contact & Customer Support.
+- Preserved the owner's approved wording and commitments: free delivery (without explaining product-price cost allocation); customers contact NEXSORA before returning anything; NEXSORA supplies the return procedure/destination and arranges or covers reasonable return shipping for approved returns.
+- Kept destination restrictions, delivery estimates as estimates, possible customs charges, statutory consumer rights and payment-currency caveats explicit. Removed informal/internal phrasing from customer-facing sections.
+- Moved operational/legal verification items into a clearly marked internal publication checklist, not intended for customer-facing policy pages.
+- Updated draft commit: `fcceeb2bcbc03e5088150f8d2f37f802b779ee47`.
+- These remain working drafts. No Preview or Production policy records have been changed or published. Verify actual website technologies, support channels, fulfilment procedures and legal disclosures before publication.
