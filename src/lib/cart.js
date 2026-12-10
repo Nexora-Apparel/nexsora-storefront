@@ -38,10 +38,10 @@ export function getCartLinePrice(item, catalogue) {
   if (!product || product.active !== true) return null;
   if (Array.isArray(product.variants) && product.variants.length) {
     const variant = product.variants.find(entry => entry.id === item.variantId);
-    if (!variant || !Number.isSafeInteger(variant.priceUsdCents) || variant.stockStatus !== "in-stock") return null;
+    if (!variant || !Number.isSafeInteger(variant.priceUsdCents)) return null;
     return { product, variant, priceUsdCents: variant.priceUsdCents, available: variant.stockStatus === "in-stock" };
   }
-  if (item.variantId || !Number.isSafeInteger(product.priceUsdCents) || product.stockStatus !== "in-stock") return null;
+  if (item.variantId || !Number.isSafeInteger(product.priceUsdCents)) return null;
   return { product, variant: null, priceUsdCents: product.priceUsdCents, available: product.stockStatus === "in-stock" };
 }
 
