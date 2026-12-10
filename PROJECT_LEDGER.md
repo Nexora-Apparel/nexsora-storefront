@@ -866,3 +866,11 @@ Updated: 2026-12-09
 - Publication is **not complete**. The existing Preview database still has the shipping policy published with an unverified 1–7 day post-dispatch estimate and the returns policy saved as a draft. Privacy, terms and contact policy records are absent. No database policy records were changed by this drafting step.
 - Before publication, verify destination shipping availability/fees/estimates, customs/tax handling, support channels, warehouse return workflow, live cookies/analytics/data processors, privacy retention/security procedures, payment provider/currency behaviour, and applicable legal operator/jurisdiction requirements.
 - Production database, production deployment, checkout and domains were not changed.
+
+
+### Owner policy wording update — 2026-12-10
+
+- Owner instruction: advertise **free delivery** because the expected delivery cost will be included in product prices. Customer-facing policy now states no separate delivery fee is charged, subject to the product being deliverable to the destination. Import duties, taxes or customs-clearance charges remain separate where applicable and must be disclosed as required by law.
+- Owner instruction: customers must contact NEXSORA for return procedures before sending anything back. The policy now explicitly requires contacting NEXSORA first and waiting for the correct return instructions and destination. Existing commitment remains that NEXSORA arranges/covers return shipping for approved returns.
+- Updated policy draft commit: `4c65ab8193bbfae082a6ff474103ea50e6ef40c5`.
+- These are draft-document changes only. No Preview or Production policy records were updated or published; legal and operational publication checks remain outstanding.
