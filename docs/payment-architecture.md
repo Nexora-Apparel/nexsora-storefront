@@ -16,15 +16,15 @@ Base: development/storefront-build @ 370133fb5ab227445fe8f198c53827b5c1556c00
 
 Implement Paystack and Flutterwave behind one provider-neutral checkout interface. Keep both choices visible to customers, with a location-based recommendation only. Never silently switch providers or create duplicate charges.
 
-- Paystack: local and eligible international card payments, subject to merchant activation.
-- Flutterwave: local and eligible international card payments, subject to merchant activation.
+- Paystack: NGN checkout only in the NEXSORA product configuration; eligible local and international-issued cards remain subject to merchant activation.
+- Flutterwave: NGN and USD checkout where enabled for the merchant account; USD is the default currency when the customer selects Flutterwave, with NGN available as an explicit alternative.
 - Currency is selected independently of provider. Do not assume Paystack is NGN-only or Flutterwave is USD-only.
 - Current catalogue is USD-denominated. NGN checkout requires a server-controlled FX policy and a persisted rate/rounding snapshot. Do not invent or hardcode an FX rate.
 - International customers may be offered USD only where the selected provider/account has USD charging enabled. Transaction currency and settlement currency are separate.
 
 ### Currency and settlement constraints (Nigeria)
 
-- Paystack documents NGN and USD transaction currencies for Nigerian businesses. However, receiving USD payouts requires an eligible Zenith USD domiciliary account. Without that account, Paystack's documented default international-payment flow charges/settles in the merchant's local currency; the customer's card issuer performs the currency conversion. Do not enable Paystack USD checkout on this project unless account-specific approval and payout behavior are confirmed.
+- NEXSORA intentionally configures Paystack as NGN-only. International-issued cards may be accepted for an NGN-denominated transaction if Paystack enables them for the merchant account; the card issuer performs any currency conversion. Do not offer Paystack USD checkout.
 - Flutterwave's Nigeria pricing/support material says international cards are charged and settled in the merchant's local currency by default. Its dashboard/API may expose additional currency and payout configurations, but the NEXSORA account's exact USD charge and NGN settlement behavior must be confirmed before USD checkout is enabled.
 - A foreign-issued card paying an NGN-denominated transaction is not the same as a USD-denominated transaction. The card issuer may convert the NGN amount to the cardholder's currency.
 - Do not promise a fixed USD checkout amount to an international customer until the selected provider confirms it can charge USD while paying the Nigerian merchant in NGN without a domiciliary account.
@@ -82,6 +82,9 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - Replace the disabled checkout button only after the backend and release gates pass.
 - Show a clean provider chooser with Paystack and Flutterwave.
 - Recommendation: Paystack for Nigeria; Flutterwave internationally. This is a default recommendation, not a restriction.
+- Selecting Paystack sets currency to NGN and offers no currency switch.
+- Selecting Flutterwave selects USD by default. Show NGN as an alternative only when the merchant account has Flutterwave NGN enabled.
+- The default must be chosen from the server-returned enabled currency list. Never show USD as selectable merely because it is the preferred default; if USD is not enabled, show the available NGN option and mark USD unavailable.
 - Display the final amount and currency before redirecting.
 - Clearly report unavailable providers rather than presenting a dead choice.
 - No customer-facing claim of guaranteed USD acceptance until the merchant dashboard confirms activation.
