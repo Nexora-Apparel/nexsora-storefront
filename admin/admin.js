@@ -22,14 +22,51 @@ const saveProductButton=document.querySelector("#save-product-button");
 let productCache=[];
 let productRequestSequence=0;
 const usd=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+const variantsEnabled=document.querySelector("#variants-enabled");
+const variantEditor=document.querySelector("#variant-editor");
+const variantRows=document.querySelector("#variant-rows");
+function makeVariantRow(variant={}){
+ const row=document.createElement("div");row.className="variant-row";
+ const addField=(labelText,key,value,type="text")=>{
+  const label=document.createElement("label");label.textContent=labelText;
+  const input=document.createElement("input");input.dataset.variantField=key;input.type=type;
+  if(type==="number"){input.min="0.01";input.step="0.01";}
+  input.value=value??"";if(key==="label"||key==="price")input.required=true;
+  label.append(input);row.append(label);
+ };
+ addField("Option name (e.g. Small / Black)","label",variant.label||"");
+ addField("Price (USD)","price",variant.priceUsdCents!=null?(variant.priceUsdCents/100).toFixed(2):"","number");
+ addField("Compare-at price (USD)","compareAt",variant.compareAtUsdCents!=null?(variant.compareAtUsdCents/100).toFixed(2):"","number");
+ addField("Variant SKU (optional)","sku",variant.sku||"");
+ const stockLabel=document.createElement("label");stockLabel.textContent="Stock status";
+ const stock=document.createElement("select");stock.dataset.variantField="stockStatus";
+ for(const [value,label] of [["in-stock","In stock"],["out-of-stock","Out of stock"],["preorder","Pre-order"]]){const option=document.createElement("option");option.value=value;option.textContent=label;stock.append(option);}
+ stock.value=variant.stockStatus||"in-stock";stockLabel.append(stock);row.append(stockLabel);
+ if(variant.id){const id=document.createElement("input");id.type="hidden";id.dataset.variantField="id";id.value=variant.id;row.append(id);}
+ const remove=document.createElement("button");remove.type="button";remove.className="table-action danger";remove.textContent="Remove";
+ remove.addEventListener("click",()=>row.remove());row.append(remove);return row;
+}
+function setVariantEditor(variants=[]){
+ variantRows.replaceChildren();for(const variant of variants)variantRows.append(makeVariantRow(variant));
+ variantsEnabled.checked=variants.length>0;variantEditor.hidden=!variantsEnabled.checked;
+}
+variantsEnabled.addEventListener("change",()=>{
+ variantEditor.hidden=!variantsEnabled.checked;
+ if(variantsEnabled.checked&&!variantRows.children.length)variantRows.append(makeVariantRow());
+});
+document.querySelector("#add-variant-button").addEventListener("click",()=>variantRows.append(makeVariantRow()));
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 function showProductMessage(message,isError=false){productMessage.textContent=message;productMessage.hidden=!message;productMessage.classList.toggle("error",isError);}
-function productPayload(form){const data=new FormData(form);return {
- name:data.get("name"),slug:data.get("slug"),description:data.get("description"),category:data.get("category"),
- price:data.get("price"),compareAt:data.get("compareAt"),stockStatus:data.get("stockStatus"),
- publishStatus:data.get("publishStatus"),supplierReference:data.get("supplierReference"),supplierCost:data.get("supplierCost"),supplierStockQuantity:data.get("supplierStockQuantity"),
- featured:data.has("featured")
-};}
+function productPayload(form){const data=new FormData(form);
+ const variants=variantsEnabled.checked?[...variantRows.querySelectorAll(".variant-row")].map(row=>{
+  const value=key=>row.querySelector(`[data-variant-field="${key}"]`)?.value??"";
+  return {id:value("id")||undefined,label:value("label"),price:value("price"),compareAt:value("compareAt"),sku:value("sku"),stockStatus:value("stockStatus")};
+ }):[];
+ return {name:data.get("name"),slug:data.get("slug"),description:data.get("description"),category:data.get("category"),
+ price:data.get("price"),compareAt:data.get("compareAt"),stockStatus:data.get("stockStatus"),publishStatus:data.get("publishStatus"),
+ supplierReference:data.get("supplierReference"),supplierCost:data.get("supplierCost"),supplierStockQuantity:data.get("supplierStockQuantity"),
+ featured:data.has("featured"),variants};
+}
 async function loadProducts(){
  const sequence=++productRequestSequence;
  productRows.innerHTML='<tr><td colspan="6">Loading catalogue…</td></tr>';
@@ -62,6 +99,7 @@ function openProductEditor(product){
  form.supplierReference.value=product?.supplier_reference||"";
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
+ setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -97,7 +135,9 @@ async function uploadProductImage(productId,file,form){
 }
 productForm.addEventListener("submit",async event=>{
  event.preventDefault();productFormError.hidden=true;saveProductButton.disabled=true;saveProductButton.textContent="Saving…";
- const form=productForm,payload=productPayload(form),id=form.elements.id.value,file=form.elements.productImage.files[0];
+ const form=productForm,id=form.elements.id.value,file=form.elements.productImage.files[0];
+ if(variantsEnabled.checked&&!variantRows.children.length){productFormError.textContent="Add at least one variant or switch variants off.";productFormError.hidden=false;saveProductButton.disabled=false;saveProductButton.textContent="Save product";return;}
+ const payload=productPayload(form);
  try{
   let productId=id;
   if(!productId){
