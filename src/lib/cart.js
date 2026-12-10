@@ -1,74 +1,53 @@
 /**
- * Cart utilities. Cart state stores product identifiers and quantities only.
- * Product names and prices must always come from the authoritative catalogue.
+ * Cart utilities. Cart state stores product and optional variant identifiers only.
+ * Names and all prices are resolved from the authoritative server catalogue.
  */
-
 export function normalizeCart(items) {
   if (!Array.isArray(items)) return [];
-
   const quantities = new Map();
-
   for (const item of items) {
-    if (
-      typeof item?.productId !== "string" ||
-      !Number.isInteger(item.quantity) ||
-      item.quantity < 1
-    ) continue;
-
-    quantities.set(
-      item.productId,
-      Math.min(99, (quantities.get(item.productId) ?? 0) + item.quantity)
-    );
+    if (typeof item?.productId !== "string" || !item.productId.trim() ||
+        !Number.isInteger(item.quantity) || item.quantity < 1) continue;
+    const variantId = typeof item.variantId === "string" && item.variantId.trim() ? item.variantId : null;
+    const key = item.productId + ":" + (variantId || "");
+    quantities.set(key, {
+      productId: item.productId,
+      variantId,
+      quantity: Math.min(99, (quantities.get(key)?.quantity ?? 0) + item.quantity)
+    });
   }
-
-  return [...quantities.entries()].map(([productId, quantity]) => ({
-    productId,
-    quantity,
-  }));
+  return [...quantities.values()];
 }
 
-export function addToCart(items, productId, quantity = 1) {
-  if (typeof productId !== "string" || !productId.trim()) {
-    throw new TypeError("A valid product ID is required.");
-  }
-  if (!Number.isInteger(quantity) || quantity < 1) {
-    throw new TypeError("Quantity must be a positive integer.");
-  }
-
-  return normalizeCart([
-    ...normalizeCart(items),
-    { productId, quantity },
-  ]);
+export function addToCart(items, productId, quantity = 1, variantId = null) {
+  if (typeof productId !== "string" || !productId.trim()) throw new TypeError("A valid product ID is required.");
+  if (!Number.isInteger(quantity) || quantity < 1) throw new TypeError("Quantity must be a positive integer.");
+  if (variantId !== null && typeof variantId !== "string") throw new TypeError("A valid variant ID is required.");
+  return normalizeCart([...normalizeCart(items), { productId, variantId, quantity }]);
 }
 
-export function updateCartQuantity(items, productId, quantity) {
-  if (!Number.isInteger(quantity) || quantity < 0) {
-    throw new TypeError("Quantity must be a non-negative integer.");
-  }
-
-  const next = normalizeCart(items).filter(
-    (item) => item.productId !== productId
-  );
-
-  if (quantity > 0) next.push({ productId, quantity });
+export function updateCartQuantity(items, productId, quantity, variantId = null) {
+  if (!Number.isInteger(quantity) || quantity < 0) throw new TypeError("Quantity must be a non-negative integer.");
+  const next = normalizeCart(items).filter(item => !(item.productId === productId && item.variantId === variantId));
+  if (quantity > 0) next.push({ productId, variantId, quantity });
   return normalizeCart(next);
 }
 
+export function getCartLinePrice(item, catalogue) {
+  const product = catalogue.find(entry => entry.id === item.productId);
+  if (!product || product.active !== true) return null;
+  if (Array.isArray(product.variants) && product.variants.length) {
+    const variant = product.variants.find(entry => entry.id === item.variantId);
+    if (!variant || !Number.isSafeInteger(variant.priceUsdCents) || variant.stockStatus !== "in-stock") return null;
+    return { product, variant, priceUsdCents: variant.priceUsdCents };
+  }
+  if (item.variantId || !Number.isSafeInteger(product.priceUsdCents) || product.stockStatus !== "in-stock") return null;
+  return { product, variant: null, priceUsdCents: product.priceUsdCents };
+}
+
 export function calculateCartSubtotal(items, catalogue) {
-  const productsById = new Map(
-    catalogue.map((product) => [product.id, product])
-  );
-
   return normalizeCart(items).reduce((subtotal, item) => {
-    const product = productsById.get(item.productId);
-
-    if (
-      !product ||
-      product.active !== true ||
-      !Number.isSafeInteger(product.priceUsdCents) ||
-      product.priceUsdCents < 0
-    ) return subtotal;
-
-    return subtotal + product.priceUsdCents * item.quantity;
+    const line = getCartLinePrice(item, catalogue);
+    return line ? subtotal + line.priceUsdCents * item.quantity : subtotal;
   }, 0);
 }
