@@ -200,3 +200,11 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - The rate is used only to calculate the NGN payment amount; NEXSORA adds no FX fee or markup. Amount rounding remains half-up and the order stores the rate/source/timestamp/policy version for reconciliation.
 - Required attribution: **Rates By Exchange Rate API** linking to `https://www.exchangerate-api.com/docs/free`. The provider permits cached commercial conversion use but prohibits redistribution of raw rate data. Do not expose raw rate tables to customers.
 - Source documentation: https://www.exchangerate-api.com/docs/free. Daily rates are not real-time market quotes; this policy is not a guarantee of bank settlement rates.
+
+
+## Provider request and amount-verification hardening — 11 Dec 2026
+
+- Payment-provider HTTP requests now have a 15-second abort timeout. Provider errors continue to be normalized and do not expose upstream response bodies or credentials.
+- Flutterwave verification now parses provider major-unit amounts into integer minor units using strict decimal-string arithmetic. Values with more than two fractional digits, negative values, exponent notation, malformed strings, or unsupported precision cannot round into a matching payment.
+- The verifier still requires successful provider status, exact transaction ID, persisted transaction reference, currency, and integer minor-unit amount before reconciliation can mark an order paid.
+- Unit tests cover timeout-signal propagation, exact amount parsing, and rejection of over-precision provider amounts.
