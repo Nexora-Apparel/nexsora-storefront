@@ -40,7 +40,7 @@ test("unpublished, missing, and out-of-stock items are rejected", () => {
 });
 
 test("invalid variants, duplicate lines, and unsafe quantities are rejected", () => {
-  assert.throws(() => calculateAuthoritativeLines([{ productId, variantId, quantity: 1 }], catalogue), /option is unavailable/);
+  assert.throws(() => calculateAuthoritativeLines([{ productId, variantId, quantity: 1 }], catalogue), /selected option/);
   assert.throws(() => validateCartInput([{ productId, quantity: 1 }, { productId, quantity: 2 }]), /duplicate/);
   assert.throws(() => validateCartInput([{ productId, quantity: 100 }]), /between 1 and 99/);
   assert.throws(() => validateCartInput([{ productId: "not-a-uuid", quantity: 1 }]), /invalid/);
