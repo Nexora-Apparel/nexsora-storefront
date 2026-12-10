@@ -192,3 +192,11 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 - NGN checkout still requires a conversion calculation because the catalogue is USD-denominated and Paystack is configured for NGN. This is not an FX fee or markup; no rate is hardcoded. If no currency conversion at all is desired, the catalogue/payment currency design must be changed before enabling NGN checkout.
 - Removed shipping_verified_at from the checkout catalogue query and authoritative order-pricing lines. Existing database columns are left untouched for compatibility; they no longer gate checkout.
 - Checkout release gates remain closed pending provider sandbox credentials, callback configuration, and end-to-end verification. Production remains untouched.
+
+
+## NGN conversion source — 10 Dec 2026
+
+- Implemented USD-to-NGN rate retrieval from ExchangeRate-API Open Access (`https://open.er-api.com/v6/latest/USD`). It is keyless and publishes daily rates; the implementation rejects failed responses, unsupported pairs, future timestamps, and rates older than 36 hours.
+- The rate is used only to calculate the NGN payment amount; NEXSORA adds no FX fee or markup. Amount rounding remains half-up and the order stores the rate/source/timestamp/policy version for reconciliation.
+- Required attribution: **Rates By Exchange Rate API** linking to `https://www.exchangerate-api.com/docs/free`. The provider permits cached commercial conversion use but prohibits redistribution of raw rate data. Do not expose raw rate tables to customers.
+- Source documentation: https://www.exchangerate-api.com/docs/free. Daily rates are not real-time market quotes; this policy is not a guarantee of bank settlement rates.
