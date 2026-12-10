@@ -822,3 +822,34 @@ Updated: 2026-12-09
 - This completes the previously outstanding authenticated end-to-end removal verification for the deployed fix in `4137021982710284a0df41ee221cd2cfc3fde8d1`.
 - The removal control is now confirmed operational for the tested image slot. Other slots are covered by the same handler logic but were not individually tested in this confirmation.
 - Production remains untouched; this verification applies to Preview only.
+
+
+## Stage: NEXSORA supplier research — retained sourcing links (2026-12-10)
+
+- Owner instruction: retain all supplier listing links from the ten-product research for future manual fulfilment when a customer places an order.
+- These are sourcing references only. No product has been imported, added, published, or ordered. Recheck the exact variant, live price, stock, destination shipping, supplier rating/reviews, and delivery estimate at order time; listings and tracked redirect URLs can change.
+- US and UK supplier links from the research report:
+
+| Product | US supplier reference | UK supplier reference |
+|---|---|---|
+| Motion-sensor cabinet light | https://s.click.aliexpress.com/e/_c4ljJSO5 | https://s.click.aliexpress.com/e/_c4XO5qDL |
+| Mini rechargeable food chopper | https://s.click.aliexpress.com/e/_c2RPGGRJ | https://s.click.aliexpress.com/e/_c32VgQ7B |
+| Heatless satin curler | https://s.click.aliexpress.com/e/_c30pXlhn | https://s.click.aliexpress.com/e/_c3qsSUbR |
+| Rechargeable fabric shaver | https://s.click.aliexpress.com/e/_c4OC23Px | https://s.click.aliexpress.com/e/_c3fQm5Ah |
+| Silicone faucet splash mat | https://s.click.aliexpress.com/e/_c4tJaoiN | https://s.click.aliexpress.com/e/_c4KXHjWh |
+| Digital kitchen scale | https://s.click.aliexpress.com/e/_c3PH2RB7 | https://s.click.aliexpress.com/e/_c3rEZHXx |
+| Foldable laundry hamper | https://s.click.aliexpress.com/e/_c392Qpgd | https://s.click.aliexpress.com/e/_c33JYEVF |
+| Olive oil sprayer | https://s.click.aliexpress.com/e/_c3s1w7kV | https://s.click.aliexpress.com/e/_c4oYelOp |
+| Electric makeup brush cleaner | https://www.cjdropshipping.com/product/electric-makeup-brush-cleaner-ubs-charging-p-1400740131811495936.html?token=0b14b590-0a3b-4232-81e5-b793bb040fc2 | https://www.aliexpress.com/item/1005007169744588.html |
+| Two-tier under-sink organiser | https://www.cjdropshipping.com/product/dual-sliding-cabinet-under-sink-organizer-p-1571735353147535360.html?token=0b14b590-0a3b-4232-81e5-b793bb040fc2 | No confirmed UK-warehouse offer |
+
+- Additional refreshed alternatives identified during the follow-up supplier search:
+  - Cabinet light: https://s.click.aliexpress.com/e/_c4ljJSO5 (US); https://s.click.aliexpress.com/e/_c4XO5qDL (UK).
+  - Food chopper higher-rated alternative: https://s.click.aliexpress.com/e/_c3kKVjGN (US).
+  - Faucet mat alternative: https://s.click.aliexpress.com/e/_c3lhCviZ (US); https://s.click.aliexpress.com/e/_c3p6ApJj (UK).
+  - Kitchen scale alternative: https://s.click.aliexpress.com/e/_c4lUQIMD (US); https://s.click.aliexpress.com/e/_c40xL8S5 (UK).
+  - Laundry hamper alternative: https://s.click.aliexpress.com/e/_c4obpmlj (US); https://s.click.aliexpress.com/e/_c3CyJFgV (UK).
+  - Oil sprayer alternative: https://s.click.aliexpress.com/e/_c3peIM69 (US); https://s.click.aliexpress.com/e/_c4DIGWzL (UK).
+  - Brush cleaner alternative: https://s.click.aliexpress.com/e/_c32OlcrP (US AliExpress).
+- DSers compatibility is not individually certified for every listing. AliExpress offers should be checked by importing the exact product URL into DSers at fulfilment time. CJdropshipping offers require their own supplier workflow and are not assumed to be DSers-compatible.
+- This register is a retained research reference, not a promise that every supplier will still carry the same variant or ship to every destination.
