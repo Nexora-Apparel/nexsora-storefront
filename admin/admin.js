@@ -300,7 +300,7 @@ reviewList.addEventListener("click",async event=>{
 
 function paymentEmailDraft(order){
  const first=(order.customer_name||"there").split(" ")[0];
- const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+" × "+item.quantity),"Total paid: "+usd.format(order.total_usd_cents/100),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
+ const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+(item.variantLabel?" — "+item.variantLabel:"")+" × "+item.quantity),"Total paid: "+usd.format(order.total_usd_cents/100),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
  return lines.join("\n");
 }
 function shippingEmailDraft(order){
@@ -327,7 +327,7 @@ function orderAddress(value){
 }
 function renderOrder(order){
  const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
- const items=(order.items||[]).map(item=>escapeHtml(item.name)+" × "+Number(item.quantity)).join("<br>");
+ const items=(order.items||[]).map(item=>escapeHtml(item.name)+(item.variantLabel?" — "+escapeHtml(item.variantLabel):"")+" × "+Number(item.quantity)).join("<br>");
  return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
   '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
   '<div class="review-card-meta"><span>'+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
