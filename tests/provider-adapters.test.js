@@ -30,7 +30,7 @@ test("Paystack initialization sends NGN minor units and returns hosted URL", asy
   try {
     const result = await initializePayment({
       provider: "paystack", currency: "NGN", amountMinor: 125000,
-      email: "buyer@example.com", reference: "nxp_test_12345678", callbackUrl
+      email: "buyer@example.com", reference: "nxp-test-12345678", callbackUrl
     }, baseEnv);
     assert.equal(result.checkoutUrl, "https://checkout.paystack.com/example");
   } finally { global.fetch = originalFetch; }
@@ -49,7 +49,7 @@ test("Flutterwave initialization sends chosen currency and NEXSORA branding", as
   try {
     const result = await initializePayment({
       provider: "flutterwave", currency: "USD", amountMinor: 1999,
-      email: "buyer@example.com", reference: "nxf_test_12345678", callbackUrl
+      email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
     }, baseEnv);
     assert.equal(result.checkoutUrl, "https://checkout.flutterwave.com/pay/example");
   } finally { global.fetch = originalFetch; }
@@ -73,16 +73,16 @@ test("checkout release gate and provider currency flags are enforced", async () 
 test("Paystack verification matches reference, amount, currency and success", async () => {
   const originalFetch = global.fetch;
   global.fetch = async () => Response.json({
-    status: true, data: { id: 123, status: "success", reference: "nxp_test_12345678", amount: 125000, currency: "NGN" }
+    status: true, data: { id: 123, status: "success", reference: "nxp-test-12345678", amount: 125000, currency: "NGN" }
   });
   try {
     const result = await verifyPayment({
-      provider: "paystack", reference: "nxp_test_12345678",
+      provider: "paystack", reference: "nxp-test-12345678",
       expectedAmountMinor: 125000, expectedCurrency: "NGN"
     }, baseEnv);
     assert.equal(result.verified, true);
     const mismatch = await verifyPayment({
-      provider: "paystack", reference: "nxp_test_12345678",
+      provider: "paystack", reference: "nxp-test-12345678",
       expectedAmountMinor: 125001, expectedCurrency: "NGN"
     }, baseEnv);
     assert.equal(mismatch.verified, false);
@@ -92,11 +92,11 @@ test("Paystack verification matches reference, amount, currency and success", as
 test("Flutterwave verification matches transaction reference and amount", async () => {
   const originalFetch = global.fetch;
   global.fetch = async () => Response.json({
-    status: "success", data: { id: 456, status: "successful", tx_ref: "nxf_test_12345678", amount: 19.99, currency: "USD" }
+    status: "success", data: { id: 456, status: "successful", tx_ref: "nxf-test-12345678", amount: 19.99, currency: "USD" }
   });
   try {
     const result = await verifyPayment({
-      provider: "flutterwave", reference: "nxf_test_12345678", transactionId: "456",
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "456",
       expectedAmountMinor: 1999, expectedCurrency: "USD"
     }, baseEnv);
     assert.equal(result.verified, true);
