@@ -1058,3 +1058,15 @@ Updated: 2026-12-09
 - Added tests for successful source parsing, attribution metadata, unsupported pairs, provider failure, and stale-rate rejection alongside the worldwide free-delivery/zero-tax policy.
 - Provider terms require attribution and prohibit redistribution of raw rates. Checkout must display “Rates By Exchange Rate API” with link to https://www.exchangerate-api.com/docs/free before NGN checkout is released.
 - Sandbox payment credentials and provider end-to-end tests remain outstanding. Production remains untouched.
+
+
+## Redeploy retry, CI repair, and checkout conversion implementation — 10 Dec 2026
+
+- Repeated Vercel deployment on the worldwide-free-delivery commit succeeded: deployment `dpl_CAe7oWwacowBKSQLzU8ej2qhYbju`, Preview URL `https://nexsora-storefront-kvilf4han-nexora-apparel.vercel.app`, READY. This redeploy is based on commit `24b6c0ff764edc67be0fd09bf01fa08ec4c01b2d`.
+- Found and corrected the earlier CI failure: stale `tests/checkout-policies.test.js` expectations still asserted supplier verification, allowlisted shipping and configured tax rules. Current policy tests now assert worldwide free delivery, no supplier evidence, and zero checkout tax. Run `48652185330` (run number 281) passed, 52 tests, 0 failures, syntax/import checks passed.
+- Implemented NGN conversion policy with ExchangeRate-API Open Access daily USD base rate. Validates provider success, USD base, positive NGN rate, non-future update timestamp and maximum 36-hour age. No FX fee/markup; half-up conversion and rate snapshot retained. Added tests for success, source metadata, unsupported pair, failed provider, and stale rate.
+- Added required ExchangeRate-API attribution link in checkout payment dialog and updated NGN copy to state no extra FX fee/markup.
+- New FX/presentation source commits: `5ec8290fc6544a1ac80102b304f65003c7c4b161`, `24137780dad748a90be0908da7cdda0a8a6412ce`, `2af8c7089f4f66638b3df2bb521183644d9d37e2`, `284a91a21ae40fa5dcf1bb51c3918423e56fa42b`, `b04d125f0525ef9d0ad363ae7b1524ff4da4c8ab`, `141c01ad26507b814e11fd5af83708987550c48c`, `70fda256a5b6dbb9a8d9171e63d0849a123da042`.
+- Run `48652346972` (run number 285) passed on commit `284a91a21ae40fa5dcf1bb51c3918423e56fa42b`: 52 tests, 0 failures; monolith syntax, browser syntax, and relative imports passed. The checkout UI attribution and NGN wording commits came after that run and require a fresh CI run.
+- Latest Preview deployment attempt for the newer FX/UI commits was rejected by Vercel with HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No production deployment or database was touched. Last successful Preview remains `https://nexsora-storefront-lee60x4s4-nexora-apparel.vercel.app` on commit `81c99f30b5b0cccc3e855cb490280ce551c5d579`; it does not include the newer FX policy/UI commits.
+- Remaining release requirements: latest commit CI; Preview deployment after Vercel quota reset; sandbox provider credentials and end-to-end Paystack/Flutterwave verification. Checkout stays disabled; no live payment credentials were added.
