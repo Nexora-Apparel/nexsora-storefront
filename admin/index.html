@@ -91,6 +91,14 @@
             <label>Supplier cost (USD)<input name="supplierCost" type="number" min="0" step="0.01"></label>
             <label>Supplier stock quantity (private)<input name="supplierStockQuantity" type="number" min="0" step="1" inputmode="numeric" placeholder="Only visible to you"></label>
           </div>
+          <section class="variant-editor-panel" aria-labelledby="variant-editor-title">
+            <label class="check-line"><input type="checkbox" name="variantsEnabled" id="variants-enabled"> This product has variants (optional)</label>
+            <div id="variant-editor" hidden>
+              <div class="variant-editor-heading"><strong id="variant-editor-title">Variant options and prices</strong><p>Add each selectable option with its own price, stock status and optional SKU. Customers will choose one option before adding the product to their bag.</p></div>
+              <div id="variant-rows" class="variant-rows"></div>
+              <button class="secondary" id="add-variant-button" type="button">+ Add variant</button>
+            </div>
+          </section>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
             <strong>Product image</strong>
