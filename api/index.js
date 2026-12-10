@@ -16,6 +16,7 @@ const routes = {
   "reviews": require("../lib/handlers/reviews"),
   "config": require("../lib/handlers/config"),
   "checkout-status": require("../lib/handlers/config"),
+  "checkout": require("../lib/handlers/checkout"),
   "policies": require("../lib/handlers/products")
 };
 
