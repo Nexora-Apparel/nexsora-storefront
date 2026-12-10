@@ -9,7 +9,7 @@
 
 ## 1. Shipping & Delivery
 
-NEXSORA offers **free delivery**, with the expected delivery cost included in the product price. Customers will not be charged a separate delivery fee at checkout. Free delivery applies only where the selected product can be shipped to the customer's destination; not every product or destination may be serviceable.
+NEXSORA offers **free delivery**. Customers will not be charged a separate delivery fee at checkout. Free delivery applies only where the selected product can be shipped to the customer's destination; not every product or destination may be serviceable.
 
 Delivery availability and estimated delivery time depend on the destination, product, supplier and carrier. Any delivery timeframe shown or confirmed before purchase is an estimate, not a guaranteed arrival date, unless NEXSORA expressly confirms otherwise in writing. Import duties, taxes or customs-clearance charges may still apply where required by the destination country; these are separate from NEXSORA's delivery charge and must be disclosed or allocated before purchase where required by law.
 
