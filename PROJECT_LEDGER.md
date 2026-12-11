@@ -1163,3 +1163,18 @@ Updated: 2026-12-09
 - Source commits: `aad25b94d080960277b24c6635d645f9d4384392` (query parser), `fe2ff287cf6582ea9e900cd63317a054a09a325c` (tests), `9072a77867a5e6c02b2e9ba3410be8b0c3d60a9d` (report API), `3976c7555b6fcbbef52ad67d03fa27e561ef6cb3` (status-filtered pagination count), `83c4440dc3123ef107742219edccd4eeb09fe5d4` (existing manager markup), `d9962259ce31ca359885361a2997cad3d765102f` and `34464989496022e60d7abe9ccec6b8fd8ec50ae0` (existing manager behaviour), `d6f9a185411df534bee0e3b50e04bf1ed33e80a4` and `3afab1fab6826801da4737b15d82fca4e90e18ca` (responsive styling and metric layout).
 - GitHub Actions run `48712862060` (run #357) completed successfully on head `3afab1fab6826801da4737b15d82fca4e90e18ca`: **58 tests passed, 0 failed**; monolith API/handler syntax, browser syntax, and relative CommonJS import validation passed.
 - No deployment or database migration was applied. Checkout/payment release gates remain closed; Production resources remain untouched. PR #2 remains draft and unmerged; branch synchronization is still outstanding.
+
+
+## Existing Store Manager — supplier fulfilment exception queue — 11 Dec 2026
+
+- Extended the existing authenticated order-history endpoint with a validated `attentionOnly=true` filter. The filter is restricted to payment-verified orders and does not create or infer new order states.
+- Operational exceptions are evidence-based and derived from existing fields in migration `0007_manual_fulfilment_metadata.sql`:
+  - `paid` or `processing` with no supplier order reference;
+  - `shipped` with a missing carrier or tracking number;
+  - `delivered` with no recorded `delivered_at` timestamp.
+- The report API now returns exception counts alongside the existing status aggregates. Counts follow the selected search/date range; the exception-only toggle filters the displayed order list and its pagination count.
+- Existing order cards identify the missing fulfilment information and preserve editable supplier reference, carrier, tracking number/URL and internal notes. The existing order status transition rules and audit logging remain in place.
+- Added strict boolean validation for the new filter and a regression test. An intermediate test run failed because the prior defaults assertion did not include the newly added `attentionOnly: false` property; the assertion was corrected and the complete rerun passed.
+- Commits: `68c606663fd58c172f822d11958574ddcc29f956` (query validation), `c583bebcbc5273658a34fcf9e6def63355d141bc` (filter tests), `51eb9551236cc25f79381c5a13e961f93ae8d161` (exception summary/filter API), `6973a8998642905230aab7e82c3c82d6a27dad50` (existing manager filter and summary markup), `bda2b9bb69d6441482edb3d8b40b194697093f87` (order-card exception indicators and filter wiring), `f6569c7c1c30f0a2cd1ea235add6087996e3a370` (remove unused predicate), `e054006a3d9cb99de13494978b703e05a76ebea4` (responsive exception styling), `318c3044dfd4871d19488fc97f783a49e1de415f` (test assertion correction).
+- GitHub Actions run `48713835669` (run #366) completed successfully on head `318c3044dfd4871d19488fc97f783a49e1de415f`: **59 tests passed, 0 failed**; monolith API/handler syntax, browser syntax and relative CommonJS import validation passed.
+- No deployment, database migration or Production mutation was performed. Existing Preview database migration review and PR #2 branch synchronization remain outstanding. Payment release gates remain closed.
