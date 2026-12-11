@@ -79,3 +79,5 @@ jobs:
 
       - name: Run DSers CSV unit tests
         run: node --test tests/*.test.js
+
+# Release integration branch CI validation enabled.
