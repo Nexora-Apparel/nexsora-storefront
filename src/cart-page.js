@@ -108,7 +108,6 @@ const customerFields = {
   email: document.querySelector("#customer-email"),
   phone: document.querySelector("#customer-phone"),
   countryName: document.querySelector("#customer-country-name"),
-  countryCode: document.querySelector("#customer-country-code"),
   line1: document.querySelector("#customer-address-line1"),
   line2: document.querySelector("#customer-address-line2"),
   city: document.querySelector("#customer-city"),
@@ -119,8 +118,7 @@ let checkoutStatus = null;
 let selectedProvider = null;
 
 function currentCountryCode() {
-  const entered = customerFields.countryCode.value.trim().toUpperCase();
-  return /^[A-Z]{2}$/.test(entered) ? entered : (paymentCountry.value === "OTHER" ? "" : paymentCountry.value);
+  return paymentCountry.value === "OTHER" ? "" : paymentCountry.value;
 }
 
 function renderPaymentChoices() {
@@ -231,10 +229,6 @@ checkoutButton.addEventListener("click", async () => {
 });
 paymentCountry.addEventListener("change", refreshCheckoutStatus);
 paymentCurrency.addEventListener("change", updateFinalAmount);
-customerFields.countryCode.addEventListener("input", () => {
-  customerFields.countryCode.value = customerFields.countryCode.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
-  refreshCheckoutStatus();
-});
 paymentContinue.addEventListener("click", async () => {
   if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !paymentCurrency.value) {
     paymentStatus.textContent = "Checkout is not enabled yet. No order or payment has been created.";
@@ -245,8 +239,8 @@ paymentContinue.addEventListener("click", async () => {
     email: customerFields.email.value.trim(),
     phone: customerFields.phone.value.trim(),
     shippingAddress: {
-      countryCode: customerFields.countryCode.value.trim().toUpperCase(),
-      countryName: customerFields.countryName.value.trim(),
+      countryCode: currentCountryCode(),
+      countryName: customerFields.countryName.value.trim() || paymentCountry.selectedOptions[0]?.textContent || "",
       line1: customerFields.line1.value.trim(),
       line2: customerFields.line2.value.trim(),
       city: customerFields.city.value.trim(),
