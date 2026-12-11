@@ -1149,3 +1149,5 @@ Updated: 2026-12-09
 
 
 - Validation follow-up: run `48712248751` (run #344) passed API syntax, browser syntax and import checks but exposed four checkout-service test fixtures that lacked the newly required country-name field (50 passed, 4 failed). Updated the shared service fixture and added assertions that phone and country name are retained in the persisted order snapshot; rerun required before marking this stage green.
+
+- Validation rerun passed: GitHub Actions run `48712291522` (run #346), 54 tests passed, 0 failed; API/handler syntax, browser syntax and relative CommonJS imports also passed on the corrected checkout fixture commit. Migration `0013_customer_delivery_contact.sql` remains unapplied pending Preview database review.
