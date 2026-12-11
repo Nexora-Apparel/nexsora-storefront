@@ -23,6 +23,7 @@ test("customer and shipping details are normalized", () => {
 test("required customer and address fields are enforced", () => {
   assert.throws(() => validateCheckoutCustomer({ ...valid, email: "" }), /Email is required/);
   assert.throws(() => validateCheckoutCustomer({ ...valid, name: " " }), /Full name is invalid/);
+  assert.throws(() => validateCheckoutCustomer({ ...valid, shippingAddress: { ...valid.shippingAddress, countryName: "" } }), /Country name is required/);
   assert.throws(() => validateCheckoutCustomer({ ...valid, phone: "123" }), /Phone number is invalid/);
   assert.throws(() => validateCheckoutCustomer({ ...valid, shippingAddress: { ...valid.shippingAddress, line1: "" } }), /Address line 1 is required/);
   assert.throws(() => validateCheckoutCustomer({ ...valid, shippingAddress: { ...valid.shippingAddress, city: "" } }), /City is required/);
