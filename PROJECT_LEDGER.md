@@ -1208,7 +1208,7 @@ Updated: 2026-12-09
 ## Stage: Resend transactional order email foundation — 11 Dec 2026
 
 - Connected Resend account was inspected; no sending domains were initially registered.
-- Registered `notifications.shopnexora.store` in Resend (domain ID `72afda27-9c50-4595-a5d1-29b9965d6723`, US East, sending enabled, receiving disabled, open/click tracking disabled).
+- Registered `notifications.shopnexsora.store` in Resend (domain ID `72afda27-9c50-4595-a5d1-29b9965d6723`, US East, sending enabled, receiving disabled, open/click tracking disabled).
 - Resend supplied four DNS records (DKIM TXT, SPF MX, SPF TXT, and return-path CNAME). They have **not** been added to Cloudflare because explicit owner approval is pending. Domain status remains `not_started`; verification has not been initiated.
 - Added `lib/email/order-notifications.js`: Resend API adapter, branded order confirmation/shipment/delivery content, HTML escaping, 10-second request timeout, customer checkout email recipient, and `hello@shopnexora.store` Reply-To.
 - Added fail-closed `NEXSORA_EMAIL_ENABLED` gate. Sending is disabled by default and the outbox is not touched while disabled. API key is read only from `RESEND_API_KEY`; no key is committed.
@@ -1228,3 +1228,12 @@ Updated: 2026-12-09
 4. Create a restricted Resend API key and store it as a Vercel Preview environment secret; configure `NEXSORA_EMAIL_ENABLED=false` until a safe approved test and full event verification are complete.
 5. Validate CI, then test order confirmation, shipment and delivery events, duplicate suppression, retry behavior and customer privacy.
 6. Keep Production email sending disabled until Preview verification and the separate deployment/production approval gates are satisfied.
+
+
+## DNS correction — 11 Dec 2026
+
+- Correct storefront domain spelling is `shopnexsora.store`. The initially registered Resend domain `notifications.shopnexora.store` was a spelling error; it remains registered but unused because Resend requires explicit confirmation before irreversible domain removal.
+- Removed four mistakenly created DNS records under the misspelled hostname. No pre-existing records were touched.
+- Created the correct Resend domain `notifications.shopnexsora.store` and added its four DNS records to Cloudflare as DNS-only: DKIM TXT, feedback MX priority 10, SPF TXT, and return-path CNAME. Verified all four returned exact intended hostnames and `proxied:false`.
+- Existing root Cloudflare Email Routing MX records and root SPF were not changed.
+- Started Resend verification. Latest check: domain status `pending`; DKIM, MX and SPF TXT are pending; return-path CNAME not_started. No email sent.
