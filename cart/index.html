@@ -35,7 +35,6 @@
         <label>Full name<input id="customer-name" name="name" autocomplete="name" maxlength="120" required></label>
         <label>Email address<input id="customer-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label>Phone number<input id="customer-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" required></label>
-        <label>Country name<input id="customer-country-name" name="countryName" autocomplete="country-name" maxlength="80" placeholder="e.g. Nigeria" required></label>
         <label class="checkout-form-wide">Street address<input id="customer-address-line1" name="line1" autocomplete="address-line1" maxlength="180" required></label>
         <label class="checkout-form-wide">Apartment, suite or unit (optional)<input id="customer-address-line2" name="line2" autocomplete="address-line2" maxlength="180"></label>
         <label>City<input id="customer-city" name="city" autocomplete="address-level2" maxlength="100" required></label>
@@ -45,8 +44,8 @@
       <p class="checkout-form-hint">Enter your delivery country and address. Delivery is free worldwide.</p>
     </section>
     <label class="payment-country-label" for="payment-country">Delivery country</label>
-    <select id="payment-country">
-      <option value="NG">Nigeria</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="OTHER">Other country</option>
+    <select id="payment-country" required>
+      <option value="NG">Nigeria</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option>
     </select>
     <div id="payment-provider-options" class="payment-provider-options" aria-live="polite">
       <p>Checking available payment methods…</p>
