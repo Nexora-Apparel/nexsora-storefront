@@ -21,14 +21,18 @@
     .faq-contact{margin-top:34px;padding:24px;background:#e9ebe4;border-radius:8px;font-size:13px;line-height:1.8}
     @media(max-width:600px){.faq-page{padding-top:54px}.faq-item{padding:17px}}
   </style>
+  <script type="module" src="/src/navigation.js"></script>
 </head>
 <body>
   <div class="announcement">CUSTOMER CARE <span>·</span> NEXSORA</div>
   <header class="site-header">
     <a class="wordmark" href="/">NEXSORA<span>.</span></a>
     <nav class="desktop-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/policies/">Policies</a><a href="/">Home</a></nav>
-    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag</a></div>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag</a><button class="menu-trigger" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div>
   </header>
+  <div class="mobile-menu" hidden>
+    <a href="/shop/">Shop</a><a href="/">Home</a><a href="/policies/">Policies</a><a href="/faq/">FAQs</a>
+  </div>
   <main class="faq-page">
     <p class="eyebrow">HELP & INFORMATION</p>
     <h1>Frequently asked questions.</h1>
