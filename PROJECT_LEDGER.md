@@ -1237,3 +1237,32 @@ Updated: 2026-12-09
 - Created the correct Resend domain `notifications.shopnexsora.store` and added its four DNS records to Cloudflare as DNS-only: DKIM TXT, feedback MX priority 10, SPF TXT, and return-path CNAME. Verified all four returned exact intended hostnames and `proxied:false`.
 - Existing root Cloudflare Email Routing MX records and root SPF were not changed.
 - Started Resend verification. Latest check: domain status `pending`; DKIM, MX and SPF TXT are pending; return-path CNAME not_started. No email sent.
+
+## Stage: Resend transactional email — verification and retry hardening
+
+Updated: 2026-12-11
+
+- Resend sending domain `notifications.shopnexsora.store` is now verified. DKIM, sending MX, SPF TXT and return-path CNAME all report verified.
+- Created a dedicated Resend sending-only API key restricted to the verified domain. Secret is stored only in Vercel; no credential value is recorded in this ledger or Git.
+- Vercel project `nexsora-storefront` now has `RESEND_API_KEY` as a sensitive Preview-only variable.
+- Preview-only `CRON_SECRET` was added for the protected email retry worker.
+- Preview-only `NEXSORA_EMAIL_ENABLED=false` is explicitly set. No customer email can be sent until a separately reviewed activation step changes this gate.
+- Hardened `lib/email/order-notifications.js`:
+  - Resend `Idempotency-Key` is stable per order/event, reducing duplicate delivery risk on uncertain network outcomes.
+  - Customer email validation now uses a whitespace-safe address expression.
+  - Failed sends use capped retries with 5, 10, 15 and 20 minute backoff; maximum five attempts.
+  - Stale in-flight claims can be reclaimed only within Resend's 24-hour idempotency window (23-hour guard).
+  - Added a bounded due-notification dispatcher with concurrency-safe claims.
+- Added protected `GET /api/email-retries` handler inside the existing monolithic API dispatcher. It requires constant-time Bearer secret comparison and returns aggregate counts only.
+- Added retry-worker route to `api/index.js`; API remains one Vercel function and no second service/function was introduced.
+- Added tests for valid/invalid customer email addresses, fail-closed worker behavior and Resend idempotency header.
+- GitHub Actions run `48737388904` (run #403) succeeded on commit `aa478b5abec7daa4b5e80412f553c5191d1be360`; monolith syntax, browser syntax, relative imports and the complete `tests/*.test.js` suite passed.
+- Latest code commits:
+  - `aa087c41f00614833531ee9e037587738b1e486e` — idempotent retry/backoff implementation.
+  - `247d9f3783604ef77a5bdf97e4984e191e48332e` — protected retry worker handler.
+  - `b3ff6e6b4c481a1b73800cfd92e9df9955e51bf3` — register worker through monolith.
+  - `aa050849cdaabff9d6c2567e5ca3df772b671736` — test coverage for idempotency and disabled worker.
+  - `aa478b5abec7daa4b5e80412f553c5191d1be360` — malformed-email fixture correction.
+- PR #3 remains open, draft, unmerged. No Production environment values changed; no email sent; migration 0014 remains unapplied.
+- Retry dispatcher code is ready, but recurring schedule activation remains a separate deployment/configuration task. Vercel Schedules can target Preview, but the current monolith must remain publicly routable; do not mark retries fully automatic until the HTTP schedule target is configured and tested.
+- Deployment review found the only ERROR deployment in the recent project history was old commit `267a9528b46da22ac02399a15dfadb8542b612bf` on `development/storefront-build`. A newer READY Preview exists for that branch, so do not redeploy the stale failed commit. Deploy the latest reviewed email feature branch commit to Preview instead.
