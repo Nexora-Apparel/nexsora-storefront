@@ -36,14 +36,13 @@
         <label>Email address<input id="customer-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label>Phone number<input id="customer-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" required></label>
         <label>Country name<input id="customer-country-name" name="countryName" autocomplete="country-name" maxlength="80" placeholder="e.g. Nigeria" required></label>
-        <label>Country code (ISO 2 letters)<input id="customer-country-code" name="countryCode" autocomplete="country" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="NG" required></label>
         <label class="checkout-form-wide">Street address<input id="customer-address-line1" name="line1" autocomplete="address-line1" maxlength="180" required></label>
         <label class="checkout-form-wide">Apartment, suite or unit (optional)<input id="customer-address-line2" name="line2" autocomplete="address-line2" maxlength="180"></label>
         <label>City<input id="customer-city" name="city" autocomplete="address-level2" maxlength="100" required></label>
         <label>State / region<input id="customer-region" name="region" autocomplete="address-level1" maxlength="100"></label>
         <label>Postal code<input id="customer-postal-code" name="postalCode" autocomplete="postal-code" maxlength="24"></label>
       </div>
-      <p class="checkout-form-hint">Enter the two-letter ISO country code for your delivery country. Delivery is free worldwide.</p>
+      <p class="checkout-form-hint">Enter your delivery country and address. Delivery is free worldwide.</p>
     </section>
     <label class="payment-country-label" for="payment-country">Delivery country</label>
     <select id="payment-country">
@@ -55,7 +54,6 @@
     <label class="payment-currency-label" for="payment-currency">Payment currency</label>
     <select id="payment-currency" disabled><option value="">Select a provider first</option></select>
     <p id="payment-final-amount" class="payment-final-amount">Final amount will be confirmed before payment.</p>
-    <p class="payment-rate-attribution">NGN conversions use daily rates by <a href="https://www.exchangerate-api.com/docs/free" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>. No extra FX fee or markup is added.</p>
     <p id="payment-dialog-status" class="payment-dialog-status" role="status">Payments are disabled while checkout integration is being completed.</p>
     <button id="payment-continue" class="primary-link payment-continue" type="button" disabled>Continue — Coming Soon</button>
   </form>
