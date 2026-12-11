@@ -21,6 +21,7 @@ const routes = {
   "payment-return": require("../lib/handlers/payment-events"),
   "webhooks/paystack": require("../lib/handlers/payment-events"),
   "webhooks/flutterwave": require("../lib/handlers/payment-events"),
+  "email-retries": require("../lib/handlers/email-retries"),
   "policies": require("../lib/handlers/products")
 };
 
