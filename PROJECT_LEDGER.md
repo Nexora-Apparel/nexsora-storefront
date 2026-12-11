@@ -1261,3 +1261,11 @@ Updated: 2026-12-11
 - Latest CI rerun for the corrected commits is pending/not yet observed. No passing claim until run completion.
 - Important remaining blocker: v4 checkout initiation is not implemented. Flutterwave's documented v4 Orchestrator is a direct-charge flow requiring customer and payment-method data, and its response may require further authorization or a redirect. Existing NEXSORA checkout creates a v3 hosted payment link; do not switch the dashboard or enable checkout until a compatible v4 customer payment UX and full sandbox E2E are implemented.
 - No Preview deployment, dashboard switch, payment activation, Production config change, live charge, order or email occurred.
+
+
+
+### Flutterwave v4 CI verification — 2026-12-11
+- Corrected v4 verification routing and charge-ID test expectations. The latest source commit containing the fixes is `ec081805f7603e6adc13932ec4833a0829dac72a`.
+- GitHub Actions workflow run #539? exact run ID `48877100419`, source validation: **SUCCESS**. Syntax checks passed; relative import validation passed; complete Node test suite: **80 passed, 0 failed**.
+- The prior failed run `48876988789` reported 77 passed / 3 failed; all three failures were addressed and the subsequent full run passed.
+- Latest ledger-only commit will follow this entry. No Preview deployment or payment switch yet.
