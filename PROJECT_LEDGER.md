@@ -172,7 +172,7 @@ Updated: 2026-12-09
 - Expanded `.github/workflows/validate-storefront.yml` to syntax-check every JavaScript file in both `api/` and `lib/`, plus browser modules and admin JavaScript.
 - GitHub Actions run `48273790911` for commit `018751e37d43e8a09972fda9fb3d321bb6307241` completed successfully.
 - Vercel preview deployment `dpl_HH58NSbNWJdTGebe3FiGLS6ULeii` is READY for commit `018751e37d43e8a09972fda9fb3d321bb6307241`.
-- Preview URL: `https://nexsora-storefront-4tlqfef40-nexora-apparel.vercel.app`.
+- Preview URL: `[historical Preview URL omitted]`.
 - Build logs report `Build Completed` and `Deployment completed`.
 - Production domain was not changed. Runtime HTTP/browser smoke tests could not be completed from this session because the preview host was not accessible to the web inspection client; READY confirms build/deployment, not end-to-end runtime behavior.
 
@@ -250,7 +250,7 @@ Updated: 2026-12-09
 Updated: 2026-12-09
 
 - Fixed-code Preview deployment: `dpl_A7cN3bzfwALso6ThiVmWWzpaLtLK`
-- Preview URL: `https://nexsora-storefront-4kuyr7hio-nexora-apparel.vercel.app`
+- Preview URL: `[historical Preview URL omitted]`
 - Deployment state: READY; source commit `50609d46f1029b958869ec6dd891acb721dbdeeb`.
 - GitHub Actions run `48275358094` (run #56) passed, including JavaScript syntax checks and relative CommonJS import resolution across server files.
 - Repeated HTTP smoke checks on the latest READY Preview: 15 paths checked; 10 returned expected HTTP 200, one invalid review slug returned expected HTTP 404, and four protected admin endpoints returned expected HTTP 401 without a session.
@@ -406,7 +406,7 @@ Updated: 2026-12-09
 Updated: 2026-12-09
 
 - Preview deployment: `dpl_Ct1NB9nZBSNSYDcTHy1FnnNJPcdS`, READY, source commit `deb43cd5cdf4197963788ad39c7a73c931dfa198`.
-- Preview URL: https://nexsora-storefront-gsq8p9t08-nexora-apparel.vercel.app
+- Preview URL: [historical Preview URL omitted]
 - Runtime smoke checks: storefront `/` HTTP 200; admin `/admin/` HTTP 200; public catalogue `/api/products` HTTP 200 (empty catalogue as expected); checkout status HTTP 200 and remains disabled; both DSers export endpoints return HTTP 401 without an authenticated owner session (expected access control).
 - Preview Neon schema read confirms `products.dsers_sku` is NOT NULL and has the expected NXS-prefixed generated default.
 - Authenticated export downloads and a real DSers CSV import were not tested because no owner browser session was available in the smoke-test context and no DSers account is connected. No order data exists; checkout remains disabled.
@@ -453,7 +453,7 @@ Updated: 2026-12-09
 ## Stage: Storefront completion audit — 2026-12-09
 
 - Repository access confirmed: `Nexora-Apparel/nexsora-storefront`; active working branch: `development/storefront-build`; Vercel project: `nexsora-storefront`.
-- Latest Vercel Preview deployment discovered for the working branch: `dpl_Ef24dHvyastvy56gbBXzrZ3E2D5M`, state READY, source commit `11e3d38c4ce7f4efc27b811f9df93f70ffc1640f`, preview URL `https://nexsora-storefront-pyhcqbr2o-nexora-apparel.vercel.app`.
+- Latest Vercel Preview deployment discovered for the working branch: `dpl_Ef24dHvyastvy56gbBXzrZ3E2D5M`, state READY, source commit `11e3d38c4ce7f4efc27b811f9df93f70ffc1640f`, preview URL `[historical Preview URL omitted]`.
 - Source audit confirms homepage, shop, product detail, cart, FAQ, policies, admin workspace, monolithic API, Neon-backed catalogue, review intake/moderation, and DSers CSV export code are present in the development branch.
 - Confirmed incomplete launch blockers in source and existing ledger: homepage still says the store is coming soon; catalogue contains zero published products; published policy records are zero; cart checkout is intentionally disabled; server-side payment initialization/callback/verification is not implemented; no order/customer message operations are fully connected in the admin overview.
 - The current checkout status handler is only a fail-closed readiness/config endpoint and is not a payment processor. Existing UI uses USD throughout; Nigeria NGN localization and the future Squad international payment route are not implemented.
@@ -498,7 +498,7 @@ Updated: 2026-12-09
 - Applied `ALTER TABLE products DROP CONSTRAINT IF EXISTS products_check1` to Preview Neon branch `br-wandering-heart-aw72hnsu`.
 - Read-only verification confirms the publication verification constraint is absent. The independent positive-price and non-negative supplier-cost constraints remain.
 - Existing verification timestamp columns and their historical values were retained; the publication path no longer writes fabricated verification timestamps.
-- The latest READY Preview deployment found during verification is `dpl_9ojmk1xAfq8oDYQjbEpbkkVvQrDd`, source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`, URL `https://nexsora-storefront-hmpscrwpd-nexora-apparel.vercel.app`. It includes the sequential product-editor/API changes. The migration-file correction is documentation/schema-only and does not change deployed runtime code.
+- The latest READY Preview deployment found during verification is `dpl_9ojmk1xAfq8oDYQjbEpbkkVvQrDd`, source commit `3dd3aaf60ca1587e38398beaa0e742765fd20535`, URL `[historical Preview URL omitted]`. It includes the sequential product-editor/API changes. The migration-file correction is documentation/schema-only and does not change deployed runtime code.
 - Production database and Production deployment remain unchanged. Full authenticated browser test of the owner product editor has not been completed.
 
 
@@ -555,7 +555,7 @@ Updated: 2026-12-09
 
 ## Stage: Preview smoke test and homepage deployment blocker — 2026-12-09
 - GitHub Actions validation run `48324032119` (run #101) completed successfully for homepage source commit `17e6e461d2fcbfddae34ec15b1c2712237b9aa23`.
-- Runtime smoke checks against the latest available READY Preview deployment `https://nexsora-storefront-7wu318ato-nexora-apparel.vercel.app` returned HTTP 200 for `/`, `/shop/`, `/product/?slug=portable-mini-garment-steamer`, `/cart/`, `/policies/`, `/faq/`, and `/admin`.
+- Runtime smoke checks against the latest available READY Preview deployment `[historical Preview URL omitted]` returned HTTP 200 for `/`, `/shop/`, `/product/?slug=portable-mini-garment-steamer`, `/cart/`, `/policies/`, `/faq/`, and `/admin`.
 - `GET /api/products` returned the published portable mini garment steamer at USD 15.99 with compare-at USD 19.99 and API stock status `in-stock`. This API status is not supplier verification; actual supplier inventory and destination fulfilment remain unconfirmed.
 - `GET /api/policies` returned an empty published-policy list. `GET /api/checkout-status` returned `enabled:false`, status `preparing`; checkout remains safely disabled.
 - Attempted Preview deployment of latest ledger commit `4c698eb2226f76d262bc6cd6262632ec30f23463`; Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry-after 86400 seconds. No CLI/local source path is available in this session, so no fallback deployment was attempted. Existing Preview remains on commit `2f8d0986073e0e763b1bd0389e1a8d9b1f986c58`; homepage copy update is committed but not deployed.
@@ -581,7 +581,7 @@ Updated: 2026-12-09
 - Added manual customer email drafts to the order workspace: payment confirmation (only for payment-verified orders), shipment update (only after shipped status), and delivery confirmation (only after delivered status). Drafts include the order summary and available tracking information; owner copies and sends them manually. No email provider or automatic sending is configured.
 - First CI run for the email-draft change failed because a literal escaped newline was inserted into `admin/admin.js`. Corrected in commit `dfcf26218108063f13d787993e60c4785d227235`.
 - GitHub Actions run #111 / `48362622288` for `dfcf26218108063f13d787993e60c4785d227235`: SUCCESS.
-- Latest Preview deployment: `dpl_BLX48jSQDCXhAtwfrMTVonTeNFX9`, READY, URL `https://nexsora-storefront-nmojkn60j-nexora-apparel.vercel.app`, commit `dfcf26218108063f13d787993e60c4785d227235`.
+- Latest Preview deployment: `dpl_BLX48jSQDCXhAtwfrMTVonTeNFX9`, READY, URL `[historical Preview URL omitted]`, commit `dfcf26218108063f13d787993e60c4785d227235`.
 - Runtime checks: homepage HTTP 200; owner admin HTTP 200 and contains Orders & fulfilment; admin JS HTTP 200 and contains email draft generation/copy controls; `/api/checkout-status` HTTP 200 with `enabled:false`; unauthenticated `/api/admin/orders` returns HTTP 401 as expected.
 - Preview Neon migration 0007 confirmed all seven fulfilment metadata columns. Production database, production deployment and live payment settings remain unchanged.
 - No real Preview orders exist; state transitions and generated email content have not been exercised against a genuine paid order. Do not treat email drafts as sent messages.
@@ -641,7 +641,7 @@ Updated: 2026-12-09
 - Data source remains the product API's `compareAtUsdCents`; no price, stock, publication, supplier or checkout data was changed.
 - Source commits: `a1418e97f59704f1ed668b698319b71d068a82e3` (shop card rendering) and `4807d3030408d9f6be6dbeeb4c9ff083161dc2d0` (catalogue styling).
 - GitHub Actions validation runs #117 / `48370705034` and #118 / `48370714210`: SUCCESS.
-- Vercel Preview deployments for both source commits are READY: `dpl_AHCWjZfRpPx7QxCwdxRxFfsPVF33` for the shop-card logic and `dpl_EjD6DJDH3J2r4UXunKoUBj3C7tJU` for the styling. Current Preview URL: `https://nexsora-storefront-7azaf6ani-nexora-apparel.vercel.app`.
+- Vercel Preview deployments for both source commits are READY: `dpl_AHCWjZfRpPx7QxCwdxRxFfsPVF33` for the shop-card logic and `dpl_EjD6DJDH3J2r4UXunKoUBj3C7tJU` for the styling. Current Preview URL: `[historical Preview URL omitted]`.
 - Runtime fetch checks returned HTTP 200 for `/shop/`, `/src/shop.js`, `/src/styles/catalogue.css`, `/api/products` and the steamer product page. Served JS/CSS contain the compare-at rendering and style; `/api/products` returns the steamer at $15.99 with compare-at $19.99. The static HTML fetch does not execute browser JavaScript, so visual rendering was not browser-tested.
 - Preview and Production database records, payment settings, policy publication state and checkout availability were not changed.
 
@@ -713,7 +713,7 @@ Updated: 2026-12-09
 
 ### Homepage media Preview runtime correction — 2026-12-09
 
-- A fresh Preview deployment of branch HEAD `4f4834c1cd81d5db78538d7e5d747b16e93da4fd` completed successfully as deployment `dpl_3LuR39mLyDKupDXsfFviFh1ag6sW` at `https://nexsora-storefront-8wgkk7lxd-nexora-apparel.vercel.app`.
+- A fresh Preview deployment of branch HEAD `4f4834c1cd81d5db78538d7e5d747b16e93da4fd` completed successfully as deployment `dpl_3LuR39mLyDKupDXsfFviFh1ag6sW` at `[historical Preview URL omitted]`.
 - Live verification confirmed the existing homepage section order and navigation remained intact, with the four configurable image elements added inside the existing hero and collection visual containers. The Store settings admin page contains the Homepage images panel and four upload slots.
 - Runtime GET `/api/homepage-content` initially failed with `FUNCTION_INVOCATION_FAILED`; Vercel logs identified `Cannot find module '../../admin-products'` from `lib/handlers/homepage.js`.
 - Corrected the shared helper import to `../admin-products` in commit `33b6f2593b7813c33a380cc12a8ac7cffef5478d`. GitHub Actions run lookup immediately after push had no run yet; CI is pending confirmation.
@@ -725,7 +725,7 @@ Updated: 2026-12-09
 
 - Corrected the homepage handler import from `../../admin-products` to `../admin-products` (the shared module is `lib/admin-products.js`). Source commit: `33b6f2593b7813c33a380cc12a8ac7cffef5478d`.
 - GitHub Actions validation run #146 / `48394263778`: SUCCESS.
-- Updated ledger commit `128e62c07fdf0593f5562009676301013fffac18` was deployed to Preview as `dpl_CpcsCHAzokn8LCYMv1quwoGai12F`, READY. Preview URL: `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`.
+- Updated ledger commit `128e62c07fdf0593f5562009676301013fffac18` was deployed to Preview as `dpl_CpcsCHAzokn8LCYMv1quwoGai12F`, READY. Preview URL: `[historical Preview URL omitted]`.
 - Runtime smoke tests passed: homepage, admin HTML, shop, product detail and cart return HTTP 200; public `GET /api/homepage-content` returns HTTP 200 with only the four public image URL/alt pairs; unauthenticated `GET /api/admin/homepage` returns HTTP 401; public `GET /api/products` returns the current published catalogue.
 - Live homepage HTML contains the hero image slot and all three collection image slots. Admin HTML contains the Homepage images panel and four upload controls; its JS contains the owner-authenticated load and upload flow. The existing page sections, copy, navigation and collection links remain in place; image containers use overlay styling with existing decorative art as fallback.
 - No image is assigned yet, so the existing decorative artwork remains visible until the owner uploads images. Authenticated admin read/upload and browser visual checks at mobile/desktop sizes remain untested because this verification session does not possess the owner's browser session. No claim of image-upload completion is made.
@@ -743,7 +743,7 @@ Updated: 2026-12-09
 
 - GitHub Actions run #151 / `48394640386` for source commit `8d3f6b65215d0aef9952b81214e1782a3fd0024e`: SUCCESS.
 - Attempted a fresh Preview deployment for current branch HEAD `ee2ce7136fd59a4016d9c2ae4b37044c7efdc10a` after the 3 MB upload hardening. Vercel rejected it with HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created for this latest source commit.
-- The last successful Preview deployment remains `dpl_CpcsCHAzokn8LCYMv1quwoGai12F` / `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`, running commit `128e62c07fdf0593f5562009676301013fffac18`. Public homepage API and unauthenticated admin-denial smoke tests passed on that deployment. It predates the 3 MB upload-limit adjustment.
+- The last successful Preview deployment remains `dpl_CpcsCHAzokn8LCYMv1quwoGai12F` / `[historical Preview URL omitted]`, running commit `128e62c07fdf0593f5562009676301013fffac18`. Public homepage API and unauthenticated admin-denial smoke tests passed on that deployment. It predates the 3 MB upload-limit adjustment.
 - No CLI deployment fallback is available in this workspace. Billing/plan settings were not changed. Production remains untouched.
 
 
@@ -756,12 +756,12 @@ Updated: 2026-12-09
 - Created the required TXT record in Cloudflare (record ID `3beec4f35653423cb8d938c09ae84908`).
 - Vercel verification returned `existing_project_domain`: the domain is already attached to a different Vercel project/account. The connected Vercel team exposes only the new project and cannot inspect/remove the other assignment. No DNS records were changed except adding the verification TXT; no email records, nameservers, or production deployment were changed.
 - Next requirement: release/remove `shopnexsora.store` from its previous Vercel project/account (or obtain a Vercel domain move approval/token), then retry verification for the new project. After apex verifies, attach `www.shopnexsora.store` as a 308 redirect to the apex. Keep website records DNS-only during Vercel verification; do not orange-cloud proxy until origin certificate/domain checks pass.
-- Current working new-store Preview remains `https://nexsora-storefront-5cauq6v4i-nexora-apparel.vercel.app`. The custom domain has not been switched successfully.
+- Current working new-store Preview remains `[historical Preview URL omitted]`. The custom domain has not been switched successfully.
 
 
 ### Vercel-generated domain connectivity diagnosis — 2026-12-09
 
-- Confirmed the Vercel project `nexsora-storefront` is accessible and its latest development-branch deployment `dpl_B1yGqshrJF6XpWn8z1zpPUYF1zWs` is READY at `https://nexsora-storefront-9kzys3y43-nexora-apparel.vercel.app` (commit `d7b02b5bd5edeb13d265d511e9c1bd6e54aaf58d`).
+- Confirmed the Vercel project `nexsora-storefront` is accessible and its latest development-branch deployment `dpl_B1yGqshrJF6XpWn8z1zpPUYF1zWs` is READY at `[historical Preview URL omitted]` (commit `d7b02b5bd5edeb13d265d511e9c1bd6e54aaf58d`).
 - Direct Vercel fetch of that latest Preview URL returned HTTP 200 and served the current storefront HTML.
 - The project’s stable Vercel hostname `https://nexsora-storefront.vercel.app` also returned HTTP 200, but its served HTML is an older placeholder/coming-soon page, not the current storefront. The project currently reports `live=false`; the latest development deployment has `target=null` (Preview), so it has not been promoted to the stable Production hostname.
 - No domain assignment, production deployment, branch setting, DNS record, payment configuration, or database setting was changed during this diagnosis.
@@ -770,7 +770,7 @@ Updated: 2026-12-09
 
 ### Preview-versus-Production release audit — 2026-12-09
 
-- Read-only Vercel audit confirms latest Preview deployment `dpl_B1yGqshrJF6XpWn8z1zpPUYF1zWs` is READY at `https://nexsora-storefront-9kzys3y43-nexora-apparel.vercel.app`, commit `d7b02b5bd5edeb13d265d511e9c1bd6e54aaf58d`. Project reports `live=false`; latest development deployment has no Production target. Latest Production-targeted deployment remains the original `main` commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`.
+- Read-only Vercel audit confirms latest Preview deployment `dpl_B1yGqshrJF6XpWn8z1zpPUYF1zWs` is READY at `[historical Preview URL omitted]`, commit `d7b02b5bd5edeb13d265d511e9c1bd6e54aaf58d`. Project reports `live=false`; latest development deployment has no Production target. Latest Production-targeted deployment remains the original `main` commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`.
 - Latest Preview homepage fetch returned HTTP 200. Fetch of the version-specific Production deployment hostname returned HTTP 404 / `NOT_FOUND`; this does not justify changing aliases or domains during the audit.
 - Read-only Neon comparison: Preview has 14 public tables; Production has 13. Preview alone has `homepage_content`. Preview `products` also has private `supplier_stock_quantity` and `supplier_stock_checked_at` columns, absent in Production.
 - Row counts: Preview has 1 admin user, 1 product, 2 policy rows and 0 orders. Production has 0 admin users, 0 products, 0 policy rows and 0 orders. Preview owner setup and product/policy records have not been copied to Production.
@@ -901,7 +901,7 @@ Updated: 2026-12-09
 - Published all five customer-facing policy records in Neon Preview branch `br-wandering-heart-aw72hnsu` (project `purple-band-73189338`, database `neondb`): shipping, returns, privacy, terms and contact. All five records now have `is_published=true`.
 - Used the existing Trust Centre policy schema and owner admin identity; added audit event `store_policies_published` with environment metadata `preview`.
 - Verified Preview public endpoint `/api/policies` returns HTTP 200 and all five published records. Verified Preview `/policies/` page returns HTTP 200 and loads the public policy script.
-- Preview deployment URL: `https://nexsora-storefront-br9yqgcoa-nexora-apparel.vercel.app/policies/`.
+- Preview deployment URL: `[historical Preview URL omitted]`.
 - Production database/deployment was not changed. Preview is marked noindex and is not the public production storefront. Production still requires its own readiness gates and a separately approved deployment/data operation.
 - The internal publication checklist was not copied into customer-facing policy bodies.
 
@@ -953,7 +953,7 @@ Updated: 2026-12-09
 - Identified a concrete FAQ-page runtime defect: a trailing inline script unconditionally accessed `document.querySelector("#year").textContent`, but the FAQ page has no `#year` element. This raised a TypeError after page parsing. Removed only that invalid script; no visible FAQ content or navigation was changed.
 - Fix commit: `5bb715fdbb5bb66ac1a18f5f4cb90be91fd4c592` (`faq/index.html`).
 - GitHub Actions validation run `48707442011` completed successfully (workflow conclusion: success).
-- Vercel Preview deployment `dpl_8NsQSSFQDZjJ6PZNmq8wjdFv6nrr` reached `READY` for the exact fix commit. Preview URL: `https://nexsora-storefront-if6zs3tm3-nexora-apparel.vercel.app`.
+- Vercel Preview deployment `dpl_8NsQSSFQDZjJ6PZNmq8wjdFv6nrr` reached `READY` for the exact fix commit. Preview URL: `[historical Preview URL omitted]`.
 - No Production deployment, database, checkout, authentication, Store Manager, or domain settings were changed.
 - Outstanding audit item: support/footer email references still use `hello@shopnexsora.store`, which the owner has identified as unrelated to this project. No replacement was invented or published. Confirm a project-owned support email before changing those references.
 - Next: complete runtime checks for the current Preview's homepage, shop, product, cart, FAQ and policies routes; audit page-specific mobile navigation and broken internal destinations. Keep Production untouched.
@@ -978,3 +978,14 @@ Updated: 2026-12-09
 - The latest verified READY deployment available at this checkpoint is still an intermediate commit and must not be treated as containing the complete shared navigation. The latest full navigation source remains committed and CI-validated but not yet deployed as one complete Preview build.
 - No Production deployment, domain/DNS change, payment configuration, checkout activation, database write, Store Manager or authentication change was made.
 - Next: after the Vercel deployment quota resets or the account/team resolves the quota, deploy the latest branch head as Preview and browser-test the home, shop, product, cart, FAQ and policies pages at desktop and mobile widths. Separately obtain the owner-approved project support email before changing the unrelated `hello@shopnexsora.store` references.
+
+
+## Current Preview access links — authoritative
+
+Use only these active Preview links:
+- Storefront: https://nexsora-storefront-99aw32dpb-nexora-apparel.vercel.app/
+- Existing Store Manager: https://nexsora-storefront-99aw32dpb-nexora-apparel.vercel.app/admin/
+- Latest READY deployment ID: `dpl_9Ku9JGjEwAufXYXxWKF1CE4LGJET`
+- Deployed commit: `0a40829f5eb774dde1e35b6a9d0d323de5549394` on `development/storefront-build`.
+
+These URLs point to the same existing Preview deployment. The Store Manager remains the existing application and login; no duplicate manager was created. This deployment is an intermediate build and does not yet include the complete latest mobile-navigation source. Do not treat historical deployment records as active links. Production has not been changed.
