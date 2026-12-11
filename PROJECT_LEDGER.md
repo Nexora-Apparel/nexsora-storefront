@@ -1201,4 +1201,5 @@ Updated: 2026-12-09
 - Added unit tests for lookup normalization, invalid inputs, public-field privacy, HTTPS-only carrier links and allowed order states.
 - Transactional tracking emails are not yet configured. The customer can use the tracking page directly; automated dispatch emails and secure email delivery of tracking links require a transactional email provider and verified sender configuration.
 - No new application, Store Manager, login, database migration, deployment, or Production change was introduced.
-- Validation and CI run details are recorded after completion.
+- GitHub Actions run `48717914034` completed successfully on implementation commit `4aff3402f7d001b4185c019851ef9e1b2f378ce6`: **65 tests passed, 0 failed**; monolith API/handler syntax, browser module syntax and relative CommonJS import checks passed.
+- Manual integration blocker: transactional email provider and verified sender credentials are not configured in this repository. The tracking page and secure lookup work independently; automated dispatch notifications and email-delivered tracking links remain disabled until a provider is selected and configured.
