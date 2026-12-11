@@ -37,7 +37,7 @@ test("checkout email validation accepts normal addresses and rejects malformed v
   assert.equal(isValidEmail("buyer.s@example.co.uk"), true);
   assert.equal(isValidEmail("buyer example.com"), false);
   assert.equal(isValidEmail("buyer@"), false);
-  assert.equal(isValidEmail("buyer\\\\s@example.com"), false);
+  assert.equal(isValidEmail("buyer name@example.com"), false);
 });
 
 test("Resend sending is disabled by default and makes no network request", async () => {
