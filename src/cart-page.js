@@ -107,7 +107,6 @@ const customerFields = {
   name: document.querySelector("#customer-name"),
   email: document.querySelector("#customer-email"),
   phone: document.querySelector("#customer-phone"),
-  countryName: document.querySelector("#customer-country-name"),
   line1: document.querySelector("#customer-address-line1"),
   line2: document.querySelector("#customer-address-line2"),
   city: document.querySelector("#customer-city"),
@@ -240,7 +239,7 @@ paymentContinue.addEventListener("click", async () => {
     phone: customerFields.phone.value.trim(),
     shippingAddress: {
       countryCode: currentCountryCode(),
-      countryName: customerFields.countryName.value.trim() || paymentCountry.selectedOptions[0]?.textContent || "",
+      countryName: paymentCountry.selectedOptions[0]?.textContent || "",
       line1: customerFields.line1.value.trim(),
       line2: customerFields.line2.value.trim(),
       city: customerFields.city.value.trim(),
