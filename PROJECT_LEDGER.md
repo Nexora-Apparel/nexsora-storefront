@@ -1332,3 +1332,13 @@ Updated: 2026-12-11
 - Preview-only `NEXSORA_EMAIL_ENABLED=false` remains in force. No test or customer email was sent.
 - Production deployment, production aliases/domains, payment activation, database main branch, and billing/plan settings were not changed.
 - Vercel deployment ID and URL above supersede the previous quota-blocked deployment status for the latest recorded commit.
+
+
+### Store Manager duplicate-section correction and follow-up deployment blocker — 2026-12-11
+
+- Live inspection of the READY Preview found the existing Store Manager page returned HTTP 200 but contained a duplicate `Store settings` block outside its intended section.
+- Removed only the duplicate markup; the original Store Manager, authentication forms, routes, navigation and settings section were preserved.
+- Fix commit: `69043db6508ad3849f71dd204cc0782d25310939` on `feat/resend-transactional-email`.
+- A follow-up Preview deployment was attempted for this exact commit. Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry window 86,400 seconds. No billing, plan, team security or deployment settings were changed.
+- The previous READY deployment `dpl_3SD5wsQQXJ6V6ztHU1EdCsUjTyXs` remains live for commit `efc3091fac6e6acc913d48c701ca86a4864cad11`; it does not contain the Store Manager duplicate-section correction.
+- Next: after Vercel's daily quota resets, deploy commit `69043db6508ad3849f71dd204cc0782d25310939` to Preview and verify the duplicate block is absent. Do not deploy Production.
