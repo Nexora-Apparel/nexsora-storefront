@@ -1214,3 +1214,14 @@ Updated: 2026-12-11
 - Flutterwave webhook endpoint for the new Preview deployment: https://nexsora-storefront-1oh3hxwj4-nexora-apparel.vercel.app/api/webhooks/flutterwave
 - Live GET route probe returned HTTP 405 with `Allow: POST` and JSON `method_not_allowed`, confirming the new deployment serves the route. This is not a substitute for a signed POST delivery from Flutterwave.
 - No Production deployment, environment changes, DB migration, DNS change, payment activation, or email activation was performed. All Production release gates remain closed.
+
+
+## Stage: Preview sandbox checkout gate audit — 2026-12-11
+
+- Created Preview-only flags for `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, `PAYSTACK_NGN_ENABLED`, and `FLUTTERWAVE_USD_ENABLED`; no Production targets were added.
+- Initial fresh redeployment `dpl_HS9Yc1p3xB2AWv5zYJ3QJC2a8fAq` reached READY on source SHA `8aa666b815e6b763effe2678b0fa2dabe1e2bf37`.
+- Release gate review found Preview `PAYSTACK_WEBHOOK_SECRET` absent and Flutterwave webhook signature protocol / signed delivery not yet confirmed. Presence of masked provider keys does not prove they are valid Test Mode credentials.
+- To preserve fail-closed payment handling, reset all four Preview flags to `false`. Production variables remain unchanged; `NEXSORA_EMAIL_ENABLED` remains false.
+- Started fresh Preview redeployment `dpl_AC6kv91DBvpMfStSMnj9wYqSCDud` at URL `https://nexsora-storefront-709f2azxt-nexora-apparel.vercel.app` to load the fail-closed Preview settings. Deployment status at ledger update: INITIALIZING.
+- No test charge, customer order, email, Production migration, or Production deployment was performed.
+- Next gates: configure Paystack Test Mode signing secret; confirm Flutterwave dashboard signature protocol and handler compatibility; validate provider Test Mode credentials without charging; run signed webhook and payment reconciliation E2E tests; only then enable Preview checkout and order creation.
