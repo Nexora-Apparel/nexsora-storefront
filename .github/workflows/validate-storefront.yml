@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - development/storefront-build
+      - feat/flutterwave-checkout-foundation
+      - feat/resend-transactional-email
   pull_request:
     branches:
       - development/storefront-build
+      - feat/flutterwave-checkout-foundation
+      - feat/resend-transactional-email
 
 jobs:
   syntax:
