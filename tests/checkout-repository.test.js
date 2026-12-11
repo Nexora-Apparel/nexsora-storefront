@@ -53,3 +53,21 @@ test("create order persists order, line snapshots and payment attempt in one SQL
   assert.match(query.text, /INSERT INTO payment_attempts/);
   assert.equal(query.values.includes("checkout-session-123456"), true);
 });
+test("payment success locks both pending records and returns only the paired transition", async () => {
+  let query;
+  const sql = async (strings, ...values) => {
+    query = { text: strings.join("?"), values };
+    return [{ orderId: "o1" }];
+  };
+  const repository = createCheckoutRepository(sql);
+  const result = await repository.markPaymentSuccessful({
+    reference: "nxf-12345678", provider: "flutterwave", transactionId: "987654"
+  });
+  assert.deepEqual(result, { orderId: "o1" });
+  assert.match(query.text, /WITH eligible AS MATERIALIZED/);
+  assert.match(query.text, /FOR UPDATE OF pa, o/);
+  assert.match(query.text, /updated_order AS/);
+  assert.match(query.text, /updated_attempt AS/);
+  assert.match(query.text, /FROM updated_order uo, eligible e/);
+  assert.deepEqual(query.values, ["nxf-12345678", "flutterwave", "flutterwave", "nxf-12345678", "987654"]);
+});
