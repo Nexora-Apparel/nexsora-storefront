@@ -355,6 +355,13 @@ function renderPaymentDetails(payment){
   (transactionId?'<br><span>Transaction ID: '+escapeHtml(transactionId)+'</span>':'')+
   '</p></div>';
 }
+function orderAttentionReasons(order){
+ const reasons=[];
+ if(["paid","processing"].includes(order.status)&&!String(order.supplier_order_reference||"").trim())reasons.push("Supplier order reference missing");
+ if(order.status==="shipped"&&(!String(order.fulfillment_carrier||"").trim()||!String(order.tracking_number||"").trim()))reasons.push("Shipment carrier or tracking number missing");
+ if(order.status==="delivered"&&!order.delivered_at)reasons.push("Delivery timestamp missing");
+ return reasons;
+}
 function renderOrder(order){
  const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
  const items=(order.items||[]).map(item=>escapeHtml(item.name)+(item.variantLabel?" — "+escapeHtml(item.variantLabel):"")+" × "+Number(item.quantity)).join("<br>");
@@ -362,6 +369,7 @@ function renderOrder(order){
   '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+' · '+escapeHtml(order.customer_phone||"Phone not provided")+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
   '<div class="review-card-meta"><span>Order value: '+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
   renderPaymentDetails(order.payment)+orderTimeline(order)+
+  (orderAttentionReasons(order).length?'<div class="order-attention-flags"><strong>Needs attention</strong><ul>'+orderAttentionReasons(order).map(reason=>'<li>'+escapeHtml(reason)+'</li>').join("")+'</ul></div>':'')+
   '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
   '<div class="editor-grid">'+
    '<label>Supplier order reference<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Supplier order ID"></label>'+
@@ -383,6 +391,8 @@ const orderReportSummary=document.querySelector("#order-report-summary");
 const orderPageStatus=document.querySelector("#order-page-status");
 const orderPrevPage=document.querySelector("#order-prev-page");
 const orderNextPage=document.querySelector("#order-next-page");
+const orderAttentionOnly=document.querySelector("#order-attention-only");
+const orderAttentionSummary=document.querySelector("#order-attention-summary");
 function renderOrderReportSummary(summary={}){
  const stages=summary.byStatus||{};
  const money=value=>usd.format(Number(value||0)/100);
@@ -394,6 +404,11 @@ function renderOrderReportSummary(summary={}){
   ["Shipped",Number(stages.shipped?.count||0).toLocaleString("en-US")],
   ["Delivered",Number(stages.delivered?.count||0).toLocaleString("en-US")]
  ].map(([label,value])=>'<article class="metric"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
+ const exceptions=summary.exceptions||{};
+ const missingSupplier=Number(exceptions.missingSupplierReference||0);
+ const incompleteTracking=Number(exceptions.incompleteShipmentTracking||0);
+ const missingDelivery=Number(exceptions.missingDeliveryTimestamp||0);
+ orderAttentionSummary.textContent="Operational exceptions: "+missingSupplier+" missing supplier references · "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Counts follow the selected search and date range.";
 }
 async function loadOrders(){
  const sequence=++orderSequence;
@@ -401,6 +416,7 @@ async function loadOrders(){
  const params=new URLSearchParams(),q=document.querySelector("#order-search").value.trim(),status=document.querySelector("#order-status").value;
  const dateFrom=document.querySelector("#order-date-from").value,dateTo=document.querySelector("#order-date-to").value;
  if(q)params.set("q",q);if(status)params.set("status",status);
+ if(orderAttentionOnly.checked)params.set("attentionOnly","true");
  if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
  params.set("page",String(orderReportPage));params.set("pageSize","25");
  try{
@@ -419,7 +435,7 @@ async function loadOrders(){
  }
 }
 function resetOrderReportPage(){orderReportPage=1;loadOrders();}
-["order-search","order-status","order-date-from","order-date-to"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",resetOrderReportPage));
+["order-search","order-status","order-date-from","order-date-to","order-attention-only"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",resetOrderReportPage));
 document.querySelector("#refresh-orders").addEventListener("click",loadOrders);
 orderPrevPage.addEventListener("click",()=>{if(orderReportPage>1){orderReportPage--;loadOrders();}});
 orderNextPage.addEventListener("click",()=>{if(orderReportPage<orderReportTotalPages){orderReportPage++;loadOrders();}});
