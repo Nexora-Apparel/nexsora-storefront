@@ -119,7 +119,8 @@ let checkoutStatus = null;
 let selectedProvider = null;
 
 function currentCountryCode() {
-  return paymentCountry.value === "OTHER" ? "ZZ" : paymentCountry.value;
+  const entered = customerFields.countryCode.value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(entered) ? entered : (paymentCountry.value === "OTHER" ? "" : paymentCountry.value);
 }
 
 function renderPaymentChoices() {
@@ -165,6 +166,7 @@ function renderPaymentChoices() {
     selectedProvider = checkoutStatus.recommendedProvider && enabled.some((p) => p.id === checkoutStatus.recommendedProvider)
       ? checkoutStatus.recommendedProvider : enabled[0].id;
   }
+  paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedProvider;
   renderPaymentCurrencies();
 }
 
