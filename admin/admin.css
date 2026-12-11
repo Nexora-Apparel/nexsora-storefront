@@ -198,3 +198,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .order-pagination>div{display:flex;gap:8px}
 .order-pagination button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.order-report-toolbar{align-items:stretch}.order-report-toolbar>*{flex:1 1 100%;min-width:0}.order-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.order-pagination{align-items:flex-start;flex-direction:column}}
+
+
+/* Operational exception cues remain within the existing order-card styling. */
+.order-attention-toggle{display:flex!important;align-items:center;gap:8px;min-width:190px!important;color:var(--ink)!important;font-size:11px!important}
+.order-attention-toggle input{width:16px;height:16px;accent-color:var(--ink)}
+.order-attention-summary{margin:0 0 16px}
+.order-attention-flags{margin:12px 0;padding:10px 12px;border-left:3px solid #b7791f;background:#fbf7ef;color:#59451f;font-size:11px}
+.order-attention-flags strong{display:block;margin-bottom:4px}
+.order-attention-flags ul{margin:0;padding-left:18px}
+.order-attention-flags li+li{margin-top:3px}
+@media(max-width:700px){.order-attention-toggle{flex:1 1 100%;min-width:0!important}}
