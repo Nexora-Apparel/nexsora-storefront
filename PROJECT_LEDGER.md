@@ -1042,3 +1042,15 @@ These URLs point to the same existing Preview deployment. The Store Manager rema
 - API guard checks: `GET /api/order-tracking` returned expected 405 (route is POST-only); unauthenticated `GET /api/email-retries` returned expected 401. No customer records, payments or email sends were created.
 - Checkout remains fail-closed and `NEXSORA_EMAIL_ENABLED=false`. Production domain, DNS, Production database, billing and Vercel plan/security settings were not changed.
 - Browser interaction tests, authenticated Store Manager login, checkout sandbox E2E, protected email retry execution and Production release checks remain outstanding. This READY Preview is the current updated storefront link for review; it is not the Production domain.
+
+
+## Stage: Integration Preview database reconciliation — 2026-12-11
+
+- Audited READY Preview deployment `dpl_J7JpRJhGNujVWGaDArLkncZTudva` (`df6cc836b758d6425048ed942f1a84e849b8be66`). Static routes returned HTTP 200, but the live product and homepage-content APIs initially returned HTTP 503.
+- Root cause: Vercel-created Neon branch `br-empty-glitter-awejm12e` (`preview/integration/release-reconciliation`) was forked from the empty Neon main branch, while the development Preview branch `br-wandering-heart-aw72hnsu` contained the existing Store Manager account, product catalogue, policies and homepage media.
+- Applied additive Preview-only schema reconciliation to `br-empty-glitter-awejm12e`: homepage media table, optional product variants, supplier inventory and fulfilment metadata, optional image-rights source, dual-provider payment schema, checkout attempt limits, customer phone and transactional email outbox. No Production/main branch migrations were run.
+- Copied public catalogue records, product images, published policies and homepage media settings from the development Preview branch. Result: 3 product records, 9 product images, 5 policy records and 1 homepage-content row copied.
+- Product publication safety: source records lacked supplier, shipping and image-rights verification timestamps. They were imported as drafts rather than bypassing the target database publication constraint. No products are currently publicly published on the integration Preview.
+- Live verification after migration: `GET /api/products` returned HTTP 200 (empty published catalogue); `GET /api/homepage-content` returned HTTP 200 with the existing collection media URLs; `GET /api/policies` returned HTTP 200; checkout status remains fail-closed (both providers disabled); `GET /api/email-retries` without authorization returned HTTP 401 as expected.
+- **Outstanding Preview data-binding blocker:** integration Preview branch still has zero `admin_users`; the development Preview branch has the existing owner account. No new Store Manager account was created and no password credential was copied. Do not claim existing manager login is available on this Preview until the Preview database is correctly bound to the existing manager data or the owner approves a secure account migration.
+- Production domain, Production database, DNS, billing and email activation were not changed. Checkout and email remain disabled.
