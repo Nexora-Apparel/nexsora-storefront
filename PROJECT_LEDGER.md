@@ -1,9 +1,9 @@
 # NEXSORA Storefront — Project Ledger
 
-Updated: 2026-12-09
+Updated: 2026-12-11
 Repository: `Nexora-Apparel/nexsora-storefront`
-Active branch: `development/storefront-build`
-Production domain: `https://nexsora-storefront.vercel.app`
+Active branch: `integration/release-reconciliation`
+Production domain: `https://shopnexsora.store`
 
 ## Stage: Customer support, live catalogue and monolithic API
 
@@ -1094,3 +1094,31 @@ Updated: 2026-12-11
 - Preserved the existing storefront styling and monolithic API architecture. No new API function or database migration was added.
 - Implementation commits: `df87cc3480bcf990a7dbb6a3ab8908c93a84f9f6`, `5de15e10ad4425270967b197cff682fb70b387c4`.
 - CI validation and Preview deployment are pending. Production remains unchanged.
+
+
+## Stage 1: Release integration audit and correction — 2026-12-11
+
+**Status: COMPLETE — source integration, CI, and updated Preview runtime smoke checks passed.**
+
+- Audited PR #4 and integration branch. PR remains open and mergeable; no unresolved inline review threads were returned.
+- Final Stage 1 source head at audit: `68ae0ac1f2a507c51daa2b1d0c9a8d41955598d2`.
+- Corrected Flutterwave callback transaction-ID validation. The prior escaped regular expression rejected numeric IDs; a strict reusable validator now accepts only 1–30 decimal digits. Added regression coverage.
+- Corrected transactional sender identity from the mistyped `notifications.shopnexsora.store` to the configured authenticated `notifications.nexsora.store`. Updated the sender-domain test.
+- Strengthened paid-order reconciliation. The repository now locks the matching pending order and payment attempt, updates the order to paid first, and only then marks the attempt successful. Added a SQL-shape regression test for the paired transition.
+- Expanded `.github/workflows/validate-storefront.yml` to run the complete Node.js test suite via `npm test`, rather than only the DSers CSV tests.
+- CI push run #484, ID `48804095519`, for source SHA `68ae0ac1f2a507c51daa2b1d0c9a8d41955598d2`: syntax checks passed, relative CommonJS import checks passed, **73 tests passed, 0 failed**. Run URL: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48804095519.
+- Vercel Preview deployment `dpl_F4zgbFC1SzjmQ6J2z353bXrVca23` is **READY** for the same source SHA. URL: https://nexsora-storefront-8vzdx9so1-nexora-apparel.vercel.app/.
+- Preview smoke checks on the new deployment returned HTTP 200 for homepage, Shop, Cart, existing Store Manager login page, order tracking, dedicated Store Policies page, `/api/products`, `/api/homepage-content`, and `/api/policies`.
+- `/api/products` returned the existing published catalogue. `/api/checkout-status?country=NG` returned HTTP 200 with Paystack, Flutterwave, and order creation all disabled, as intended. No order, payment, or email was created or sent. Existing Store Manager credential login was not submitted.
+- Investigated the historical failed Vercel deployment `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x`: it failed on obsolete source SHA `267a9528b46da22ac02399a15dfadb8542b612bf` because that old deployment contained more than the Hobby 12-function limit. It is not appropriate to redeploy that obsolete source. The corrected monolithic integration branch now deploys successfully with the current source SHA above.
+- Existing Vercel project configuration, Production environment, Production database, DNS, billing, and plan were not changed.
+
+### Remaining release work (outside Stage 1)
+
+1. Complete sandbox provider account, currency, callback, webhook, and end-to-end tests before enabling either payment provider.
+2. Verify the actual Resend sender domain and run controlled transactional-email tests before enabling email.
+3. Configure and verify an automatic email retry schedule only after confirming the supported Vercel Schedules capability and Production execution controls. The retry handler exists, but no schedule is currently registered; email remains disabled.
+4. Review and approve Production database migrations, prepare a recoverable backup, and complete Production security checks.
+5. Complete the remaining Preview browser interaction checks, then merge and promote only after all release gates pass.
+
+**Release gates remain closed:** `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, and `NEXSORA_EMAIL_ENABLED` were not enabled by this stage.
