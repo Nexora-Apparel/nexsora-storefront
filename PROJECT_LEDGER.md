@@ -1203,3 +1203,28 @@ Updated: 2026-12-09
 - No new application, Store Manager, login, database migration, deployment, or Production change was introduced.
 - GitHub Actions run `48717914034` completed successfully on implementation commit `4aff3402f7d001b4185c019851ef9e1b2f378ce6`: **65 tests passed, 0 failed**; monolith API/handler syntax, browser module syntax and relative CommonJS import checks passed.
 - Manual integration blocker: transactional email provider and verified sender credentials are not configured in this repository. The tracking page and secure lookup work independently; automated dispatch notifications and email-delivered tracking links remain disabled until a provider is selected and configured.
+
+
+## Stage: Resend transactional order email foundation — 11 Dec 2026
+
+- Connected Resend account was inspected; no sending domains were initially registered.
+- Registered `notifications.shopnexora.store` in Resend (domain ID `72afda27-9c50-4595-a5d1-29b9965d6723`, US East, sending enabled, receiving disabled, open/click tracking disabled).
+- Resend supplied four DNS records (DKIM TXT, SPF MX, SPF TXT, and return-path CNAME). They have **not** been added to Cloudflare because explicit owner approval is pending. Domain status remains `not_started`; verification has not been initiated.
+- Added `lib/email/order-notifications.js`: Resend API adapter, branded order confirmation/shipment/delivery content, HTML escaping, 10-second request timeout, customer checkout email recipient, and `hello@shopnexora.store` Reply-To.
+- Added fail-closed `NEXSORA_EMAIL_ENABLED` gate. Sending is disabled by default and the outbox is not touched while disabled. API key is read only from `RESEND_API_KEY`; no key is committed.
+- Added event triggers: order confirmation after successful payment reconciliation; shipment notification after the order is marked shipped and carrier/tracking details exist (including a later tracking-details update); delivery notification after the existing Store Manager records delivered status.
+- Added additive migration `database/migrations/0014_order_email_notifications.sql` for idempotent outbox records, event uniqueness, attempt count, retry scheduling, provider message ID and delivery state. Migration is authored but unapplied; no Preview or Production database was changed.
+- Added `tests/order-email-notifications.test.js` for event templates, unsupported events, HTML escaping, default-disabled behavior and Resend API request construction.
+- Added the new feature branch `feat/resend-transactional-email` from tracking-complete commit `6c8f90380a25165efc773255233b30eb5c79bf9d`.
+- Draft PR #3: https://github.com/Nexora-Apparel/nexsora-storefront/pull/3. It is stacked on `feat/flutterwave-checkout-foundation` to avoid carrying the unrelated divergence against `development/storefront-build`. It remains draft, unmerged and not deployed.
+- Latest feature branch commit at ledger update: `ae40bed6258b7dc1e032f73c00a850210fc0d55b`.
+- CI run lookup for the latest commit returned no workflow run; syntax and test validation are therefore **not yet claimed**. The validation workflow was updated to include the new branch.
+- No email has been sent. No API key or Vercel environment variable has been created. No DNS record, deployment, payment gate, database, or Production resource has been changed.
+
+### Remaining email release gates
+1. Owner approval to add the four exact Resend DNS records to Cloudflare as DNS-only records; merge SPF mechanisms if a record already exists at the same name, and do not replace any existing MX record without separate review.
+2. Verify the Resend sending domain after DNS changes.
+3. Apply migration 0014 to the intended Preview database only after schema review; do not apply it to Production implicitly.
+4. Create a restricted Resend API key and store it as a Vercel Preview environment secret; configure `NEXSORA_EMAIL_ENABLED=false` until a safe approved test and full event verification are complete.
+5. Validate CI, then test order confirmation, shipment and delivery events, duplicate suppression, retry behavior and customer privacy.
+6. Keep Production email sending disabled until Preview verification and the separate deployment/production approval gates are satisfied.
