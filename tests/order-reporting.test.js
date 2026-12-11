@@ -30,3 +30,10 @@ test("order report query rejects unsafe or excessive pagination", () => {
     { pageSize: "1e2" }
   ]) assert.throws(() => parseOrderReportQuery(query), /invalid_pagination/);
 });
+
+test("order report query validates the operational attention filter", () => {
+  assert.equal(parseOrderReportQuery({ attentionOnly: "true" }).attentionOnly, true);
+  assert.equal(parseOrderReportQuery({ attentionOnly: "false" }).attentionOnly, false);
+  assert.equal(parseOrderReportQuery({}).attentionOnly, false);
+  assert.throws(() => parseOrderReportQuery({ attentionOnly: "yes" }), /invalid_attention_filter/);
+});
