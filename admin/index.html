@@ -117,9 +117,11 @@
 
       <section class="view" id="view-orders">
         <div class="section-heading"><div><p class="eyebrow">MANUAL OPERATIONS</p><h2>Orders & fulfilment</h2><p>Manage payment-verified orders, supplier references and shipment tracking. Supplier orders are placed manually outside NEXSORA.</p></div></div>
-        <div class="toolbar"><input id="order-search" type="search" placeholder="Search order number or customer"><select id="order-status"><option value="">All fulfilment stages</option><option value="paid">Awaiting processing</option><option value="processing">Supplier order placed</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option></select><button class="secondary" id="refresh-orders" type="button">Refresh orders</button></div>
+        <div class="toolbar order-report-toolbar"><input id="order-search" type="search" placeholder="Search order number, customer or email"><select id="order-status"><option value="">All fulfilment stages</option><option value="paid">Awaiting processing</option><option value="processing">Supplier order placed</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option></select><label>From<input id="order-date-from" type="date"></label><label>To<input id="order-date-to" type="date"></label><button class="secondary" id="refresh-orders" type="button">Refresh orders</button></div>
+        <div class="metric-grid order-report-metrics" id="order-report-summary" aria-live="polite"><article class="metric"><span>Verified orders</span><strong>—</strong></article><article class="metric"><span>Order value (USD)</span><strong>—</strong></article><article class="metric"><span>Awaiting processing</span><strong>—</strong></article><article class="metric"><span>Processing / shipped / delivered</span><strong>—</strong></article></div>
         <p class="inline-status" id="orders-message" role="status" hidden></p>
         <div id="order-list"><div class="empty-state"><h3>Loading orders…</h3></div></div>
+        <div class="order-pagination"><span id="order-page-status" aria-live="polite">Page 1</span><div><button class="secondary" id="order-prev-page" type="button" disabled>Previous</button><button class="secondary" id="order-next-page" type="button" disabled>Next</button></div></div>
         <p class="policy-editor-note">Only orders with verified payment appear here. Saving supplier references and tracking details does not send emails or place supplier orders. Never enter card details or passwords in fulfilment notes.</p>
       </section>
 
