@@ -6,7 +6,7 @@ const { parseOrderReportQuery } = require("../lib/admin/order-reporting");
 
 test("order report query applies safe pagination defaults", () => {
   assert.deepEqual(parseOrderReportQuery({}), {
-    page: 1, pageSize: 25, offset: 0, dateFrom: null, dateToExclusive: null
+    page: 1, pageSize: 25, offset: 0, attentionOnly: false, dateFrom: null, dateToExclusive: null
   });
   assert.equal(parseOrderReportQuery({ page: "3", pageSize: "50" }).offset, 100);
 });
