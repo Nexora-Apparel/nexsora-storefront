@@ -298,9 +298,19 @@ reviewList.addEventListener("click",async event=>{
 
 
 
+function formatChargedAmount(payment){
+ if(!payment||!payment.currency||!Number.isSafeInteger(Number(payment.amountMinor)))return "Payment amount unavailable";
+ const currency=String(payment.currency).trim().toUpperCase();
+ if(!/^[A-Z]{3}$/.test(currency))return "Payment amount unavailable";
+ return new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(payment.amountMinor)/100);
+}
+function orderTimeline(order){
+ const stamp=(label,value)=>value?'<span><strong>'+label+'</strong><small>'+escapeHtml(new Date(value).toLocaleString())+'</small></span>':'';
+ return '<div class="order-timeline">'+stamp("Order received",order.created_at)+stamp("Payment verified",order.payment_verified_at)+stamp("Shipped",order.shipped_at)+stamp("Delivered",order.delivered_at)+'</div>';
+}
 function paymentEmailDraft(order){
  const first=(order.customer_name||"there").split(" ")[0];
- const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+(item.variantLabel?" — "+item.variantLabel:"")+" × "+item.quantity),"Total paid: "+usd.format(order.total_usd_cents/100),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
+ const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+(item.variantLabel?" — "+item.variantLabel:"")+" × "+item.quantity),"Catalogue order value: "+usd.format(order.total_usd_cents/100),"Charged amount: "+formatChargedAmount(order.payment),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
  return lines.join("\n");
 }
 function shippingEmailDraft(order){
@@ -351,7 +361,7 @@ function renderOrder(order){
  return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
   '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+' · '+escapeHtml(order.customer_phone||"Phone not provided")+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
   '<div class="review-card-meta"><span>Order value: '+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
-  renderPaymentDetails(order.payment)+
+  renderPaymentDetails(order.payment)+orderTimeline(order)+
   '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
   '<div class="editor-grid">'+
    '<label>Supplier order reference<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Supplier order ID"></label>'+
