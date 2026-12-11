@@ -103,7 +103,7 @@ Do not remove legacy USD fields until admin order views, exports, and existing r
 
 ## Release blockers
 
-1. Complete first-owner account initialization in the Preview admin workspace. The one-time setup token is configured as a sensitive Preview-only variable; the owner must choose and submit their email/password.
+1. Preserve the existing admin/store-manager authentication. The owner has confirmed that the current store manager login already works; no first-owner bootstrap or replacement admin account is required.
 2. Configure real Paystack and Flutterwave **sandbox** credentials in Vercel Preview environment variables. No Production keys are to be copied into Preview.
 3. Configure the HTTPS checkout callback URL and provider webhook URLs/secrets in each provider's sandbox dashboard.
 4. Verify the Nigerian Flutterwave merchant account's USD charge and settlement behavior. Do not promise USD settlement or enable USD checkout until the account dashboard/provider confirms the capability.
@@ -116,7 +116,7 @@ NGN checkout uses a daily USD/NGN quote from ExchangeRate-API Open Access. The q
 
 ## Immediate next implementation stages
 
-1. Complete first-owner bootstrap at `/admin` on the Preview deployment and verify authenticated session persistence/sign-out.
+1. Leave the existing `/admin` and store-manager authentication flow unchanged; verify payment/order-management integration against the existing manager only where needed.
 2. Add provider sandbox keys and webhook secrets to Preview only, using Vercel's encrypted/sensitive environment variable controls.
 3. Configure callback/webhook URLs in Paystack and Flutterwave sandbox dashboards.
 4. Run isolated end-to-end sandbox payments and verify callbacks/webhooks against persisted attempts.
