@@ -56,6 +56,19 @@ test("Flutterwave initialization sends chosen currency and NEXSORA branding", as
   } finally { global.fetch = originalFetch; }
 });
 
+test("Flutterwave v4 checkout initiation fails closed until a supported v4 checkout flow exists", async () => {
+  const originalFetch = global.fetch;
+  let networkCalled = false;
+  global.fetch = async () => { networkCalled = true; throw new Error("unexpected network request"); };
+  try {
+    await assert.rejects(() => initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-test-v4-12345678", callbackUrl
+    }, { ...baseEnv, FLW_API_VERSION: "v4" }), /v4 checkout initiation is not implemented/);
+    assert.equal(networkCalled, false);
+  } finally { global.fetch = originalFetch; }
+});
+
 test("checkout release gate and provider currency flags are enforced", async () => {
   await assert.rejects(() => initializePayment({
     provider: "paystack", currency: "NGN", amountMinor: 100,
