@@ -323,7 +323,7 @@ function showOrdersMessage(message,isError=false){
 function orderAddress(value){
  if(!value)return "Shipping address not recorded";
  if(typeof value==="string"){try{value=JSON.parse(value);}catch{return "Shipping address unavailable";}}
- return [value.name,value.address1||value.address,value.address2,value.city,value.province||value.state,value.zip,value.country,value.mobile].filter(Boolean).join(", ");
+ return [value.line1,value.line2,value.city,value.region,value.postalCode,value.countryName||value.countryCode].filter(Boolean).join(", ");
 }
 function renderPaymentDetails(payment){
  if(!payment||typeof payment!=="object")return '<p class="policy-editor-note">Payment record details are unavailable.</p>';
@@ -349,7 +349,7 @@ function renderOrder(order){
  const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
  const items=(order.items||[]).map(item=>escapeHtml(item.name)+(item.variantLabel?" — "+escapeHtml(item.variantLabel):"")+" × "+Number(item.quantity)).join("<br>");
  return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
-  '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
+  '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+' · '+escapeHtml(order.customer_phone||"Phone not provided")+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
   '<div class="review-card-meta"><span>Order value: '+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
   renderPaymentDetails(order.payment)+
   '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
