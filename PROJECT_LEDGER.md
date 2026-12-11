@@ -1054,3 +1054,16 @@ These URLs point to the same existing Preview deployment. The Store Manager rema
 - Live verification after migration: `GET /api/products` returned HTTP 200 (empty published catalogue); `GET /api/homepage-content` returned HTTP 200 with the existing collection media URLs; `GET /api/policies` returned HTTP 200; checkout status remains fail-closed (both providers disabled); `GET /api/email-retries` without authorization returned HTTP 401 as expected.
 - **Outstanding Preview data-binding blocker:** integration Preview branch still has zero `admin_users`; the development Preview branch has the existing owner account. No new Store Manager account was created and no password credential was copied. Do not claim existing manager login is available on this Preview until the Preview database is correctly bound to the existing manager data or the owner approves a secure account migration.
 - Production domain, Production database, DNS, billing and email activation were not changed. Checkout and email remain disabled.
+
+
+### Integration Preview database binding — resolved 2026-12-11
+
+- Preserved the original empty integration Preview branch as `preview/integration/release-reconciliation-empty-backup-20261211` (`br-empty-glitter-awejm12e`); it was not deleted.
+- Created replacement branch `preview/integration/release-reconciliation` (`br-orange-breeze-awq3191t`) from the populated development Preview branch `br-wandering-heart-aw72hnsu`. This preserves the existing owner account, catalogue, policies and homepage media without creating a second Store Manager account or copying password credentials.
+- Applied only the missing additive integration migration pieces on the replacement Preview branch: `orders.customer_phone` and `order_email_notifications` plus retry index. Existing payment-attempt and checkout-limit tables were already present on the development branch snapshot.
+- Replacement Preview branch read-only audit: 1 existing admin user, 3 products, 9 product images, 5 policies; homepage media record retained. Existing account was not recreated.
+- Fresh Vercel Preview deployment: `dpl_FC3GmxhqzJWuQEupp9MoXxBCHMkH`, URL `https://nexsora-storefront-z76g5ft58-nexora-apparel.vercel.app`, commit `daef75d18d538cfb08a248eb9488c0d854144626`, state READY.
+- Live smoke checks on this deployment: homepage, Shop, Product, Cart, Store Manager, order tracking, products API, homepage-content API, policies API and checkout-status all returned HTTP 200; admin setup-status returned `initialized:true`; order-tracking wrong-method guard returned 405; unauthenticated email-retry guard returned 401.
+- Checkout remains fail-closed for Paystack and Flutterwave; transactional email remains disabled. No customer emails sent.
+- Store Manager login form and initialized account are present on the correct database branch; interactive credential submission was not performed in this automated smoke test.
+- Production domain and Production database remain unchanged. Do not promote until remaining payment, email and product verification gates are completed.
