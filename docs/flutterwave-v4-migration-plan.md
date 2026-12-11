@@ -49,3 +49,13 @@ Owner action is required only after the v4 implementation is ready:
 - https://developer.flutterwave.com/v4/docs/webhooks
 - https://developer.flutterwave.com/v4/api/charges/charges_post
 - https://developer.flutterwave.com/v4/api/charges/charges_get
+
+
+## Implementation findings — 2026-12-11
+
+- Confirmed the v4 authentication contract: OAuth 2.0 client credentials grant at `https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token`; access tokens expire after 600 seconds. v4 API requests use Bearer access tokens. The existing v3 `FLW_SECRET_KEY` is not a substitute for the v4 client ID/client secret pair.
+- Confirmed the documented v4 collection flow is the Orchestrator direct-charge flow at `POST /orchestration/direct-charges`. It requires customer data and a payment_method object; the response may require PIN/OTP/additional fields or return a redirect_url next action. This is not a drop-in hosted payment-link endpoint equivalent to v3 `POST /v3/payments`.
+- Therefore the existing NEXSORA redirect-to-hosted-link checkout cannot be switched to v4 merely by changing API URLs. The v4 customer payment UX and supported methods must be designed against the Orchestrator response contract before any switch. Do not collect or store raw card details; use Flutterwave's documented encryption/nonce flow or a supported hosted UI integration.
+- Confirmed v4 webhook payload: top-level `type`, `id` (webhook ID), `timestamp`; `data.id` is a `chg_...` charge ID; `data.reference`; `data.status=succeeded`. Signature is Base64 HMAC-SHA256 of the exact raw request body using the dashboard webhook secret hash, in `flutterwave-signature`.
+- Implemented an isolated v4 webhook signature verifier and charge-ID validator in `lib/payments/provider-adapters.js`, with unit tests in `tests/provider-adapters.test.js`. These helpers are not yet wired into the live webhook handler or payment flow; v3 behavior remains unchanged. This is deliberately fail-closed until v4 charge verification and checkout are complete.
+- Official v4 references: https://developer.flutterwave.com/v4/docs/authentication ; https://developer.flutterwave.com/v4/docs/payment-orchestrator-flow ; https://developer.flutterwave.com/v4/docs/webhooks ; https://developer.flutterwave.com/v4/api/charges/charges_get .
