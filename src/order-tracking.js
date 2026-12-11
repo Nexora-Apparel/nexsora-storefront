@@ -6,7 +6,7 @@ function node(tag,text,className){const el=document.createElement(tag);if(text!=
 function renderOrder(order){
  result.replaceChildren();const heading=node("div",undefined,"tracking-result-heading");heading.append(node("h2","Order "+order.orderNumber),node("span",statusLabel(order.status),"tracking-status"));result.append(heading);
  const timeline=node("ol",undefined,"tracking-timeline");
- for(const [label,date,done] of [["Order confirmed",order.createdAt,true],["Being prepared",order.status==="paid"?null:order.updatedAt,["processing","shipped","delivered"].includes(order.status)],["Shipped",order.shippedAt,["shipped","delivered"].includes(order.status)],["Delivered",order.deliveredAt,order.status==="delivered"]]){
+ for(const [label,date,done] of [["Order confirmed",order.createdAt,true],["Being prepared",null,["processing","shipped","delivered"].includes(order.status)],["Shipped",order.shippedAt,["shipped","delivered"].includes(order.status)],["Delivered",order.deliveredAt,order.status==="delivered"]]){
   const li=node("li",undefined,done?"is-complete":"");li.append(node("strong",label),node("time",dateLabel(date)));timeline.append(li);
  }result.append(timeline);
  const shipment=node("section",undefined,"tracking-shipment");shipment.append(node("h3","Shipment details"));
