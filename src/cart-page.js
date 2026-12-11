@@ -246,6 +246,7 @@ paymentContinue.addEventListener("click", async () => {
     phone: customerFields.phone.value.trim(),
     shippingAddress: {
       countryCode: customerFields.countryCode.value.trim().toUpperCase(),
+      countryName: customerFields.countryName.value.trim(),
       line1: customerFields.line1.value.trim(),
       line2: customerFields.line2.value.trim(),
       city: customerFields.city.value.trim(),
