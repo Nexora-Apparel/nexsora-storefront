@@ -178,3 +178,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .auth-card{padding:27px 22px}
  .toolbar{gap:8px}
 }
+
+/* Order lifecycle and customer contact */
+.order-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 18px;padding:13px 14px;border:1px solid var(--line);background:#fff;border-radius:4px}
+.order-timeline span{display:grid;gap:5px;min-width:0;border-left:2px solid #d8c5bc;padding-left:9px}
+.order-timeline strong{font-size:10px;color:#55554e}
+.order-timeline small{font-size:10px;color:var(--muted);line-height:1.4}
+.order-card .review-card-head small{overflow-wrap:anywhere}
+@media(max-width:650px){.order-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
