@@ -1067,3 +1067,17 @@ These URLs point to the same existing Preview deployment. The Store Manager rema
 - Checkout remains fail-closed for Paystack and Flutterwave; transactional email remains disabled. No customer emails sent.
 - Store Manager login form and initialized account are present on the correct database branch; interactive credential submission was not performed in this automated smoke test.
 - Production domain and Production database remain unchanged. Do not promote until remaining payment, email and product verification gates are completed.
+
+
+## Stage: Checkout country and FX presentation refinement
+
+Updated: 2026-12-11
+
+- Removed the customer-facing two-letter ISO country-code text field. The delivery-country selector is now the single source for the internal ISO alpha-2 value and country name; customers do not type or see the technical ISO code.
+- Removed the duplicate country-name text field and the unsupported free-text "Other country" option. Current selectable delivery countries remain the supported list shown in checkout.
+- Phone number remains a plain telephone input; no country calling-code prefix is added by the checkout UI.
+- Removed the visible FX-conversion attribution paragraph from the payment dialog. The server-side daily USD/NGN quote remains sourced from ExchangeRate-API Open Access at `https://open.er-api.com/v6/latest/USD`, validated for freshness (maximum 36 hours), and used for NGN payment totals. No FX fee or markup is applied.
+- Existing provider recommendation logic remains country-based: Paystack for Nigeria and Flutterwave outside Nigeria, with fallback only when the preferred provider is unavailable. The popup continues to show available provider options and marks the recommendation.
+- Payment release gates remain closed; no payment provider was activated and no production configuration was changed.
+- Implementation commits: `fb52c768a14a26a7f827278abc999310ebc98309`, `ed17b31c8872fc7fcc8641e831dcd4f10859231d`, plus the country-selector consolidation commits recorded in branch history.
+- Validation and Preview deployment are pending.
