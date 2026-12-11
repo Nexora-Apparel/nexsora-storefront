@@ -1101,15 +1101,15 @@ Updated: 2026-12-11
 **Status: COMPLETE — source integration, CI, and updated Preview runtime smoke checks passed.**
 
 - Audited PR #4 and integration branch. PR remains open and mergeable; no unresolved inline review threads were returned.
-- Final Stage 1 source head at audit: `68ae0ac1f2a507c51daa2b1d0c9a8d41955598d2`.
+- Final Stage 1 source head at audit: `63c3bf7f5b98f6285bb0ce1808dcbec6dd373849` (ledger update included).
 - Corrected Flutterwave callback transaction-ID validation. The prior escaped regular expression rejected numeric IDs; a strict reusable validator now accepts only 1–30 decimal digits. Added regression coverage.
 - Corrected transactional sender identity from the mistyped `notifications.shopnexsora.store` to the configured authenticated `notifications.nexsora.store`. Updated the sender-domain test.
 - Strengthened paid-order reconciliation. The repository now locks the matching pending order and payment attempt, updates the order to paid first, and only then marks the attempt successful. Added a SQL-shape regression test for the paired transition.
 - Expanded `.github/workflows/validate-storefront.yml` to run the complete Node.js test suite via `npm test`, rather than only the DSers CSV tests.
-- CI push run #484, ID `48804095519`, for source SHA `68ae0ac1f2a507c51daa2b1d0c9a8d41955598d2`: syntax checks passed, relative CommonJS import checks passed, **73 tests passed, 0 failed**. Run URL: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48804095519.
-- Vercel Preview deployment `dpl_F4zgbFC1SzjmQ6J2z353bXrVca23` is **READY** for the same source SHA. URL: https://nexsora-storefront-8vzdx9so1-nexora-apparel.vercel.app/.
-- Preview smoke checks on the new deployment returned HTTP 200 for homepage, Shop, Cart, existing Store Manager login page, order tracking, dedicated Store Policies page, `/api/products`, `/api/homepage-content`, and `/api/policies`.
-- `/api/products` returned the existing published catalogue. `/api/checkout-status?country=NG` returned HTTP 200 with Paystack, Flutterwave, and order creation all disabled, as intended. No order, payment, or email was created or sent. Existing Store Manager credential login was not submitted.
+- CI push run #488, ID `48804328614`, for source SHA `63c3bf7f5b98f6285bb0ce1808dcbec6dd373849`: syntax checks passed, relative CommonJS import checks passed, **74 tests passed, 0 failed**. Run URL: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48804328614.
+- Vercel Preview deployment `dpl_5jivaUrXinEzFhuQBV4C1opj2JWj` is **READY** for the same source SHA. URL: https://nexsora-storefront-l2hqufrm3-nexora-apparel.vercel.app/.
+- Preview smoke checks on the latest deployment returned HTTP 200 for homepage, Shop, Cart, existing Store Manager login page, order tracking, dedicated Store Policies page, `/api/products`, `/api/homepage-content`, and `/api/policies`.
+- `/api/products` returned the existing published catalogue. `/api/checkout-status?country=NG` returned HTTP 200 with Paystack, Flutterwave, and order creation all disabled, as intended. The latest deployment returned HTTP 200 on all 10 smoke-test routes; `/api/products` returned 2 published products. No order, payment, or email was created or sent. Existing Store Manager credential login was not submitted.
 - Investigated the historical failed Vercel deployment `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x`: it failed on obsolete source SHA `267a9528b46da22ac02399a15dfadb8542b612bf` because that old deployment contained more than the Hobby 12-function limit. It is not appropriate to redeploy that obsolete source. The corrected monolithic integration branch now deploys successfully with the current source SHA above.
 - Existing Vercel project configuration, Production environment, Production database, DNS, billing, and plan were not changed.
 
