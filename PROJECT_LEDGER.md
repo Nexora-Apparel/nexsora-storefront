@@ -1109,3 +1109,14 @@ Updated: 2026-12-09
 - No new Store Manager, dashboard, login, authentication route, role, or admin account was introduced. No fulfilment transitions or customer email behaviour changed.
 - Source commits: API `1eb879711d9eaa9c3a9ba048f3baf918f8ce59ad`; existing manager UI `931a2d74f2a2a4b83b0c3563bd885fbd15b7ad71`.
 - This is an admin visibility improvement only. It does not enable checkout, create payments, alter provider release gates, or modify Production. CI validation is required before this stage is marked passed.
+
+
+## Stage: Checkout and Store Manager visual refinement — 11 Dec 2026
+
+- Refined the existing cart and payment-method dialog presentation in `src/styles/catalogue.css`: improved spacing, hierarchy, controls, provider selection states, status messaging, and small-screen layout.
+- Refined the existing Store Manager in `admin/admin.css`: improved workspace spacing, navigation, metric cards, forms, tables, review/order cards, payment-record visibility, focus states and responsive layouts.
+- Preserved existing page structure, branding, route paths, authentication, monolithic API architecture and payment release gates.
+- CSS-only changes; no payment activation, order creation, provider configuration, Production changes, or new manager/login.
+- Commits: `1a6b910161b896ad06f8ee05f6fccf9e0d291c5f` (cart/payment presentation), `162ac2b901208007dd6ee92161aa97d634dea387` (Store Manager presentation).
+- These changes are on `feat/flutterwave-checkout-foundation`; they are not deployed. The feature branch remains diverged from `development/storefront-build` and must be synchronized/reviewed before integration.
+- Deployment retry remains deferred; no Vercel deployment was initiated by this stage.
