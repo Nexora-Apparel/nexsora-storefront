@@ -1250,3 +1250,14 @@ Updated: 2026-12-11
 - These helpers are not wired into the active handler; v3 checkout/webhook behavior is unchanged. No v4 payment initialization, charge verification, Preview deployment, dashboard switch, or payment activation has occurred.
 - Corrected v4 integration architecture: OAuth 2.0 client credentials, 600-second access tokens, and the Orchestrator direct-charge flow requiring customer and payment_method objects. This is not a drop-in hosted-link equivalent to the existing v3 checkout. A compatible customer payment UX must be designed and tested before switching the dashboard.
 - Owner action remains deferred: do not switch Flutterwave to v4 yet. Preview payment flags remain false; Production untouched.
+
+
+
+### Flutterwave v4 OAuth and charge verification implementation — 2026-12-11
+- Added Preview-oriented v4 OAuth client-credentials token acquisition with 600-second token caching and a 60-second refresh buffer; credentials are read only from `FLW_V4_CLIENT_ID` and `FLW_V4_CLIENT_SECRET`. No credential values are logged.
+- Added v4 sandbox charge retrieval at `GET https://developersandbox-api.flutterwave.com/charges/{id}` and strict verification of `chg_...` ID, reference, succeeded status, amount and currency. Existing v3 verification path remains the default unless `FLW_API_VERSION=v4` is explicitly set.
+- Wired the webhook handler to choose v4 raw-body signature verification and v4 event fields only when `FLW_API_VERSION=v4`; otherwise existing v3 `verif-hash` behavior remains unchanged.
+- Added OAuth/charge verification tests and v4 webhook tests. First CI run exposed 3 failing v4 tests: the v4 branch was placed after the v3 numeric-ID guard, v4 still required the v3 secret key, and one test expected an unsupported underscore in the charge ID. These defects were corrected in commits `2c926d820be622687b9d24e50d02d06478faf48a` and `ec081805f7603e6adc13932ec4833a0829dac72a`.
+- Latest CI rerun for the corrected commits is pending/not yet observed. No passing claim until run completion.
+- Important remaining blocker: v4 checkout initiation is not implemented. Flutterwave's documented v4 Orchestrator is a direct-charge flow requiring customer and payment-method data, and its response may require further authorization or a redirect. Existing NEXSORA checkout creates a v3 hosted payment link; do not switch the dashboard or enable checkout until a compatible v4 customer payment UX and full sandbox E2E are implemented.
+- No Preview deployment, dashboard switch, payment activation, Production config change, live charge, order or email occurred.
