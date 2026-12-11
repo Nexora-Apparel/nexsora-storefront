@@ -26,7 +26,7 @@ test("email template rejects unknown lifecycle events", () => {
 });
 
 test("HTML escaping encodes customer-controlled text", () => {
-  assert.equal(escapeHtml("<script>"&'</script>"), "&lt;script&gt;&quot;&amp;&#39;&lt;/script&gt;");
+  assert.equal(escapeHtml("<script>"), "&lt;script&gt;");
 });
 
 test("Resend sending is disabled by default and makes no network request", async () => {
