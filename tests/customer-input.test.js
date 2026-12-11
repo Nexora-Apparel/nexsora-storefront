@@ -8,7 +8,7 @@ const valid = {
   email: "Buyer@Example.com", name: "Amina Bello", phone: "+234 801 234 5678",
   shippingAddress: {
     line1: "14 Marina Road", line2: "", city: "Lagos",
-    region: "Lagos", postalCode: "100001", countryCode: "ng"
+    region: "Lagos", postalCode: "100001", countryCode: "ng", countryName: "Nigeria"
   }
 };
 
@@ -16,6 +16,7 @@ test("customer and shipping details are normalized", () => {
   const result = validateCheckoutCustomer(valid);
   assert.equal(result.email, "buyer@example.com");
   assert.equal(result.shippingAddress.countryCode, "NG");
+  assert.equal(result.shippingAddress.countryName, "Nigeria");
   assert.equal(result.shippingAddress.line2, "");
 });
 
