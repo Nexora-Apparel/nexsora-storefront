@@ -21,7 +21,7 @@ test("order email content is event-specific and contains no supplier/internal fi
   assert.doesNotMatch(email.text, /supplier|internal/i);
   assert.match(email.html, /&lt;Buyer&gt;/);
   assert.equal(email.replyTo, "hello@shopnexsora.store");
-  assert.match(email.from, /orders@notifications\.shopnexsora\.store/);
+  assert.match(email.from, /orders@notifications\.nexsora\.store/);
 });
 
 test("email template rejects unknown lifecycle events", () => {
