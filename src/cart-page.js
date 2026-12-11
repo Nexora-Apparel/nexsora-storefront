@@ -127,17 +127,7 @@ function renderPaymentChoices() {
   providerOptions.replaceChildren();
   const providers = checkoutStatus?.providers || [];
   const enabled = providers.filter((provider) => provider.enabled === true);
-  if (!enabled.length) {
-    const note = document.createElement("p");
-    note.className = "payment-unavailable";
-    note.textContent = "No payment provider is enabled for checkout yet. Your payment options will appear here after account approval and final testing.";
-    providerOptions.append(note);
-    selectedProvider = null;
-    paymentCurrency.disabled = true;
-    paymentCurrency.replaceChildren(new Option("No available currency", ""));
-    paymentContinue.disabled = true;
-    return;
-  }
+  const preferredProvider = currentCountryCode() === "NG" ? "paystack" : "flutterwave";
 
   for (const provider of providers) {
     const button = document.createElement("button");
@@ -150,7 +140,7 @@ function renderPaymentChoices() {
     const detail = document.createElement("span");
     detail.textContent = provider.enabled ? provider.currencies.join(" / ") : "Not available yet";
     button.append(title, detail);
-    if (provider.enabled && checkoutStatus.recommendedProvider === provider.id) {
+    if (preferredProvider === provider.id) {
       const tag = document.createElement("small");
       tag.textContent = currentCountryCode() === "NG" ? "Recommended in Nigeria" : "Recommended internationally";
       button.append(tag);
@@ -161,6 +151,17 @@ function renderPaymentChoices() {
       renderPaymentCurrencies();
     });
     providerOptions.append(button);
+  }
+  if (!enabled.length) {
+    selectedProvider = null;
+    paymentCurrency.disabled = true;
+    paymentCurrency.replaceChildren(new Option("No available currency", ""));
+    paymentContinue.disabled = true;
+    const note = document.createElement("p");
+    note.className = "payment-unavailable";
+    note.textContent = "Payments are not enabled yet. Both methods are shown for reference; no order or payment can be submitted.";
+    providerOptions.append(note);
+    return;
   }
   if (!enabled.some((provider) => provider.id === selectedProvider)) {
     selectedProvider = checkoutStatus.recommendedProvider && enabled.some((p) => p.id === checkoutStatus.recommendedProvider)
