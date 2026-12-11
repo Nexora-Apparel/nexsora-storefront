@@ -1151,3 +1151,15 @@ Updated: 2026-12-09
 - Validation follow-up: run `48712248751` (run #344) passed API syntax, browser syntax and import checks but exposed four checkout-service test fixtures that lacked the newly required country-name field (50 passed, 4 failed). Updated the shared service fixture and added assertions that phone and country name are retained in the persisted order snapshot; rerun required before marking this stage green.
 
 - Validation rerun passed: GitHub Actions run `48712291522` (run #346), 54 tests passed, 0 failed; API/handler syntax, browser syntax and relative CommonJS imports also passed on the corrected checkout fixture commit. Migration `0013_customer_delivery_contact.sql` remains unapplied pending Preview database review.
+
+
+## Existing Store Manager — order history and operational reporting — 11 Dec 2026
+
+- Extended the existing authenticated `GET /api/admin/orders` endpoint with validated date-range filters, bounded server-side pagination (25 per page, maximum page size 100), and search across order number, customer name and email.
+- Added report aggregates for payment-verified orders: total order count, catalogue order value in USD cents, and separate counts for the existing fulfilment states (`paid`, `processing`, `shipped`, `delivered`). Payment verification remains a separate condition from fulfilment state.
+- Added a filtered order count for pagination so selecting one fulfilment stage does not inflate the page count using other stages. Summary totals remain grouped across all fulfilment stages for the selected search/date range.
+- Extended the current Orders & fulfilment view with date filters, report metrics, and Previous/Next pagination. Existing order cards, manual fulfilment controls, authentication, routes, and page structure are retained; styling follows the current Store Manager visual system.
+- Added pure query validation and unit tests for pagination bounds, valid inclusive date ranges, invalid dates, reversed ranges, and unsafe pagination values.
+- Source commits: `aad25b94d080960277b24c6635d645f9d4384392` (query parser), `fe2ff287cf6582ea9e900cd63317a054a09a325c` (tests), `9072a77867a5e6c02b2e9ba3410be8b0c3d60a9d` (report API), `3976c7555b6fcbbef52ad67d03fa27e561ef6cb3` (status-filtered pagination count), `83c4440dc3123ef107742219edccd4eeb09fe5d4` (existing manager markup), `d9962259ce31ca359885361a2997cad3d765102f` and `34464989496022e60d7abe9ccec6b8fd8ec50ae0` (existing manager behaviour), `d6f9a185411df534bee0e3b50e04bf1ed33e80a4` and `3afab1fab6826801da4737b15d82fca4e90e18ca` (responsive styling and metric layout).
+- GitHub Actions run `48712862060` (run #357) completed successfully on head `3afab1fab6826801da4737b15d82fca4e90e18ca`: **58 tests passed, 0 failed**; monolith API/handler syntax, browser syntax, and relative CommonJS import validation passed.
+- No deployment or database migration was applied. Checkout/payment release gates remain closed; Production resources remain untouched. PR #2 remains draft and unmerged; branch synchronization is still outstanding.
