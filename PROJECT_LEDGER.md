@@ -1122,3 +1122,56 @@ Updated: 2026-12-11
 5. Complete the remaining Preview browser interaction checks, then merge and promote only after all release gates pass.
 
 **Release gates remain closed:** `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, and `NEXSORA_EMAIL_ENABLED` were not enabled by this stage.
+
+
+## Stage 2: Preview, payment, email and Production database readiness — 2026-12-11
+
+**Status: PARTIAL — source fixes and migration rehearsal completed; live provider credentials, Production data provisioning, and a fresh Preview deployment remain blocked.**
+
+### Source changes
+- Added support for Paystack's current `Paystack-Signature` header, preferring it over legacy `x-paystack-signature`; timestamped raw-body HMAC-SHA512 verification remains enforced by the adapter. Legacy signature support remains for integrations not yet migrated.
+- Updated the cart payment dialog to always display both Paystack and Flutterwave, with Paystack recommended for NG and Flutterwave for non-NG countries. Both remain visibly disabled until server-side release gates and provider credentials are verified.
+- Corrected the transactional sender to `orders@notifications.shopnexsora.store`, matching the Resend domain actually verified for the `shopnexsora.store` domain. The similarly named unverified typo domain `notifications.shopnexora.store` remains untouched.
+- Added a Vercel Schedules static path schedule named `nexsora-order-email-retries`, every 15 minutes, GET `/api/email-retries`, jitter 15 minutes. The route continues to require a bearer `CRON_SECRET`; email sending remains disabled unless `NEXSORA_EMAIL_ENABLED=true`.
+- Added a production-only sensitive `CRON_SECRET` in Vercel. This does not enable email delivery. The Preview `RESEND_API_KEY` value cannot be retrieved by the connected Vercel environment-variable API, so no Production Resend key was copied or created.
+- Latest source head for this Stage 2 source/config set: `5bec0c724517e20b9df03c1282ed3cce23722ece`.
+- GitHub CI push run #502, ID `48807503422`, and PR run #503, ID `48807518861`, passed. Syntax checks and relative-import validation passed; **75 tests passed, 0 failed**. Push run: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48807503422.
+
+### Preview deployment limitation
+- Latest deployed Preview remains `dpl_3bsvrweVVqmoeGkH9Tzr62bx6Q6C` at https://nexsora-storefront-b4f93ekb9-nexora-apparel.vercel.app/, source SHA `43020bd29493f4173155325b5f78f209fcd684f2`. It does not contain the later cart UI, corrected email sender or Schedules changes.
+- A new Preview deployment for source SHA `5bec0c724517e20b9df03c1282ed3cce23722ece` was requested but Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No quota bypass, CLI workaround, billing or plan change was attempted. A fresh Preview build and browser interaction check must wait until the quota resets.
+
+### Provider environment audit (names and targets only; secret values were not retrieved)
+- `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` exist only in Production environment metadata. Their values were not inspected; do not assume they are test keys.
+- No Preview Paystack sandbox keys or Paystack webhook signing secret are configured.
+- No `FLW_SECRET_KEY` or `FLW_WEBHOOK_SECRET_HASH` variables are configured.
+- No checkout release flags or `NEXSORA_CHECKOUT_CALLBACK_URL` are configured. No payment/order release gates were opened.
+- Provider sandbox E2E testing is therefore blocked until the user configures test credentials and webhook secrets in Preview. Required tests include successful, failed, cancelled, duplicate webhook, reference/amount/currency mismatch, and reconciliation idempotency.
+- Flutterwave's official v3 docs require verifying the provider transaction by ID and checking tx_ref, successful status, currency and amount before granting value; the code does this with exact amount matching. Account-specific USD acceptance and settlement currency still require verification in the merchant dashboard/provider account. References: https://developer.flutterwave.com/docs/transaction-verification and https://developer.flutterwave.com/docs/webhooks.
+- Paystack current webhook docs require the raw body, timestamp tolerance, HMAC-SHA512 with the webhook signing secret and the `Paystack-Signature` header; the handler now reads this header. Reference: https://paystack.com/docs/payments/webhooks/.
+
+### Production database audit and safe rehearsal
+- Production/default Neon branch: `br-sparkling-scene-aw9rrrrt`. Read-only audit found 0 products, 0 admin users and 0 orders; the current Preview branch has 3 products, 9 product images, 5 store policies, one homepage-content row and 1 existing admin user.
+- Production schema was missing migration additions from `0007` through `0014`, including fulfilment fields, private supplier stock fields, homepage content, product variants, payment attempts, checkout rate limits, customer phone and the email outbox.
+- Created a point-in-time, no-compute Production snapshot branch: `backup/pre-production-release-20261211`, ID `br-falling-term-awn0m8fz`, parent `br-sparkling-scene-aw9rrrrt`, state READY.
+- Created a separate migration rehearsal branch: `staging/release-migration-rehearsal-20261211`, ID `br-small-art-awox8h70`, parent `br-sparkling-scene-aw9rrrrt`.
+- Applied migrations `0007` through `0014` to the rehearsal branch only. All eight migration scripts executed successfully. Verified expected order, product, order-item, payment-attempt, checkout-limit, email-outbox and homepage-content columns, constraints and indexes.
+- No schema migration, product/policy/admin data copy, or other write was made to the Production/default branch.
+- Production data provisioning remains a release blocker: the published catalogue, images, policies, homepage content and existing Store Manager account must be migrated/created safely before promotion. Existing admin password hashes/sessions must not be copied without explicit approval; no account was copied.
+
+### Email configuration
+- Resend domain `notifications.shopnexsora.store` is verified and sending-enabled. Sender code now matches it.
+- Preview has `RESEND_API_KEY`, `CRON_SECRET`, and `NEXSORA_EMAIL_ENABLED=false` in environment metadata. Production has a new `CRON_SECRET`, but no `RESEND_API_KEY` and no explicit enable flag; sending therefore remains off.
+- No test or customer emails have been sent.
+- Before enabling email, configure a sending-only Resend key for Production, verify the schedule after a Production release, and run a controlled transactional delivery test with approval.
+
+### Remaining release blockers
+1. Vercel daily deployment quota: wait for reset, then deploy latest SHA `5bec0c724517e20b9df03c1282ed3cce23722ece` to Preview and verify payment popup, admin, tracking and policies.
+2. Add Paystack test public/secret keys and webhook signing secret to Preview; add Flutterwave test secret and webhook hash; set Preview callback URL. Keep all release flags false until sandbox tests pass.
+3. Verify Flutterwave account-specific USD charging and settlement details; do not equate USD display/charge with USD settlement.
+4. Add Production Resend sending-only API key; keep email disabled until a controlled delivery test is approved.
+5. Review the migration rehearsal results and prepare an explicit, reversible Production migration plan for `0007`–`0014`.
+6. Safely provision the Production catalogue, images, policies, homepage content and first Store Manager owner account. Production currently has no products or admin users.
+7. Complete Production backup/rollback review, then open payment/email gates only after all tests pass.
+
+**Release gates remain closed. Production branch remains unchanged.**
