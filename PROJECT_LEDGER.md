@@ -945,3 +945,15 @@ Updated: 2026-12-09
 - Final code commit: `96121a4a50ac403f2fa4507354130c80d8cc850a`.
 - GitHub Actions run `48447050407` completed successfully on that exact commit: syntax checks passed and 9/9 tests passed (6 variant-cart, 3 DSers CSV).
 - Vercel Preview deployment remains blocked by the recorded 24-hour API deployment quota. The final code is not yet present in the currently deployed Preview URL; no production deployment was attempted.
+
+
+### Storefront consistency audit — FAQ runtime defect correction (2026-12-11)
+
+- Continued the storefront-wide header/footer/navigation audit from the existing `development/storefront-build` branch. No shared-layout refactor was introduced; existing static HTML rendering and the monolithic application architecture were preserved.
+- Identified a concrete FAQ-page runtime defect: a trailing inline script unconditionally accessed `document.querySelector("#year").textContent`, but the FAQ page has no `#year` element. This raised a TypeError after page parsing. Removed only that invalid script; no visible FAQ content or navigation was changed.
+- Fix commit: `5bb715fdbb5bb66ac1a18f5f4cb90be91fd4c592` (`faq/index.html`).
+- GitHub Actions validation run `48707442011` completed successfully (workflow conclusion: success).
+- Vercel Preview deployment `dpl_8NsQSSFQDZjJ6PZNmq8wjdFv6nrr` reached `READY` for the exact fix commit. Preview URL: `https://nexsora-storefront-if6zs3tm3-nexora-apparel.vercel.app`.
+- No Production deployment, database, checkout, authentication, Store Manager, or domain settings were changed.
+- Outstanding audit item: support/footer email references still use `hello@shopnexsora.store`, which the owner has identified as unrelated to this project. No replacement was invented or published. Confirm a project-owned support email before changing those references.
+- Next: complete runtime checks for the current Preview's homepage, shop, product, cart, FAQ and policies routes; audit page-specific mobile navigation and broken internal destinations. Keep Production untouched.
