@@ -96,24 +96,202 @@ function render() {
   subtotal.textContent = formatUsd(calculateCartSubtotal(valid, catalogue));
 }
 
-async function loadCheckoutStatus() {
+const paymentDialog = document.querySelector("#payment-method-dialog");
+const paymentCountry = document.querySelector("#payment-country");
+const providerOptions = document.querySelector("#payment-provider-options");
+const paymentCurrency = document.querySelector("#payment-currency");
+const finalAmount = document.querySelector("#payment-final-amount");
+const paymentStatus = document.querySelector("#payment-dialog-status");
+const paymentContinue = document.querySelector("#payment-continue");
+const customerFields = {
+  name: document.querySelector("#customer-name"),
+  email: document.querySelector("#customer-email"),
+  phone: document.querySelector("#customer-phone"),
+  countryName: document.querySelector("#customer-country-name"),
+  countryCode: document.querySelector("#customer-country-code"),
+  line1: document.querySelector("#customer-address-line1"),
+  line2: document.querySelector("#customer-address-line2"),
+  city: document.querySelector("#customer-city"),
+  region: document.querySelector("#customer-region"),
+  postalCode: document.querySelector("#customer-postal-code")
+};
+let checkoutStatus = null;
+let selectedProvider = null;
+
+function currentCountryCode() {
+  const entered = customerFields.countryCode.value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(entered) ? entered : (paymentCountry.value === "OTHER" ? "" : paymentCountry.value);
+}
+
+function renderPaymentChoices() {
+  providerOptions.replaceChildren();
+  const providers = checkoutStatus?.providers || [];
+  const enabled = providers.filter((provider) => provider.enabled === true);
+  if (!enabled.length) {
+    const note = document.createElement("p");
+    note.className = "payment-unavailable";
+    note.textContent = "No payment provider is enabled for checkout yet. Your payment options will appear here after account approval and final testing.";
+    providerOptions.append(note);
+    selectedProvider = null;
+    paymentCurrency.disabled = true;
+    paymentCurrency.replaceChildren(new Option("No available currency", ""));
+    paymentContinue.disabled = true;
+    return;
+  }
+
+  for (const provider of providers) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "payment-provider-option";
+    button.disabled = provider.enabled !== true;
+    button.setAttribute("aria-pressed", String(selectedProvider === provider.id));
+    const title = document.createElement("strong");
+    title.textContent = provider.label;
+    const detail = document.createElement("span");
+    detail.textContent = provider.enabled ? provider.currencies.join(" / ") : "Not available yet";
+    button.append(title, detail);
+    if (provider.enabled && checkoutStatus.recommendedProvider === provider.id) {
+      const tag = document.createElement("small");
+      tag.textContent = currentCountryCode() === "NG" ? "Recommended in Nigeria" : "Recommended internationally";
+      button.append(tag);
+    }
+    button.addEventListener("click", () => {
+      selectedProvider = provider.id;
+      renderPaymentChoices();
+      renderPaymentCurrencies();
+    });
+    providerOptions.append(button);
+  }
+  if (!enabled.some((provider) => provider.id === selectedProvider)) {
+    selectedProvider = checkoutStatus.recommendedProvider && enabled.some((p) => p.id === checkoutStatus.recommendedProvider)
+      ? checkoutStatus.recommendedProvider : enabled[0].id;
+  }
+  paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedProvider;
+  renderPaymentCurrencies();
+}
+
+function renderPaymentCurrencies() {
+  const provider = (checkoutStatus?.providers || []).find((item) => item.id === selectedProvider && item.enabled);
+  paymentCurrency.replaceChildren();
+  if (!provider) {
+    paymentCurrency.disabled = true;
+    paymentCurrency.append(new Option("Select a provider first", ""));
+    return;
+  }
+  paymentCurrency.disabled = provider.currencies.length < 2;
+  for (const currency of provider.currencies) {
+    paymentCurrency.append(new Option(currency, currency, false, currency === provider.defaultCurrency));
+  }
+  if (provider.id === "paystack") {
+    paymentCurrency.value = "NGN";
+    paymentCurrency.disabled = true;
+  } else {
+    paymentCurrency.value = provider.currencies.includes("USD") ? "USD" : provider.defaultCurrency;
+  }
+  updateFinalAmount();
+}
+
+function updateFinalAmount() {
+  const currency = paymentCurrency.value;
+  if (currency === "USD") {
+    finalAmount.textContent = "Current bag subtotal: " + formatUsd(calculateCartSubtotal(cart, catalogue)) + ". Final payable amount, delivery and taxes will be recalculated by the server.";
+  } else if (currency === "NGN") {
+    finalAmount.textContent = "NGN total will be calculated by the server using an approved exchange-rate policy. No estimated rate is being displayed.";
+  } else {
+    finalAmount.textContent = "Final amount will be confirmed before payment.";
+  }
+}
+
+async function refreshCheckoutStatus() {
   try {
-    const response = await fetch("/api/checkout-status", { headers: { Accept: "application/json" } });
-    if (!response.ok) return;
-    const status = await response.json();
-    checkoutButton.disabled = true;
-    checkoutButton.textContent = "Checkout — Coming Soon";
-    checkoutNote.textContent = status.enabled === true
-      ? "The payment readiness flags are set, but the server-side checkout and payment verification flow still needs implementation and testing. Payments remain disabled."
-      : status.message;
+    const response = await fetch("/api/checkout-status?country=" + encodeURIComponent(currentCountryCode()), { headers: { Accept: "application/json" }, cache: "no-store" });
+    if (!response.ok) throw new Error("Checkout status request failed");
+    checkoutStatus = await response.json();
+    renderPaymentChoices();
+    paymentStatus.textContent = checkoutStatus.canSubmitOrder === true
+      ? "Your details will be validated and the final total confirmed before secure payment."
+      : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
+    checkoutNote.textContent = checkoutStatus.enabled === true
+      ? "Payment providers are configured, but checkout remains disabled until server-side order creation, pricing, delivery, tax and payment verification tests pass."
+      : checkoutStatus.message;
   } catch {
-    checkoutButton.disabled = true;
+    checkoutStatus = null;
+    providerOptions.textContent = "Payment availability could not be verified. No provider can be selected.";
+    paymentCurrency.disabled = true;
+    paymentContinue.disabled = true;
     checkoutNote.textContent = "Checkout status could not be verified. Payment remains disabled.";
   }
 }
 
+checkoutButton.addEventListener("click", async () => {
+  if (typeof paymentDialog.showModal === "function") {
+    paymentDialog.showModal();
+    await refreshCheckoutStatus();
+  }
+});
+paymentCountry.addEventListener("change", refreshCheckoutStatus);
+paymentCurrency.addEventListener("change", updateFinalAmount);
+customerFields.countryCode.addEventListener("input", () => {
+  customerFields.countryCode.value = customerFields.countryCode.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
+  refreshCheckoutStatus();
+});
+paymentContinue.addEventListener("click", async () => {
+  if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !paymentCurrency.value) {
+    paymentStatus.textContent = "Checkout is not enabled yet. No order or payment has been created.";
+    return;
+  }
+  const customer = {
+    name: customerFields.name.value.trim(),
+    email: customerFields.email.value.trim(),
+    phone: customerFields.phone.value.trim(),
+    shippingAddress: {
+      countryCode: customerFields.countryCode.value.trim().toUpperCase(),
+      countryName: customerFields.countryName.value.trim(),
+      line1: customerFields.line1.value.trim(),
+      line2: customerFields.line2.value.trim(),
+      city: customerFields.city.value.trim(),
+      region: customerFields.region.value.trim(),
+      postalCode: customerFields.postalCode.value.trim()
+    }
+  };
+  if (!Object.values(customerFields).every((field) => field.reportValidity())) return;
+  const items = cart.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity }));
+  if (!items.length) {
+    paymentStatus.textContent = "Your shopping bag is empty.";
+    return;
+  }
+  paymentContinue.disabled = true;
+  paymentStatus.textContent = "Validating your order and preparing secure checkout…";
+  try {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        customer,
+        items,
+        provider: selectedProvider,
+        currency: paymentCurrency.value,
+        idempotencyKey: globalThis.crypto.randomUUID()
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || result.ok !== true || typeof result.checkoutUrl !== "string" ||
+        !/^https:\/\//i.test(result.checkoutUrl)) {
+      throw new Error(result.error || "checkout_request_failed");
+    }
+    globalThis.location.assign(result.checkoutUrl);
+  } catch (error) {
+    paymentStatus.textContent = error.message === "checkout_not_ready" || error.message === "order_creation_release_gate_closed"
+      ? "Checkout is not enabled yet. No payment was taken."
+      : "We could not prepare checkout. Your bag is unchanged; please try again later.";
+    paymentContinue.disabled = false;
+  }
+});
+
+
 subscribeToCart((next) => { cart = next; render(); });
 loadActiveProducts().then((items) => { catalogue = items; render(); });
-loadCheckoutStatus();
+refreshCheckoutStatus();
 
 mountWhatsAppContact();
