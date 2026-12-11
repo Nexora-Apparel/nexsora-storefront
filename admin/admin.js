@@ -386,12 +386,13 @@ const orderNextPage=document.querySelector("#order-next-page");
 function renderOrderReportSummary(summary={}){
  const stages=summary.byStatus||{};
  const money=value=>usd.format(Number(value||0)/100);
- const combined=(stages.processing?.count||0)+(stages.shipped?.count||0)+(stages.delivered?.count||0);
  orderReportSummary.innerHTML=[
   ["Verified orders",Number(summary.totalOrders||0).toLocaleString("en-US")],
   ["Order value (USD)",money(summary.totalOrderValueUsdCents)],
   ["Awaiting processing",Number(stages.paid?.count||0).toLocaleString("en-US")],
-  ["Processing / shipped / delivered",combined.toLocaleString("en-US")]
+  ["Processing",Number(stages.processing?.count||0).toLocaleString("en-US")],
+  ["Shipped",Number(stages.shipped?.count||0).toLocaleString("en-US")],
+  ["Delivered",Number(stages.delivered?.count||0).toLocaleString("en-US")]
  ].map(([label,value])=>'<article class="metric"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
 }
 async function loadOrders(){
