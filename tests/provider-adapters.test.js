@@ -170,3 +170,24 @@ test("Paystack webhook prefers the current signature header and supports legacy 
   assert.equal(getPaystackSignatureHeader({ "x-paystack-signature": "legacy" }), "legacy");
   assert.equal(getPaystackSignatureHeader({}), "");
 });
+test("Flutterwave verification accepts only matching successful transaction ID, reference, amount and currency", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async url => {
+    assert.equal(url, "https://api.flutterwave.com/v3/transactions/789/verify");
+    return Response.json({ status: "success", data: {
+      id: 789, status: "successful", tx_ref: "nxf-test-12345678", amount: "19.99", currency: "USD"
+    } });
+  };
+  try {
+    const input = { provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "789", expectedAmountMinor: 1999, expectedCurrency: "USD" };
+    const verified = await verifyPayment(input, baseEnv);
+    assert.equal(verified.verified, true);
+    assert.equal(verified.providerTransactionId, "789");
+    const wrongReference = await verifyPayment({ ...input, reference: "nxf-other-12345678" }, baseEnv);
+    assert.equal(wrongReference.verified, false);
+    const wrongCurrency = await verifyPayment({ ...input, expectedCurrency: "NGN" }, baseEnv);
+    assert.equal(wrongCurrency.verified, false);
+    const wrongAmount = await verifyPayment({ ...input, expectedAmountMinor: 2000 }, baseEnv);
+    assert.equal(wrongAmount.verified, false);
+  } finally { global.fetch = originalFetch; }
+});
