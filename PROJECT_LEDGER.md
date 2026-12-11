@@ -1225,3 +1225,15 @@ Updated: 2026-12-11
 - Started fresh Preview redeployment `dpl_AC6kv91DBvpMfStSMnj9wYqSCDud` at URL `https://nexsora-storefront-709f2azxt-nexora-apparel.vercel.app` to load the fail-closed Preview settings. Deployment status at ledger update: INITIALIZING.
 - No test charge, customer order, email, Production migration, or Production deployment was performed.
 - Next gates: configure Paystack Test Mode signing secret; confirm Flutterwave dashboard signature protocol and handler compatibility; validate provider Test Mode credentials without charging; run signed webhook and payment reconciliation E2E tests; only then enable Preview checkout and order creation.
+
+
+## Stage: Flutterwave v4 migration assessment — 2026-12-11
+
+- Added `docs/flutterwave-v4-migration-plan.md` in commit `e95ebc4d7bb2b172f83e61178cf355c4a6090483`.
+- Official v4 documentation confirms this is a broader API migration, not only a webhook change: OAuth 2.0 client-credentials authentication; separate sandbox and production hosts; v4 customer/payment-method/charge resources; charge IDs such as `chg_...`; and v4 webhook envelope fields `type`, top-level `id`/ `timestamp`, `data.reference`, and `data.status=succeeded`.
+- v4 webhook authentication uses HMAC-SHA256 over the exact raw request body, Base64 digest, and the `flutterwave-signature` header using the configured webhook secret hash.
+- Current NEXSORA adapter is v3 end-to-end: `/v3/payments` initialization, `/v3/transactions/{id}/verify` verification, `verif-hash` webhook validation, numeric transaction IDs and v3 payload parsing. Do not change only the webhook handler or switch the dashboard before the charge and verification path is migrated.
+- Migration plan requires a version-explicit v4 adapter, OAuth token lifecycle, v4 checkout/customer/payment-method/charge flow, v4 charge retrieval and strict reference/amount/currency/status checks, dual-version webhook parser, idempotency, and regression tests.
+- **Owner action deferred:** do not switch Flutterwave credentials/API version yet. Once v4 code is complete, owner should switch Test Mode only and supply v4 sandbox client ID/secret into Preview-only Vercel variables. Production credentials and settings must remain untouched.
+- All Preview payment flags remain false. No charge, order, email, Production deployment, or Production configuration change was performed.
+- Official references reviewed: https://developer.flutterwave.com/v4/docs/authentication ; https://developer.flutterwave.com/v4/docs/environments ; https://developer.flutterwave.com/v4/docs/webhooks ; https://developer.flutterwave.com/v4/api/charges/charges_post ; https://developer.flutterwave.com/v4/api/charges/charges_get .
