@@ -1100,3 +1100,12 @@ Updated: 2026-12-09
 - Checkout integration must feed the existing order-management workflow; it must not introduce a separate management surface.
 - Removed first-owner bootstrap from the payment architecture release blockers and immediate next stages. No admin account or existing authentication data was changed.
 - A Preview-only `NEXSORA_ADMIN_SETUP_TOKEN` was previously added in Vercel (variable ID `ralPVavc240WwOgV`). It is unnecessary for the confirmed working login. The available Vercel connector exposes listing/editing but no delete operation, so removal from Preview settings remains a dashboard cleanup item; Production was not touched.
+
+
+## Existing Store Manager — payment record visibility — 11 Dec 2026
+
+- Extended the existing authenticated `GET /api/admin/orders` response with the latest payment attempt for each payment-verified order: provider, charged currency, integer minor-unit amount, attempt status, provider reference, transaction ID and verification timestamp.
+- Updated the existing `admin/admin.js` order card to retain the USD catalogue order value while separately displaying the actual provider charge and payment record. Provider references and transaction IDs are HTML-escaped before rendering.
+- No new Store Manager, dashboard, login, authentication route, role, or admin account was introduced. No fulfilment transitions or customer email behaviour changed.
+- Source commits: API `1eb879711d9eaa9c3a9ba048f3baf918f8ce59ad`; existing manager UI `931a2d74f2a2a4b83b0c3563bd885fbd15b7ad71`.
+- This is an admin visibility improvement only. It does not enable checkout, create payments, alter provider release gates, or modify Production. CI validation is required before this stage is marked passed.
