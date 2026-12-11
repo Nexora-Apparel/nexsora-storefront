@@ -1203,3 +1203,154 @@ Updated: 2026-12-09
 - No new application, Store Manager, login, database migration, deployment, or Production change was introduced.
 - GitHub Actions run `48717914034` completed successfully on implementation commit `4aff3402f7d001b4185c019851ef9e1b2f378ce6`: **65 tests passed, 0 failed**; monolith API/handler syntax, browser module syntax and relative CommonJS import checks passed.
 - Manual integration blocker: transactional email provider and verified sender credentials are not configured in this repository. The tracking page and secure lookup work independently; automated dispatch notifications and email-delivered tracking links remain disabled until a provider is selected and configured.
+
+
+## Stage: Resend transactional order email foundation — 11 Dec 2026
+
+- Connected Resend account was inspected; no sending domains were initially registered.
+- Registered `notifications.shopnexsora.store` in Resend (domain ID `72afda27-9c50-4595-a5d1-29b9965d6723`, US East, sending enabled, receiving disabled, open/click tracking disabled).
+- Resend supplied four DNS records (DKIM TXT, SPF MX, SPF TXT, and return-path CNAME). They have **not** been added to Cloudflare because explicit owner approval is pending. Domain status remains `not_started`; verification has not been initiated.
+- Added `lib/email/order-notifications.js`: Resend API adapter, branded order confirmation/shipment/delivery content, HTML escaping, 10-second request timeout, customer checkout email recipient, and `hello@shopnexora.store` Reply-To.
+- Added fail-closed `NEXSORA_EMAIL_ENABLED` gate. Sending is disabled by default and the outbox is not touched while disabled. API key is read only from `RESEND_API_KEY`; no key is committed.
+- Added event triggers: order confirmation after successful payment reconciliation; shipment notification after the order is marked shipped and carrier/tracking details exist (including a later tracking-details update); delivery notification after the existing Store Manager records delivered status.
+- Added additive migration `database/migrations/0014_order_email_notifications.sql` for idempotent outbox records, event uniqueness, attempt count, retry scheduling, provider message ID and delivery state. Migration is authored but unapplied; no Preview or Production database was changed.
+- Added `tests/order-email-notifications.test.js` for event templates, unsupported events, HTML escaping, default-disabled behavior and Resend API request construction.
+- Added the new feature branch `feat/resend-transactional-email` from tracking-complete commit `6c8f90380a25165efc773255233b30eb5c79bf9d`.
+- Draft PR #3: https://github.com/Nexora-Apparel/nexsora-storefront/pull/3. It is stacked on `feat/flutterwave-checkout-foundation` to avoid carrying the unrelated divergence against `development/storefront-build`. It remains draft, unmerged and not deployed.
+- Latest feature branch commit at ledger update: `ae40bed6258b7dc1e032f73c00a850210fc0d55b`.
+- CI run lookup for the latest commit returned no workflow run; syntax and test validation are therefore **not yet claimed**. The validation workflow was updated to include the new branch.
+- No email has been sent. No API key or Vercel environment variable has been created. No DNS record, deployment, payment gate, database, or Production resource has been changed.
+
+### Remaining email release gates
+1. Owner approval to add the four exact Resend DNS records to Cloudflare as DNS-only records; merge SPF mechanisms if a record already exists at the same name, and do not replace any existing MX record without separate review.
+2. Verify the Resend sending domain after DNS changes.
+3. Apply migration 0014 to the intended Preview database only after schema review; do not apply it to Production implicitly.
+4. Create a restricted Resend API key and store it as a Vercel Preview environment secret; configure `NEXSORA_EMAIL_ENABLED=false` until a safe approved test and full event verification are complete.
+5. Validate CI, then test order confirmation, shipment and delivery events, duplicate suppression, retry behavior and customer privacy.
+6. Keep Production email sending disabled until Preview verification and the separate deployment/production approval gates are satisfied.
+
+
+## DNS correction — 11 Dec 2026
+
+- Correct storefront domain spelling is `shopnexsora.store`. The initially registered Resend domain `notifications.shopnexora.store` was a spelling error; it remains registered but unused because Resend requires explicit confirmation before irreversible domain removal.
+- Removed four mistakenly created DNS records under the misspelled hostname. No pre-existing records were touched.
+- Created the correct Resend domain `notifications.shopnexsora.store` and added its four DNS records to Cloudflare as DNS-only: DKIM TXT, feedback MX priority 10, SPF TXT, and return-path CNAME. Verified all four returned exact intended hostnames and `proxied:false`.
+- Existing root Cloudflare Email Routing MX records and root SPF were not changed.
+- Started Resend verification. Latest check: domain status `pending`; DKIM, MX and SPF TXT are pending; return-path CNAME not_started. No email sent.
+
+## Stage: Resend transactional email — verification and retry hardening
+
+Updated: 2026-12-11
+
+- Resend sending domain `notifications.shopnexsora.store` is now verified. DKIM, sending MX, SPF TXT and return-path CNAME all report verified.
+- Created a dedicated Resend sending-only API key restricted to the verified domain. Secret is stored only in Vercel; no credential value is recorded in this ledger or Git.
+- Vercel project `nexsora-storefront` now has `RESEND_API_KEY` as a sensitive Preview-only variable.
+- Preview-only `CRON_SECRET` was added for the protected email retry worker.
+- Preview-only `NEXSORA_EMAIL_ENABLED=false` is explicitly set. No customer email can be sent until a separately reviewed activation step changes this gate.
+- Hardened `lib/email/order-notifications.js`:
+  - Resend `Idempotency-Key` is stable per order/event, reducing duplicate delivery risk on uncertain network outcomes.
+  - Customer email validation now uses a whitespace-safe address expression.
+  - Failed sends use capped retries with 5, 10, 15 and 20 minute backoff; maximum five attempts.
+  - Stale in-flight claims can be reclaimed only within Resend's 24-hour idempotency window (23-hour guard).
+  - Added a bounded due-notification dispatcher with concurrency-safe claims.
+- Added protected `GET /api/email-retries` handler inside the existing monolithic API dispatcher. It requires constant-time Bearer secret comparison and returns aggregate counts only.
+- Added retry-worker route to `api/index.js`; API remains one Vercel function and no second service/function was introduced.
+- Added tests for valid/invalid customer email addresses, fail-closed worker behavior and Resend idempotency header.
+- GitHub Actions run `48737388904` (run #403) succeeded on commit `aa478b5abec7daa4b5e80412f553c5191d1be360`; monolith syntax, browser syntax, relative imports and the complete `tests/*.test.js` suite passed.
+- Latest code commits:
+  - `aa087c41f00614833531ee9e037587738b1e486e` — idempotent retry/backoff implementation.
+  - `247d9f3783604ef77a5bdf97e4984e191e48332e` — protected retry worker handler.
+  - `b3ff6e6b4c481a1b73800cfd92e9df9955e51bf3` — register worker through monolith.
+  - `aa050849cdaabff9d6c2567e5ca3df772b671736` — test coverage for idempotency and disabled worker.
+  - `aa478b5abec7daa4b5e80412f553c5191d1be360` — malformed-email fixture correction.
+- PR #3 remains open, draft, unmerged. No Production environment values changed; no email sent; migration 0014 remains unapplied.
+- Retry dispatcher code is ready, but recurring schedule activation remains a separate deployment/configuration task. Vercel Schedules can target Preview, but the current monolith must remain publicly routable; do not mark retries fully automatic until the HTTP schedule target is configured and tested.
+- Deployment review found the only ERROR deployment in the recent project history was old commit `267a9528b46da22ac02399a15dfadb8542b612bf` on `development/storefront-build`. A newer READY Preview exists for that branch, so do not redeploy the stale failed commit. Deploy the latest reviewed email feature branch commit to Preview instead.
+
+### Preview database and deployment verification — 2026-12-11
+
+- Identified the Vercel-managed Neon Preview branch for `feat/resend-transactional-email`:
+  - Neon project: `purple-band-73189338` (`nexsora-storefront-db`)
+  - Preview branch: `br-raspy-breeze-awtaqco2` (`preview/feat/resend-transactional-email`)
+  - Parent is Neon `main`; Production/main branch was not modified.
+- Reviewed existing Preview schema before migration. The branch had the baseline `orders` table but lacked fulfilment/payment snapshots, customer phone, payment attempts, checkout attempt limits, homepage content, product variants/supplier stock and the email outbox.
+- Applied the missing additive migrations in order to this Preview branch only: 0007 through 0014. Existing earlier migrations 0001–0006 were already reflected in the schema.
+- Verified the resulting Preview schema:
+  - `orders` now contains fulfilment metadata, payment currency/minor-unit snapshots, FX snapshot fields and `customer_phone`.
+  - `payment_attempts`, `checkout_attempt_limits`, `homepage_content` and `order_email_notifications` exist.
+  - `order_email_notifications` has the event uniqueness constraint, order FK, event/status checks and retry index.
+- No migration was applied to Neon `main` or any Production database.
+- Vercel Preview environment verification:
+  - `RESEND_API_KEY`: present, sensitive, Preview only.
+  - `CRON_SECRET`: present, sensitive, Preview only.
+  - `NEXSORA_EMAIL_ENABLED`: explicitly `false`, Preview only.
+- GitHub Actions run `48737465117` (run #405) succeeded on commit `df28780492d47ee0aa6dd060643b0e686816785f`; all syntax/import checks and the complete `tests/*.test.js` suite passed.
+- Created a fresh Vercel Preview deployment from the latest email feature branch commit:
+  - Deployment: `dpl_G9qxDqk2uAbqxrQa5FbwaJP8wCLp`
+  - URL: `https://nexsora-storefront-p69c1s84l-nexora-apparel.vercel.app`
+  - Commit: `df28780492d47ee0aa6dd060643b0e686816785f`
+  - State: READY.
+- The older Vercel ERROR deployment `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x` was from stale commit `267a9528b46da22ac02399a15dfadb8542b612bf`. It was not redeployed because a newer development Preview already superseded it. Instead, the latest email feature commit was built successfully.
+- No Production deployment or domain assignment was performed. No email was sent. End-to-end HTTP smoke testing remains unverified from this session.
+- Retry dispatcher is implemented and protected, but a recurring Vercel Schedule has not yet been activated. Keep the email feature marked gated until schedule invocation is tested and email activation is separately approved.
+
+### Retry schedule configuration — 2026-12-11
+
+- Added Vercel Schedules entry `nexsora-order-email-retries` in `vercel.json`.
+- Schedule: every 15 minutes, UTC, 15-minute jitter; this is the minimum cadence on Vercel Hobby.
+- Target: existing monolithic API route `GET /api/email-retries`, protected by the Preview-only `CRON_SECRET` bearer check.
+- The route remains inside `api/index.js`; no extra Vercel function, microservice, or admin surface was created.
+- Corrected retry backoff to 5, 10, 15 and 20 minutes based on the already-incremented claimed attempt counter. The 15-minute scheduler cadence means due retries are picked up on the next schedule run.
+- Vercel Schedules supports Preview environments; the schedule will register when the updated Preview deployment becomes ready.
+- Keep `NEXSORA_EMAIL_ENABLED=false` until the scheduled worker invocation and all customer-email flows are verified. The schedule is safe to run while disabled: it exits before querying the outbox or contacting Resend.
+- Latest implementation commit before this ledger entry: `6f575dacb2379a7c20e35f1c889846f521ccd93b`.
+
+### Deployment quota blocker — 2026-12-11
+
+- Latest implementation and schedule configuration are committed at `7c9e59d45a8065722416f4c920ad57c41ca41220`; GitHub Actions run `48737833090` (run #413) completed successfully.
+- A fresh Preview deployment from that latest commit was attempted after the user explicitly authorized redeployment.
+- Vercel rejected the deployment request with HTTP 402: `api-deployments-free-per-day`, retry window 86,400 seconds (24 hours). No project plan, billing, security or team settings were changed.
+- Last verified READY Preview remains deployment `dpl_HCeJSDwQZPVbSamYvBURSYq346ba`, URL `https://nexsora-storefront-ieuw6hl7g-nexora-apparel.vercel.app`, commit `b55d45fc38159124c7c89b4de4e71c5ccb866faf`.
+- That READY deployment includes the retry dispatcher and Preview database migrations but predates the final Vercel Schedules config and retry-backoff correction. Do not claim the recurring schedule is active until a deployment containing commit `7c9e59d45a8065722416f4c920ad57c41ca41220` reaches READY.
+- Next deployment attempt is blocked until Vercel's 24-hour quota window resets or the account owner resolves the plan/resource limit. Production remains untouched; email sending remains disabled.
+
+
+### Preview redeployment succeeded — 2026-12-11
+
+- After the prior daily deployment quota rejection, a fresh Preview deployment was successfully created from the latest recorded feature-branch head:
+  - Deployment ID: `dpl_3SD5wsQQXJ6V6ztHU1EdCsUjTyXs`
+  - Preview URL: `https://nexsora-storefront-ezma3hpje-nexora-apparel.vercel.app`
+  - Branch: `feat/resend-transactional-email`
+  - Commit: `efc3091fac6e6acc913d48c701ca86a4864cad11`
+  - Final state: `READY`
+- Vercel build log confirms GitHub clone, dependency installation, successful build completion and deployment output. Only non-fatal Node engine and npm config warnings were reported.
+- Live HTTP smoke checks against this exact deployment:
+  - `GET /` returned HTTP 200 and the NEXSORA homepage HTML.
+  - `GET /track-order/` returned HTTP 200 and the customer order-tracking page HTML, including its stylesheet and browser module.
+  - `GET /api/email-retries` without a Bearer secret returned HTTP 401 `unauthorized`, confirming the retry endpoint is protected against unauthenticated invocation.
+- These checks confirm the deployment and the named page/route responses; they do not constitute browser interaction testing, successful authenticated cron execution, or transactional email delivery testing.
+- Preview-only `NEXSORA_EMAIL_ENABLED=false` remains in force. No test or customer email was sent.
+- Production deployment, production aliases/domains, payment activation, database main branch, and billing/plan settings were not changed.
+- Vercel deployment ID and URL above supersede the previous quota-blocked deployment status for the latest recorded commit.
+
+
+### Store Manager duplicate-section correction and follow-up deployment blocker — 2026-12-11
+
+- Live inspection of the READY Preview found the existing Store Manager page returned HTTP 200 but contained a duplicate `Store settings` block outside its intended section.
+- Removed only the duplicate markup; the original Store Manager, authentication forms, routes, navigation and settings section were preserved.
+- Fix commit: `69043db6508ad3849f71dd204cc0782d25310939` on `feat/resend-transactional-email`.
+- A follow-up Preview deployment was attempted for this exact commit. Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry window 86,400 seconds. No billing, plan, team security or deployment settings were changed.
+- The previous READY deployment `dpl_3SD5wsQQXJ6V6ztHU1EdCsUjTyXs` remains live for commit `efc3091fac6e6acc913d48c701ca86a4864cad11`; it does not contain the Store Manager duplicate-section correction.
+- Next: after Vercel's daily quota resets, deploy commit `69043db6508ad3849f71dd204cc0782d25310939` to Preview and verify the duplicate block is absent. Do not deploy Production.
+
+
+### Production-domain stale deployment diagnosis — 2026-12-11
+
+- User reported that the previously supplied Preview URL displayed an outdated store. Investigation confirmed the actual custom production domain `shopnexsora.store` is also serving the old coming-soon scaffold.
+- Vercel project `nexsora-storefront` has verified project domains `shopnexsora.store` and `nexsora-storefront.vercel.app`.
+- The latest Production deployment is READY but was built from `main` commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`, commit message `chore: initialize NEXSORA storefront repository`. Direct HTTP fetch of `https://shopnexsora.store/` returned the old coming-soon landing page. `nexsora-storefront.vercel.app` returned the same HTML.
+- GitHub comparison shows `development/storefront-build` is 354 commits ahead of `main` and 0 behind. Thus the Production deployment is not deploying the developed storefront branch.
+- The latest previously READY Preview from `development/storefront-build` is commit `0a40829f5eb774dde1e35b6a9d0d323de5549394` at `https://nexsora-storefront-99aw32dpb-nexora-apparel.vercel.app`; it serves the developed NEXSORA homepage and Store Manager, but predates order tracking (its `/track-order/` path returns 404).
+- The Resend feature branch is not a clean substitute for the current development branch: comparison shows it is 27 commits ahead of its checkout base, while the checkout feature branch is 162 ahead and 18 behind `development/storefront-build` with divergence. It contains newer checkout/tracking/email work but does not include all newer development-branch commits.
+- Therefore do not promote the current Resend feature branch directly to Production. Correct release path is to reconcile the feature work with current `development/storefront-build`, run CI/regression checks, then explicitly approve and deploy the integrated release to Production. No production branch, domain alias, deployment, database, DNS, or billing settings were changed during this diagnosis.
+- The custom domain is currently stale because Vercel Production is building from the initial `main` scaffold, not because the verified custom domain is detached. The user's report is confirmed.
