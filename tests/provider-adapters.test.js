@@ -209,7 +209,7 @@ test("Flutterwave v4 webhook signature verifies HMAC-SHA256 over exact raw bytes
 test("Flutterwave v4 charge IDs are validated separately from numeric v3 transaction IDs", () => {
   const { isValidFlutterwaveV4ChargeId, isValidFlutterwaveTransactionId } = require("../lib/payments/provider-adapters");
   assert.equal(isValidFlutterwaveV4ChargeId("chg_Abc12345"), true);
-  assert.equal(isValidFlutterwaveV4ChargeId("chg_Abc12345_xyz"), true);
+  assert.equal(isValidFlutterwaveV4ChargeId("chg_Abc12345_xyz"), false);
   assert.equal(isValidFlutterwaveV4ChargeId("123456"), false);
   assert.equal(isValidFlutterwaveV4ChargeId("chg_"), false);
   assert.equal(isValidFlutterwaveTransactionId("123456"), true);
