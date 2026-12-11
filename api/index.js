@@ -17,6 +17,7 @@ const routes = {
   "config": require("../lib/handlers/config"),
   "checkout-status": require("../lib/handlers/config"),
   "checkout": require("../lib/handlers/checkout"),
+  "order-tracking": require("../lib/handlers/order-tracking"),
   "payment-return": require("../lib/handlers/payment-events"),
   "webhooks/paystack": require("../lib/handlers/payment-events"),
   "webhooks/flutterwave": require("../lib/handlers/payment-events"),
