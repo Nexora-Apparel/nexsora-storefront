@@ -1185,3 +1185,11 @@ Updated: 2026-12-11
 - Added a positive Flutterwave verification test plus reference, currency and amount mismatch cases.
 - Latest Stage 2 functional source SHA: `d51a5135775754a0239e94a21571a54b417fcef4`.
 - CI push run #508, ID `48808442953`: syntax checks, browser-module checks, relative-import validation and **76 tests passed, 0 failed**. The application code still has not been redeployed to Preview because the Vercel daily deployment quota remains exhausted.
+
+
+### Production fail-closed configuration hardening — 2026-12-11
+- Added a Production-only sensitive `CRON_SECRET` (generated, value not recorded) for the authenticated 15-minute order-email retry schedule.
+- Added explicit Production `false` values for `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, `NEXSORA_EMAIL_ENABLED`, `PAYSTACK_NGN_ENABLED`, `FLUTTERWAVE_USD_ENABLED` and `FLUTTERWAVE_NGN_ENABLED`. This prevents accidental activation if provider keys are later configured. No Production payment or email capability was enabled.
+- Confirmed by Vercel environment metadata that Production has the new fail-closed flags and CRON secret. Production still has no `RESEND_API_KEY`, Flutterwave secret/hash or Paystack webhook signing secret. Preview's Resend key and cron secret remain Preview-only.
+- Production database migrations `0007`–`0014` remain rehearsed only on `br-small-art-awox8h70`; the Production default branch was not changed. The backup branch remains `br-falling-term-awn0m8fz`.
+- Current tested functional source SHA remains `d51a5135775754a0239e94a21571a54b417fcef4`, CI run #508 `48808442953`: **76 passed, 0 failed**. Preview redeployment remains blocked by the Vercel 24-hour deployment quota.
