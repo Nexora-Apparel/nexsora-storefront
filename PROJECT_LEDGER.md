@@ -1134,12 +1134,12 @@ Updated: 2026-12-11
 - Corrected the transactional sender to `orders@notifications.shopnexsora.store`, matching the Resend domain actually verified for the `shopnexsora.store` domain. The similarly named unverified typo domain `notifications.shopnexora.store` remains untouched.
 - Added a Vercel Schedules static path schedule named `nexsora-order-email-retries`, every 15 minutes, GET `/api/email-retries`, jitter 15 minutes. The route continues to require a bearer `CRON_SECRET`; email sending remains disabled unless `NEXSORA_EMAIL_ENABLED=true`.
 - Added a production-only sensitive `CRON_SECRET` in Vercel. This does not enable email delivery. The Preview `RESEND_API_KEY` value cannot be retrieved by the connected Vercel environment-variable API, so no Production Resend key was copied or created.
-- Latest source head for this Stage 2 source/config set: `5bec0c724517e20b9df03c1282ed3cce23722ece`.
-- GitHub CI push run #502, ID `48807503422`, and PR run #503, ID `48807518861`, passed. Syntax checks and relative-import validation passed; **75 tests passed, 0 failed**. Push run: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48807503422.
+- Latest Stage 2 application/config source SHA: `5bec0c724517e20b9df03c1282ed3cce23722ece`. Latest ledger head after this audit: `24906de14e6aa60bbf7fdf0f16d42b72e0b1c24f`.
+- GitHub CI push run #502, ID `48807503422`, and PR run #503, ID `48807518861`, passed on application/config source SHA `5bec0c724517e20b9df03c1282ed3cce23722ece`. The subsequent ledger-only commit `24906de14e6aa60bbf7fdf0f16d42b72e0b1c24f` also passed push run #504, ID `48808148860`, and PR run #505, ID `48808158375`. Syntax checks and relative-import validation passed; **75 tests passed, 0 failed** on both runs. Push run #504: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48808148860.
 
 ### Preview deployment limitation
 - Latest deployed Preview remains `dpl_3bsvrweVVqmoeGkH9Tzr62bx6Q6C` at https://nexsora-storefront-b4f93ekb9-nexora-apparel.vercel.app/, source SHA `43020bd29493f4173155325b5f78f209fcd684f2`. It does not contain the later cart UI, corrected email sender or Schedules changes.
-- A new Preview deployment for source SHA `5bec0c724517e20b9df03c1282ed3cce23722ece` was requested but Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No quota bypass, CLI workaround, billing or plan change was attempted. A fresh Preview build and browser interaction check must wait until the quota resets.
+- A new Preview deployment for source SHA `5bec0c724517e20b9df03c1282ed3cce23722ece` was requested but Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400` (more than 100 deployments in the 24-hour window). The later ledger-only commit did not change application code and does not need a separate Preview build. No quota bypass, CLI workaround, billing or plan change was attempted. A fresh Preview build and browser interaction check must wait until the quota resets.
 
 ### Provider environment audit (names and targets only; secret values were not retrieved)
 - `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` exist only in Production environment metadata. Their values were not inspected; do not assume they are test keys.
@@ -1175,3 +1175,7 @@ Updated: 2026-12-11
 7. Complete Production backup/rollback review, then open payment/email gates only after all tests pass.
 
 **Release gates remain closed. Production branch remains unchanged.**
+
+
+- Existing Preview smoke check on the last available deployment: `/api/email-retries` returned 401 without a bearer token (expected protected-route behaviour); `/api/checkout-status?country=NG` returned 200 with checkout/order creation false and both providers disabled; `/api/products` returned 200 with 2 published products.
+- Production-only `CRON_SECRET` environment variable was created as a sensitive value (ID `ZX0XOezVaEluuVQN`); its secret value is not recorded. Preview retains its own secret. Production email remains disabled because no Production Resend key or enable flag is configured.
