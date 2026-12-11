@@ -1081,3 +1081,16 @@ Updated: 2026-12-11
 - Payment release gates remain closed; no payment provider was activated and no production configuration was changed.
 - Implementation commits: `fb52c768a14a26a7f827278abc999310ebc98309`, `ed17b31c8872fc7fcc8641e831dcd4f10859231d`, `245b0655efb56420f501f41bec4d8d7bfaa1b739`, `b4aba73c0acb7bfbe09264aea341901fdb446955`, `4f0d92fb791c62a7c3d8c78de250e57e964f8527`, and `ba4c06967d834276232cd958e293b48fdfe89e04`.
 - GitHub Actions validation run `48773847827` (run #463) completed successfully for source commit `ba4c06967d834276232cd958e293b48fdfe89e04`. Preview deployment remains blocked by Vercel's `api-deployments-free-per-day` quota; no plan or billing settings were changed.
+
+
+## Stage: Dedicated public store policies page
+
+Updated: 2026-12-11
+
+- Confirmed the existing public route is `/policies/`; it now functions as a standalone Store Policies page, separate from the FAQ and general support content.
+- Removed the standalone contact panel from the policy page so the page is focused on published policy sections. Customer support remains available through the existing footer/contact routes and the published Contact & Customer Support policy.
+- Retained the existing policy API and Trust Centre publishing workflow. Only published policy records are rendered; no policy content was invented or duplicated.
+- Added stable in-page section anchors for Shipping & Delivery (`#shipping`), Returns & Refunds (`#returns`), Privacy (`#privacy`), Terms (`#terms`), and Contact & Support (`#contact`), matching existing footer links.
+- Preserved the existing storefront styling and monolithic API architecture. No new API function or database migration was added.
+- Implementation commits: `df87cc3480bcf990a7dbb6a3ab8908c93a84f9f6`, `5de15e10ad4425270967b197cff682fb70b387c4`.
+- CI validation and Preview deployment are pending. Production remains unchanged.
