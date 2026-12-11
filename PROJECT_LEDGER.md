@@ -945,3 +945,158 @@ Updated: 2026-12-09
 - Final code commit: `96121a4a50ac403f2fa4507354130c80d8cc850a`.
 - GitHub Actions run `48447050407` completed successfully on that exact commit: syntax checks passed and 9/9 tests passed (6 variant-cart, 3 DSers CSV).
 - Vercel Preview deployment remains blocked by the recorded 24-hour API deployment quota. The final code is not yet present in the currently deployed Preview URL; no production deployment was attempted.
+
+
+---
+
+## 2026-12-10 — Dual-provider checkout foundation (feature branch)
+
+- Active branch: `feat/flutterwave-checkout-foundation`; base: `development/storefront-build`.
+- Added a cart payment-method dialog with provider availability from `GET /api/checkout-status?country=XX`. Paystack is fixed to NGN; Flutterwave defaults to USD when the server returns USD as enabled and exposes NGN only when enabled. Location changes recommendation, not customer choice.
+- The dialog is informational only. Its final payment action remains disabled. Its country selector is currently a temporary chooser value and must be replaced by the verified delivery country from the shipping-address flow before real checkout.
+- Added server-only provider adapter helpers in `lib/payments/provider-adapters.js`: Paystack NGN and Flutterwave USD/NGN hosted initialization, provider-side verification, and webhook signature helpers. References follow Paystack's allowed character set.
+- Added adapter tests covering provider initialization, currency/release gates, exact amount/currency/reference checks, transaction ID mismatch, and webhook signature validation.
+- GitHub Actions validation run `48556277843` passed source syntax, relative-import checks, and the complete test command after correcting the provider reference format. Earlier run `48556194149` failed three adapter tests because generated/test references contained underscores; the implementation and fixtures were corrected and the later run passed.
+- Payment schema migration is stored at canonical path `database/migrations/0011_dual_payment_providers.sql`. The duplicate file under the noncanonical `db/migrations/` path was removed. Preview-only schema status and production isolation remain as documented in the payment architecture document.
+- Latest verified test commit at time of this entry: `0038eaaac079192f624f7ac27252013ef8e4c176`. Subsequent adapter hardening adds Flutterwave transaction-ID response matching and its negative test; a fresh CI run is pending.
+- Not implemented yet: customer order-creation endpoint, server-authoritative shipping/tax/FX calculation, pending-order transaction boundary, payment-attempt persistence and idempotency flow, provider callbacks, webhook HTTP routes, admin payment display, and end-to-end sandbox tests.
+- No live keys were added. No live payment can be initiated. Production remains untouched.
+
+
+### 2026-12-10 — Authoritative cart pricing core
+
+- Added `lib/payments/order-pricing.js` to validate product/variant UUIDs and quantities, reject duplicate lines, verify published and in-stock catalogue records, and recalculate prices and subtotal exclusively from server catalogue rows.
+- Added six pricing tests for identifier-only cart input, ignored browser prices, variant pricing, unavailable/unpublished/out-of-stock items, invalid options, duplicates, quantity bounds, invalid prices, and integer overflow.
+- CI run `48556774909`: source syntax checks PASS; relative-import validation PASS across 24 server files; **29 tests passed, 0 failed**.
+- Latest test-verified code commit: `4f33d0d5d5bc76a1e6cd1da7b5908d8f72533c68`. Subsequent documentation/ledger-only commits are not expected to alter runtime code; CI is rerun on each push.
+- The pricing core is not yet wired to an order-creation route. Shipping costs, tax calculation, validated shipping-address collection, and NGN FX quote policy are not yet configured. Do not create an order or initialize a provider until all four are authoritatively available.
+
+
+### 2026-12-10 — Customer input validation and deployment limit
+
+- Added `lib/payments/customer-input.js` for server-side validation/normalization of email, customer name, phone, and delivery address fields. Four new tests cover normalization and invalid/missing values.
+- GitHub Actions run `48557134483`: **33 tests passed, 0 failed**; server syntax, browser syntax, and relative-import validation all passed.
+- Checkout still cannot create orders: shipping eligibility/rates, tax treatment, and NGN FX policy are not configured. The new customer parser is a foundation only.
+- Vercel Preview deployment lookup still points to READY deployment `dpl_2A6V9hFXhgsNQJSVrQBgw68B5WLU` at commit `dfc9ad865fcec186b05f53f18c5abf288aa5e278`, which predates the later pricing/customer-input modules.
+- A direct Preview deployment request for branch head `8e1c96a9b3c8d6bcb9340821cbb703d08b3711d7` was blocked by Vercel API quota: more than 100 deployment API requests in the daily window; retry after 24 hours. No Production deployment was attempted or changed.
+
+
+
+### 2026-12-10 — Checkout orchestration and atomic persistence foundation
+
+- Added `lib/payments/checkout-service.js`: fail-closed checkout orchestration, customer/address validation, provider/currency eligibility checks, catalogue-only pricing, mandatory shipping/tax quotes, explicit FX quote validation, and decimal/BigInt half-up currency conversion.
+- Added `lib/payments/checkout-repository.js`: server catalogue lookup, idempotency lookup, and a single PostgreSQL data-modifying CTE to create the pending order, immutable order-item snapshots, and payment attempt together. Line snapshot keys are explicitly mapped to the database recordset schema.
+- Added `tests/checkout-service.test.js` and `tests/checkout-repository.test.js`; coverage includes browser-price tampering, disabled provider/currency, missing policy gates, NGN FX snapshots, rounding, idempotent replay, and atomic persistence contract.
+- Initial validation found one test issue: zero FX rate was accepted and then its corrected error wording did not match the test assertion. The implementation now rejects zero rates and the error wording matches the test contract. GitHub Actions run `48636051465` on commit `152d00b9019b0f0729a596535fec0421eab77788` completed successfully: syntax checks PASS, relative-import validation PASS, **43 tests passed, 0 failed**.
+- This code is not yet wired to a public checkout endpoint. Server-authoritative shipping eligibility, tax policy, and a production-grade FX quote source are still required. Provider initialization and webhooks are not connected; no checkout URLs or paid orders can be generated.
+- Flutterwave sandbox secret key and webhook secret hash will be requested at the next provider-integration stage. Credentials must be configured in Vercel Preview environment variables, never committed or pasted into chat.
+- All work remains on `feat/flutterwave-checkout-foundation`; base branch `development/storefront-build` and Production remain unchanged.
+
+
+## Monolithic checkout policy enforcement — 10 Dec 2026
+
+- Added `lib/payments/checkout-policies.js` as the server-side policy adapter used by checkout. Shipping is free only for configured destination country codes and products with a non-null `shipping_verified_at` timestamp. The catalogue repository now loads this verification field and order-pricing snapshots it into each line.
+- Tax requires an explicit `NEXSORA_TAX_RULES_JSON` country rule containing integer basis points, shipping-tax treatment, and a policy version. Missing country rules fail closed; the implementation does not assume a zero tax rate.
+- NGN conversion requires an HTTPS FX endpoint configured by `NEXSORA_FX_API_URL`, a source identifier, a policy version, a positive decimal rate, exact USD/NGN pair, and a fresh timestamp. Optional bearer credentials are read only from `NEXSORA_FX_API_KEY`. Default quote freshness is 15 minutes; configurable range is 30 seconds to 24 hours. No exchange rate is hardcoded.
+- Added `POST /api/checkout` to the existing `api/index.js` monolithic dispatcher. It uses the existing checkout service, Neon repository, policy adapter and provider adapters; it does not create a separate function or service.
+- The endpoint requires same-origin HTTPS writes, `NEXSORA_ORDER_CREATION_READY=true`, provider readiness, and a configured HTTPS `NEXSORA_CHECKOUT_CALLBACK_URL`. It persists pending orders atomically, initializes hosted payment, then stores the checkout URL. Idempotent retries return the existing hosted URL or retry initialization against the existing payment reference.
+- Added repository support for updating a pending payment attempt with its hosted checkout URL.
+- Added `tests/checkout-policies.test.js` for shipping allowlisting, product shipping verification, explicit tax rules, basis-point rounding, FX source/pair/freshness, and HTTPS enforcement.
+- Neon Preview inspection confirms the existing published Shipping policy is conditional on supplier/carrier destination eligibility; product rows expose `shipping_verified_at`. The store has no structured tax rules yet. Preview Production branch was not queried or modified.
+- **Configuration still required before enabling order creation:** approved shipping-country allowlist and policy version; approved country tax schedule and tax treatment; contracted/approved FX provider endpoint, API key if required, source name and policy version; HTTPS callback URL; sandbox provider credentials and webhook secret hash. These are merchant/policy inputs, not safe defaults to invent.
+- Checkout remains disabled unless both order-creation and provider release gates are explicitly enabled. No production database or production deployment was modified.
+
+
+## Payment event reconciliation and Preview validation — 10 Dec 2026
+
+- Added `lib/payments/payment-reconciliation.js`: a single verification path for payment redirects and provider webhooks. It looks up the persisted attempt, checks provider identity and reconcilable state, re-queries the provider, and requires exact reference, amount, currency and successful status before changing order state.
+- Added `lib/handlers/payment-events.js` and monolith routes `GET /api/payment-return`, `POST /api/webhooks/paystack`, and `POST /api/webhooks/flutterwave`.
+- Paystack webhook requests are validated against the raw request bytes and the configured signature. Flutterwave requests are validated using the configured `verif-hash`. Redirect callbacks are treated as untrusted and trigger server-side provider verification.
+- Added a bounded 5 MiB raw JSON reader to the monolithic dispatcher and disabled the platform JSON parser so webhook signature verification can use original request bytes. Existing JSON handlers continue receiving parsed `req.body`.
+- The repository now supports provider-reference lookup and an atomic payment-attempt / order paid-state transition. Duplicate successful events return idempotently without a second paid-state write.
+- Added `tests/payment-reconciliation.test.js` for exact persisted amount/currency verification, failed-verification no-write behavior, duplicate event idempotency and provider mismatch.
+- GitHub Actions run `48639324634` completed successfully on commit `2e7c8680ad418a72e4f86428352883527464ad0a`: monolith syntax PASS, browser syntax PASS, relative imports PASS, **52 tests passed / 0 failed**.
+- Vercel Preview deployment `dpl_9HeGdpD1NSxwpC6j43po9BbTRbn8` for commit `2e7c8680ad418a72e4f86428352883527464ad0a` reached READY. Runtime smoke checks confirmed `/api/payment-return` rejects missing references, both webhook paths accept POST only, and checkout status remains disabled.
+- No sandbox payment was initiated and no live or Production payment configuration was enabled. Production database and production deployment remain untouched.
+- Remaining activation inputs: verify each supplier and product's shipping countries; populate approved tax rules; configure a trusted FX quote endpoint for NGN; configure HTTPS callback URL; provide Paystack/Flutterwave sandbox secrets and Flutterwave webhook hash; then run real provider sandbox webhook/redirect E2E tests. Checkout must remain disabled until these pass.
+
+
+## Checkout abuse controls and deployment quota note — 10 Dec 2026
+
+- Added additive migration `database/migrations/0012_checkout_attempt_limits.sql` and applied it to Neon Preview branch `br-wandering-heart-aw72hnsu` only.
+- `POST /api/checkout` now applies atomic database-backed fixed-window limits before pricing/provider work: 10 attempts per hashed source IP and 5 per hashed normalized email per hour. Raw IP and email are not stored in the limiter table.
+- Latest source commit before this ledger entry: `79efd1231d8fd688c0dda5595b651839c2953323`.
+- GitHub Actions run `48639958433` completed successfully: **52 tests passed, 0 failed**, including monolith syntax and relative-import checks.
+- Vercel refused the latest source deployment with status target `upgradeToPro=build-rate-limit`. No deployment was forced again because the quota refusal is explicit and repeated retries would not fix it.
+- Latest READY Preview before that rate-limit refusal is `dpl_ersBswGCPkZHSXYugFQcJnEU2HtN`, commit `0a1ee7bead436367c4f6d0d0ea9c9dcfe50d4d86`. It includes payment callback/webhook reconciliation but predates the checkout rate-limit patch.
+- Checkout remains disabled. Current Preview database has 2 published products and 0 supplier-verified / 0 shipping-verified products. Shipping policy, tax rules, FX source, provider sandbox credentials and callback configuration remain unconfigured.
+
+
+### Vercel redeployment retry — 10 Dec 2026
+- A manual Preview deployment retry for latest ledger commit `32b980ef5e220fe1ef3e0522c4b22e52397ad93d` was attempted once after source work and CI completed.
+- Vercel rejected the API deployment request with HTTP 402, resource `api-deployments-free-per-day`, stating the daily free deployment allowance was exceeded and to retry in 24 hours (`retryAfter=86400`).
+- The initial retry request used an unsupported `target=preview` value and was corrected by omitting target (Vercel defaults omitted target to Preview); the corrected request then returned the quota error above.
+- No CLI fallback was available because this execution environment has no checked-out local repository path or verified Vercel CLI session. No billing or plan setting was changed.
+- Do not retry until the 24-hour quota window resets or the owner changes the Vercel plan. The last successful Preview remains `dpl_ersBswGCPkZHSXYugFQcJnEU2HtN`; the rate-limited source commits are newer and not yet deployed.
+
+
+## Owner policy correction — worldwide free delivery / zero checkout tax — 10 Dec 2026
+
+- Owner instruction: NEXSORA will select suppliers that deliver to all countries; delivery is free to customers worldwide. Remove supplier evidence from checkout.
+- Checkout policy now returns eligible shipping for every destination with amountMinor 0; it no longer checks a country allowlist or shippingVerifiedAt.
+- Checkout tax policy returns amountMinor 0 for every destination and no longer requires NEXSORA_TAX_RULES_JSON.
+- Removed shipping_verified_at from the checkout catalogue SELECT and removed the field from authoritative order line snapshots. Existing schema columns remain for compatibility but are not used as checkout gates.
+- Added policy tests for multiple countries, missing supplier evidence, absent allowlists, and zero tax without tax configuration.
+- No shipping charge, checkout tax, FX fee, or FX markup is added. NGN transactions still require a currency conversion calculation from the USD catalogue price; this is not a fee/markup and no rate is hardcoded.
+- Checkout remains disabled until provider sandbox credentials, callback configuration, and provider E2E tests are complete. No Production database or deployment was changed.
+
+
+## NGN conversion blocker reduced — 10 Dec 2026
+
+- Implemented a keyless daily USD/NGN rate quote using ExchangeRate-API Open Access; strict response/base/rate/timestamp checks reject stale (>36h), future, failed, and unsupported-pair quotes.
+- The source rate is only used internally for NGN checkout calculation. No FX fee or markup is added; half-up rounding and the quote snapshot are retained for payment reconciliation.
+- Added tests for successful source parsing, attribution metadata, unsupported pairs, provider failure, and stale-rate rejection alongside the worldwide free-delivery/zero-tax policy.
+- Provider terms require attribution and prohibit redistribution of raw rates. Checkout must display “Rates By Exchange Rate API” with link to https://www.exchangerate-api.com/docs/free before NGN checkout is released.
+- Sandbox payment credentials and provider end-to-end tests remain outstanding. Production remains untouched.
+
+
+## Redeploy retry, CI repair, and checkout conversion implementation — 10 Dec 2026
+
+- Repeated Vercel deployment on the worldwide-free-delivery commit succeeded: deployment `dpl_CAe7oWwacowBKSQLzU8ej2qhYbju`, Preview URL `https://nexsora-storefront-kvilf4han-nexora-apparel.vercel.app`, READY. This redeploy is based on commit `24b6c0ff764edc67be0fd09bf01fa08ec4c01b2d`.
+- Found and corrected the earlier CI failure: stale `tests/checkout-policies.test.js` expectations still asserted supplier verification, allowlisted shipping and configured tax rules. Current policy tests now assert worldwide free delivery, no supplier evidence, and zero checkout tax. Run `48652185330` (run number 281) passed, 52 tests, 0 failures, syntax/import checks passed.
+- Implemented NGN conversion policy with ExchangeRate-API Open Access daily USD base rate. Validates provider success, USD base, positive NGN rate, non-future update timestamp and maximum 36-hour age. No FX fee/markup; half-up conversion and rate snapshot retained. Added tests for success, source metadata, unsupported pair, failed provider, and stale rate.
+- Added required ExchangeRate-API attribution link in checkout payment dialog and updated NGN copy to state no extra FX fee/markup.
+- New FX/presentation source commits: `5ec8290fc6544a1ac80102b304f65003c7c4b161`, `24137780dad748a90be0908da7cdda0a8a6412ce`, `2af8c7089f4f66638b3df2bb521183644d9d37e2`, `284a91a21ae40fa5dcf1bb51c3918423e56fa42b`, `b04d125f0525ef9d0ad363ae7b1524ff4da4c8ab`, `141c01ad26507b814e11fd5af83708987550c48c`, `70fda256a5b6dbb9a8d9171e63d0849a123da042`.
+- Run `48652346972` (run number 285) passed on commit `284a91a21ae40fa5dcf1bb51c3918423e56fa42b`: 52 tests, 0 failures; monolith syntax, browser syntax, and relative imports passed. The checkout UI attribution and NGN wording commits came after that run and require a fresh CI run.
+- Latest Preview deployment attempt for the newer FX/UI commits was rejected by Vercel with HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No production deployment or database was touched. Last successful Preview remains `https://nexsora-storefront-lee60x4s4-nexora-apparel.vercel.app` on commit `81c99f30b5b0cccc3e855cb490280ce551c5d579`; it does not include the newer FX policy/UI commits.
+- Remaining release requirements: latest commit CI; Preview deployment after Vercel quota reset; sandbox provider credentials and end-to-end Paystack/Flutterwave verification. Checkout stays disabled; no live payment credentials were added.
+
+
+## Preview bootstrap, redeployment and provider-verification hardening — 11 Dec 2026
+
+- Added `NEXSORA_ADMIN_SETUP_TOKEN` as a Vercel **sensitive Preview-only** environment variable scoped to `feat/flutterwave-checkout-foundation` (environment variable ID `ralPVavc240WwOgV`). The secret value is intentionally not stored in GitHub or the ledger. No Production variable was changed.
+- Re-deployed commit `70fda256a5b6dbb9a8d9171e63d0849a123da042` after setting the Preview bootstrap token. Deployment `dpl_75ccuDNs5neDTLg7S8seoq1yadMy` reached READY at `https://nexsora-storefront-5dpiwf31p-nexora-apparel.vercel.app`.
+- The prior admin login blocker was missing first-owner initialization, not a broken sign-in handler. `/admin` now has the required Preview setup token available; the owner still needs to submit the one-time setup form with their chosen email and password. The setup handler creates the first owner, audit row and session atomically, then sets the HTTP-only session cookie.
+- Added strict Flutterwave decimal amount parsing: over-precision amounts can no longer round into a false exact match. Added 15-second provider request timeout and tests for the timeout signal and exact minor-unit conversion.
+- Draft PR #2 opened: https://github.com/Nexora-Apparel/nexsora-storefront/pull/2. It is intentionally not merged; base branch and Production remain unchanged.
+- GitHub Actions run `48676666226` (run #293, pull_request) completed successfully on head `0a013ea887297be81fca260e922ad5e4755a6b44`: **54 tests passed, 0 failed**; monolith syntax, browser syntax and relative imports passed.
+- Vercel Preview payment credentials are still absent. Inspection found only Production-targeted Paystack key entries; no Preview Paystack/Flutterwave secret, webhook secret hash, or checkout callback URL is configured. Do not copy Production keys into Preview and do not enable release gates.
+- Checkout remains disabled pending sandbox credentials, provider dashboard callback/webhook setup, and real Paystack/Flutterwave sandbox end-to-end tests. Production database, Production environment variables, and Production deployment were not modified.
+
+
+## Latest validation and Preview deployment — 11 Dec 2026
+
+- Draft PR #2 head is `54ccbfaa3df1c2ac662b191f431ac423fa0c9396`; PR remains open and unmerged.
+- Push validation run `48676780943` (run #295) and pull-request validation run `48676783236` (run #296) both completed successfully on the same head: **54 tests passed, 0 failed**. Server syntax, browser syntax, and relative import validation all passed.
+- Vercel automatically deployed the current branch head after the ledger update: deployment `dpl_7WztEioPXUYL7UjTrPvLEDn2Uj6b`, READY, URL `https://nexsora-storefront-qyzw34zxl-nexora-apparel.vercel.app`, commit `54ccbfaa3df1c2ac662b191f431ac423fa0c9396`.
+- The sensitive first-owner setup token remains Preview-only and scoped to this feature branch. The owner must complete `/admin` first-time setup using the one-time token and their chosen email/password; the application then creates the owner and session. No admin account was created by automation.
+- Preview has no Paystack or Flutterwave sandbox secrets/webhook hash or checkout callback configured. Production-only Paystack entries were left untouched. Checkout release flags remain unset/closed.
+
+
+## Admin/store-manager scope correction — 11 Dec 2026
+
+- Owner confirmed the existing NEXSORA store manager login already works. The earlier first-owner bootstrap assumption was incorrect and is not a valid project blocker.
+- Preserve the existing admin/store-manager interface, credentials, sessions, and authentication flow. Do not create a second manager, replacement admin account, or duplicate dashboard.
+- Checkout integration must feed the existing order-management workflow; it must not introduce a separate management surface.
+- Removed first-owner bootstrap from the payment architecture release blockers and immediate next stages. No admin account or existing authentication data was changed.
+- A Preview-only `NEXSORA_ADMIN_SETUP_TOKEN` was previously added in Vercel (variable ID `ralPVavc240WwOgV`). It is unnecessary for the confirmed working login. The available Vercel connector exposes listing/editing but no delete operation, so removal from Preview settings remains a dashboard cleanup item; Production was not touched.

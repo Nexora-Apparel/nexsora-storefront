@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - development/storefront-build
+      - feat/flutterwave-checkout-foundation
   pull_request:
     branches:
       - development/storefront-build
+      - feat/flutterwave-checkout-foundation
 
 jobs:
   syntax:
