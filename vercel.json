@@ -2,5 +2,14 @@
   "rewrites": [
     { "source": "/api", "destination": "/api/index?route=config" },
     { "source": "/api/:path*", "destination": "/api/index?route=:path*" }
-  ]
+  ],
+  "schedules": {
+    "nexsora-order-email-retries": {
+      "schedule": "*/15 * * * *",
+      "timezone": "UTC",
+      "jitter": 15,
+      "path": "/api/email-retries",
+      "requestMethod": "GET"
+    }
+  }
 }
