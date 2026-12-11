@@ -1120,3 +1120,17 @@ Updated: 2026-12-09
 - Commits: `1a6b910161b896ad06f8ee05f6fccf9e0d291c5f` (cart/payment presentation), `162ac2b901208007dd6ee92161aa97d634dea387` (Store Manager presentation).
 - These changes are on `feat/flutterwave-checkout-foundation`; they are not deployed. The feature branch remains diverged from `development/storefront-build` and must be synchronized/reviewed before integration.
 - Deployment retry remains deferred; no Vercel deployment was initiated by this stage.
+
+
+## Checkout delivery form and gated order submission — 11 Dec 2026
+
+- Added customer delivery fields to the existing Cart payment dialog: full name, email, phone, country name and ISO alpha-2 code, street address, optional address line 2, city, region and postal code.
+- Added responsive form styling in `src/styles/catalogue.css`; retained the current NEXSORA visual system and existing cart/dialog structure.
+- Connected the form to the existing monolithic `POST /api/checkout` endpoint using the existing cart identifiers and quantities. The server remains authoritative for product availability, prices, free worldwide delivery, zero checkout tax, FX conversion, order persistence and payment initialization.
+- Added explicit `orderCreationReady`, `checkoutReady` and `canSubmitOrder` fields to the existing checkout-status response. The browser refuses submission unless both release gates and provider availability are true. The backend independently enforces its own release gates.
+- Failed requests leave the cart unchanged and display a customer-safe status message. A successful response is only redirected when the server returns an HTTPS hosted checkout URL.
+- Source commits: `9afc2efcd8482bc7c3e44bbbf403bc8d151612e4` (status readiness), `cc036d45c256896967dc7677f96aa626ba3b489d` (delivery form), `1614bc4571b442a4e219401e5e66340b1aec8e28` (checkout request), `d03be7925ed78b4a51f51eedc552a364129b72fe` (country-based provider recommendation and release-gate control), `29d6ec21dfeac9036f04182b2bf6c4520cfedd08` (responsive form styling).
+- GitHub Actions push validation run `48711875703` (run #332) was queued for source validation at the time of ledger update; final result must be checked before this stage is marked validated.
+- Checkout release flags remain closed pending approved sandbox credentials and provider end-to-end verification. No payment was enabled; no Production resources or deployment were changed.
+- PR #2 remains draft/unmerged. Feature branch synchronization is still blocked by divergence from `development/storefront-build` (108 commits ahead, 18 behind at this checkpoint). No blind merge or rebase was performed.
+- Vercel deployment retry remains deferred as instructed.
