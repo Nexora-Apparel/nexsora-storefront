@@ -1179,3 +1179,9 @@ Updated: 2026-12-11
 
 - Existing Preview smoke check on the last available deployment: `/api/email-retries` returned 401 without a bearer token (expected protected-route behaviour); `/api/checkout-status?country=NG` returned 200 with checkout/order creation false and both providers disabled; `/api/products` returned 200 with 2 published products.
 - Production-only `CRON_SECRET` environment variable was created as a sensitive value (ID `ZX0XOezVaEluuVQN`); its secret value is not recorded. Preview retains its own secret. Production email remains disabled because no Production Resend key or enable flag is configured.
+
+
+### Stage 2 payment verification regression coverage follow-up
+- Added a positive Flutterwave verification test plus reference, currency and amount mismatch cases.
+- Latest Stage 2 functional source SHA: `d51a5135775754a0239e94a21571a54b417fcef4`.
+- CI push run #508, ID `48808442953`: syntax checks, browser-module checks, relative-import validation and **76 tests passed, 0 failed**. The application code still has not been redeployed to Preview because the Vercel daily deployment quota remains exhausted.
