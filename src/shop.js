@@ -11,21 +11,6 @@ const filter = document.querySelector("#category-filter");
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
-const menuButton = document.querySelector(".menu-trigger");
-const mobileMenu = document.querySelector(".mobile-menu");
-menuButton?.addEventListener("click", () => {
-  const isOpen = menuButton.getAttribute("aria-expanded") === "true";
-  menuButton.setAttribute("aria-expanded", String(!isOpen));
-  menuButton.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
-  mobileMenu.hidden = isOpen;
-});
-mobileMenu?.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    mobileMenu.hidden = true;
-    menuButton?.setAttribute("aria-expanded", "false");
-    menuButton?.setAttribute("aria-label", "Open navigation");
-  });
-});
 
 let cart = readCart();
 const updateCartCount = () => {
