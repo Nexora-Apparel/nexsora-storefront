@@ -1146,3 +1146,6 @@ Updated: 2026-12-09
 - Commits: `1006318173c58000357cc2c72504610d1d0aea9c` (customer input), `3e2d283a0d5e997a929d697011ade15b09260882` (order persistence), `cbd51f2181c1e14eed218b22062a9194f17ea5f6` (admin order API), `1b9aa8b02b65d3bcc476ca8412e4f6bbdb150cf5` (admin UI), `82feef189196fb7f9ce1513ad05c3cffb766cf7d` (validation test), `42fb9502dfe1fdb9111e0d69f3c579d0abc95065` (additive migration), `01e459f2c1af5b2dc56c3b7579e91f1c68db3ca4` (checkout country snapshot), plus the current order-card refinement.
 - Migration is authored but has not been applied to Preview or Production. Do not deploy or activate order creation until the migration is applied to the intended Preview database and validated.
 - Existing branch divergence and PR #2 draft state remain unresolved. No Production mutation or deployment was performed.
+
+
+- Validation follow-up: run `48712248751` (run #344) passed API syntax, browser syntax and import checks but exposed four checkout-service test fixtures that lacked the newly required country-name field (50 passed, 4 failed). Updated the shared service fixture and added assertions that phone and country name are retained in the persisted order snapshot; rerun required before marking this stage green.
