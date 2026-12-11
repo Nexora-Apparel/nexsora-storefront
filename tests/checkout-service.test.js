@@ -23,7 +23,7 @@ const body = {
     phone: "+2348012345678",
     shippingAddress: {
       line1: "12 Example Road", city: "Lagos", region: "Lagos",
-      postalCode: "100001", countryCode: "NG"
+      postalCode: "100001", countryCode: "NG", countryName: "Nigeria"
     }
   }
 };
@@ -55,6 +55,8 @@ test("checkout prices items from catalogue and persists only server-calculated t
   assert.equal(saved.subtotalUsdCents, 2500);
   assert.equal(saved.lines[0].unitPriceUsdCents, 1250);
   assert.equal(saved.lines[0].quantity, 2);
+  assert.equal(saved.customer.phone, "+2348012345678");
+  assert.equal(saved.customer.shippingAddress.countryName, "Nigeria");
 });
 
 test("checkout fails closed when order-creation release gate is closed", async () => {
