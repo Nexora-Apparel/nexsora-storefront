@@ -325,12 +325,33 @@ function orderAddress(value){
  if(typeof value==="string"){try{value=JSON.parse(value);}catch{return "Shipping address unavailable";}}
  return [value.name,value.address1||value.address,value.address2,value.city,value.province||value.state,value.zip,value.country,value.mobile].filter(Boolean).join(", ");
 }
+function renderPaymentDetails(payment){
+ if(!payment||typeof payment!=="object")return '<p class="policy-editor-note">Payment record details are unavailable.</p>';
+ const currency=String(payment.currency||"").trim().toUpperCase();
+ const validCurrency=/^[A-Z]{3}$/.test(currency);
+ const amount=Number(payment.amountMinor);
+ const formattedAmount=validCurrency&&Number.isSafeInteger(amount)&&amount>=0
+  ?new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(amount/100)
+  :"Amount unavailable";
+ const provider=payment.provider==="paystack"?"Paystack":payment.provider==="flutterwave"?"Flutterwave":"Unknown provider";
+ const status=String(payment.status||"unknown").replace(/[^a-z_]/g," ");
+ const reference=String(payment.reference||"");
+ const transactionId=String(payment.transactionId||"");
+ return '<div class="policy-editor-note"><strong>Payment record</strong><p>'+
+  '<span>Provider: '+escapeHtml(provider)+'</span><br>'+
+  '<span>Charged amount: '+escapeHtml(formattedAmount)+'</span><br>'+
+  '<span>Payment status: '+escapeHtml(status)+'</span>'+
+  (reference?'<br><span>Provider reference: '+escapeHtml(reference)+'</span>':'')+
+  (transactionId?'<br><span>Transaction ID: '+escapeHtml(transactionId)+'</span>':'')+
+  '</p></div>';
+}
 function renderOrder(order){
  const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
  const items=(order.items||[]).map(item=>escapeHtml(item.name)+(item.variantLabel?" — "+escapeHtml(item.variantLabel):"")+" × "+Number(item.quantity)).join("<br>");
  return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
   '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
-  '<div class="review-card-meta"><span>'+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
+  '<div class="review-card-meta"><span>Order value: '+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
+  renderPaymentDetails(order.payment)+
   '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
   '<div class="editor-grid">'+
    '<label>Supplier order reference<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Supplier order ID"></label>'+
