@@ -1193,3 +1193,13 @@ Updated: 2026-12-11
 - Confirmed by Vercel environment metadata that Production has the new fail-closed flags and CRON secret. Production still has no `RESEND_API_KEY`, Flutterwave secret/hash or Paystack webhook signing secret. Preview's Resend key and cron secret remain Preview-only.
 - Production database migrations `0007`–`0014` remain rehearsed only on `br-small-art-awox8h70`; the Production default branch was not changed. The backup branch remains `br-falling-term-awn0m8fz`.
 - Current tested functional source SHA remains `d51a5135775754a0239e94a21571a54b417fcef4`, CI run #508 `48808442953`: **76 passed, 0 failed**. Preview redeployment remains blocked by the Vercel 24-hour deployment quota.
+
+
+### Flutterwave webhook Preview endpoint — 2026-12-11
+- Vercel Preview deployment created successfully after the previous daily quota rejection cleared.
+- Deployment ID: `dpl_DTFVfZbF1LCMGaZmxj5SXartuUhM`; state **READY**.
+- Preview URL: https://nexsora-storefront-c5umh9z4b-nexora-apparel.vercel.app
+- Source branch: `integration/release-reconciliation`; source SHA: `d51a5135775754a0239e94a21571a54b417fcef4`.
+- Flutterwave webhook URL for the dashboard: https://nexsora-storefront-c5umh9z4b-nexora-apparel.vercel.app/api/webhooks/flutterwave
+- Live route probe returned HTTP 405 with `Allow: POST` and JSON `method_not_allowed` for GET. This confirms the deployed route is reachable and enforces POST; it does not yet prove valid Flutterwave signature verification or webhook event processing.
+- No Production deployment, database migration, payment activation, or email activation was performed. Keep payment gates closed pending sandbox webhook/E2E validation.
