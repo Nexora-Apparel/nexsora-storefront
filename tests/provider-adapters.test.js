@@ -1,0 +1,157 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
+const {
+  initializePayment, verifyPayment, verifyPaystackWebhook, verifyFlutterwaveWebhook, parseMajorAmountToMinor
+} = require("../lib/payments/provider-adapters");
+
+const baseEnv = {
+  NEXSORA_CHECKOUT_READY: "true",
+  PAYSTACK_SECRET_KEY: "sk_test_unit",
+  PAYSTACK_NGN_ENABLED: "true",
+  FLW_SECRET_KEY: "FLWSECK_TEST-unit",
+  FLUTTERWAVE_USD_ENABLED: "true",
+  FLUTTERWAVE_NGN_ENABLED: "true"
+};
+const callbackUrl = "https://shopnexsora.store/payment/callback";
+
+test("Paystack initialization sends NGN minor units and returns hosted URL", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options) => {
+    assert.equal(url, "https://api.paystack.co/transaction/initialize");
+    assert.equal(options.headers.Authorization, "Bearer sk_test_unit");
+    assert.ok(options.signal instanceof AbortSignal);
+    const body = JSON.parse(options.body);
+    assert.equal(body.amount, "125000");
+    assert.equal(body.currency, "NGN");
+    return Response.json({ status: true, data: { authorization_url: "https://checkout.paystack.com/example" } });
+  };
+  try {
+    const result = await initializePayment({
+      provider: "paystack", currency: "NGN", amountMinor: 125000,
+      email: "buyer@example.com", reference: "nxp-test-12345678", callbackUrl
+    }, baseEnv);
+    assert.equal(result.checkoutUrl, "https://checkout.paystack.com/example");
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave initialization sends chosen currency and NEXSORA branding", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options) => {
+    assert.equal(url, "https://api.flutterwave.com/v3/payments");
+    const body = JSON.parse(options.body);
+    assert.equal(body.amount, "19.99");
+    assert.equal(body.currency, "USD");
+    assert.equal(body.customizations.title, "NEXSORA");
+    return Response.json({ status: "success", data: { link: "https://checkout.flutterwave.com/pay/example" } });
+  };
+  try {
+    const result = await initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
+    }, baseEnv);
+    assert.equal(result.checkoutUrl, "https://checkout.flutterwave.com/pay/example");
+  } finally { global.fetch = originalFetch; }
+});
+
+test("checkout release gate and provider currency flags are enforced", async () => {
+  await assert.rejects(() => initializePayment({
+    provider: "paystack", currency: "NGN", amountMinor: 100,
+    email: "buyer@example.com", callbackUrl
+  }, { ...baseEnv, NEXSORA_CHECKOUT_READY: "false" }), /release gate is closed/);
+  await assert.rejects(() => initializePayment({
+    provider: "paystack", currency: "USD", amountMinor: 100,
+    email: "buyer@example.com", callbackUrl
+  }, baseEnv), /Unsupported currency/);
+  await assert.rejects(() => initializePayment({
+    provider: "flutterwave", currency: "USD", amountMinor: 100,
+    email: "buyer@example.com", callbackUrl
+  }, { ...baseEnv, FLUTTERWAVE_USD_ENABLED: "false" }), /not enabled/);
+});
+
+test("Paystack verification matches reference, amount, currency and success", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({
+    status: true, data: { id: 123, status: "success", reference: "nxp-test-12345678", amount: 125000, currency: "NGN" }
+  });
+  try {
+    const result = await verifyPayment({
+      provider: "paystack", reference: "nxp-test-12345678",
+      expectedAmountMinor: 125000, expectedCurrency: "NGN"
+    }, baseEnv);
+    assert.equal(result.verified, true);
+    const mismatch = await verifyPayment({
+      provider: "paystack", reference: "nxp-test-12345678",
+      expectedAmountMinor: 125001, expectedCurrency: "NGN"
+    }, baseEnv);
+    assert.equal(mismatch.verified, false);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave verification matches transaction reference and amount", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({
+    status: "success", data: { id: 456, status: "successful", tx_ref: "nxf-test-12345678", amount: 19.99, currency: "USD" }
+  });
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "456",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(result.verified, true);
+    const wrongId = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "457",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(wrongId.verified, false);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Paystack legacy webhook signature is checked over raw bytes", () => {
+  const raw = Buffer.from('{"event":"charge.success"}');
+  const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(raw).digest("hex");
+  assert.equal(verifyPaystackWebhook(raw, signature, baseEnv), true);
+  assert.equal(verifyPaystackWebhook(raw, "0".repeat(128), baseEnv), false);
+});
+
+test("Paystack timestamped webhook signature rejects stale timestamps", () => {
+  const raw = Buffer.from('{"event":"charge.success"}');
+  const timestamp = 2000000000;
+  const secret = "whsec_unit_test";
+  const signature = createHmac("sha512", secret).update(String(timestamp) + ".").update(raw).digest("hex");
+  const header = "t=" + timestamp + ",v1=whk_test:" + signature;
+  assert.equal(verifyPaystackWebhook(raw, header, { PAYSTACK_WEBHOOK_SECRET: secret }, timestamp), true);
+  assert.equal(verifyPaystackWebhook(raw, header, { PAYSTACK_WEBHOOK_SECRET: secret }, timestamp + 301), false);
+});
+
+test("Flutterwave webhook secret hash comparison is exact", () => {
+  assert.equal(verifyFlutterwaveWebhook("secret-hash", { FLW_WEBHOOK_SECRET_HASH: "secret-hash" }), true);
+  assert.equal(verifyFlutterwaveWebhook("wrong", { FLW_WEBHOOK_SECRET_HASH: "secret-hash" }), false);
+});
+
+
+test("Flutterwave major-unit amounts are parsed exactly without rounding extra decimals", () => {
+  assert.equal(parseMajorAmountToMinor("19.99"), 1999);
+  assert.equal(parseMajorAmountToMinor(19.9), 1990);
+  assert.equal(parseMajorAmountToMinor("0.01"), 1);
+  assert.equal(parseMajorAmountToMinor("19.9901"), null);
+  assert.equal(parseMajorAmountToMinor("NaN"), null);
+  assert.equal(parseMajorAmountToMinor("-1.00"), null);
+});
+
+test("Flutterwave verification rejects amounts with more than two decimal places", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({
+    status: "success",
+    data: { id: 789, status: "successful", tx_ref: "nxf-test-12345678", amount: "19.9901", currency: "USD" }
+  });
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "789",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(result.verified, false);
+  } finally { global.fetch = originalFetch; }
+});
