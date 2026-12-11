@@ -1134,3 +1134,15 @@ Updated: 2026-12-09
 - Checkout release flags remain closed pending approved sandbox credentials and provider end-to-end verification. No payment was enabled; no Production resources or deployment were changed.
 - PR #2 remains draft/unmerged. Feature branch synchronization is still blocked by divergence from `development/storefront-build` (108 commits ahead, 18 behind at this checkpoint). No blind merge or rebase was performed.
 - Vercel deployment retry remains deferred as instructed.
+
+
+## Store Manager order lifecycle and delivery-contact visibility — 11 Dec 2026
+
+- Fixed a data-contract mismatch: the checkout validator now preserves the delivery country name alongside the ISO alpha-2 code, and the browser sends both values into the server-side customer snapshot.
+- Added additive migration `database/migrations/0013_customer_delivery_contact.sql` for `orders.customer_phone`; checkout persistence stores the validated phone number, and the existing authenticated order endpoint exposes it to the existing Store Manager.
+- Corrected Store Manager address rendering to use the actual checkout snapshot keys (`line1`, `line2`, `city`, `region`, `postalCode`, `countryName` / `countryCode`) rather than legacy field names.
+- Improved order cards with customer phone, order/payment/shipment/delivery timeline, and accurate payment confirmation draft wording that distinguishes USD catalogue value from the actual charged amount/currency.
+- Added country-name validation coverage. Existing payment-verified-only order listing and legal fulfilment transitions remain unchanged.
+- Commits: `1006318173c58000357cc2c72504610d1d0aea9c` (customer input), `3e2d283a0d5e997a929d697011ade15b09260882` (order persistence), `cbd51f2181c1e14eed218b22062a9194f17ea5f6` (admin order API), `1b9aa8b02b65d3bcc476ca8412e4f6bbdb150cf5` (admin UI), `82feef189196fb7f9ce1513ad05c3cffb766cf7d` (validation test), `42fb9502dfe1fdb9111e0d69f3c579d0abc95065` (additive migration), `01e459f2c1af5b2dc56c3b7579e91f1c68db3ca4` (checkout country snapshot), plus the current order-card refinement.
+- Migration is authored but has not been applied to Preview or Production. Do not deploy or activate order creation until the migration is applied to the intended Preview database and validated.
+- Existing branch divergence and PR #2 draft state remain unresolved. No Production mutation or deployment was performed.
