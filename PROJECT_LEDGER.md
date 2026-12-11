@@ -1237,3 +1237,16 @@ Updated: 2026-12-11
 - **Owner action deferred:** do not switch Flutterwave credentials/API version yet. Once v4 code is complete, owner should switch Test Mode only and supply v4 sandbox client ID/secret into Preview-only Vercel variables. Production credentials and settings must remain untouched.
 - All Preview payment flags remain false. No charge, order, email, Production deployment, or Production configuration change was performed.
 - Official references reviewed: https://developer.flutterwave.com/v4/docs/authentication ; https://developer.flutterwave.com/v4/docs/environments ; https://developer.flutterwave.com/v4/docs/webhooks ; https://developer.flutterwave.com/v4/api/charges/charges_post ; https://developer.flutterwave.com/v4/api/charges/charges_get .
+
+
+
+## Stage: Flutterwave v4 webhook primitive — 2026-12-11
+
+- Implemented isolated helper `verifyFlutterwaveV4Webhook(rawBody, signature, env)` in `lib/payments/provider-adapters.js`. It computes HMAC-SHA256 over the exact Buffer bytes, encodes Base64, and compares signatures with `timingSafeEqual`; missing raw bytes/signature/secret fail closed.
+- Added `isValidFlutterwaveV4ChargeId` for v4 `chg_...` identifiers without changing the existing v3 numeric transaction-ID validator.
+- Added unit coverage for valid signatures, tampered raw body, invalid signature, missing secret, non-Buffer body, and v3/v4 ID separation in `tests/provider-adapters.test.js`.
+- Code commits: adapter `82dedd3f51dda329917850c14fdc17d1e9ee38b2`; tests `5c3388759f82d2fcd4fe7d6b6d07b1249d73812b`; v4 flow documentation correction `f92fdcc9f51bb347ead1bfc940248fb563ae4592`.
+- Test status: not yet executed in GitHub Actions; the CI workflow run query returned no run for the test commit. Do not describe tests as passing until a run is observed.
+- These helpers are not wired into the active handler; v3 checkout/webhook behavior is unchanged. No v4 payment initialization, charge verification, Preview deployment, dashboard switch, or payment activation has occurred.
+- Corrected v4 integration architecture: OAuth 2.0 client credentials, 600-second access tokens, and the Orchestrator direct-charge flow requiring customer and payment_method objects. This is not a drop-in hosted-link equivalent to the existing v3 checkout. A compatible customer payment UX must be designed and tested before switching the dashboard.
+- Owner action remains deferred: do not switch Flutterwave to v4 yet. Preview payment flags remain false; Production untouched.
