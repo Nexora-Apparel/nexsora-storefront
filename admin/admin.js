@@ -298,9 +298,19 @@ reviewList.addEventListener("click",async event=>{
 
 
 
+function formatChargedAmount(payment){
+ if(!payment||!payment.currency||!Number.isSafeInteger(Number(payment.amountMinor)))return "Payment amount unavailable";
+ const currency=String(payment.currency).trim().toUpperCase();
+ if(!/^[A-Z]{3}$/.test(currency))return "Payment amount unavailable";
+ return new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(payment.amountMinor)/100);
+}
+function orderTimeline(order){
+ const stamp=(label,value)=>value?'<span><strong>'+label+'</strong><small>'+escapeHtml(new Date(value).toLocaleString())+'</small></span>':'';
+ return '<div class="order-timeline">'+stamp("Order received",order.created_at)+stamp("Payment verified",order.payment_verified_at)+stamp("Shipped",order.shipped_at)+stamp("Delivered",order.delivered_at)+'</div>';
+}
 function paymentEmailDraft(order){
  const first=(order.customer_name||"there").split(" ")[0];
- const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+(item.variantLabel?" — "+item.variantLabel:"")+" × "+item.quantity),"Total paid: "+usd.format(order.total_usd_cents/100),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
+ const lines=["Subject: NEXSORA order "+order.order_number+" — payment received","","Hello "+first+",","","We have confirmed payment for your NEXSORA order "+order.order_number+".","", "Order summary:",...(order.items||[]).map(item=>"- "+item.name+(item.variantLabel?" — "+item.variantLabel:"")+" × "+item.quantity),"Catalogue order value: "+usd.format(order.total_usd_cents/100),"Charged amount: "+formatChargedAmount(order.payment),"","We are preparing the order for manual supplier fulfilment. We will share tracking details when the parcel has been dispatched.","","If you have a question, contact hello@shopnexsora.store.","","NEXSORA Customer Support"];
  return lines.join("\n");
 }
 function shippingEmailDraft(order){
@@ -323,17 +333,45 @@ function showOrdersMessage(message,isError=false){
 function orderAddress(value){
  if(!value)return "Shipping address not recorded";
  if(typeof value==="string"){try{value=JSON.parse(value);}catch{return "Shipping address unavailable";}}
- return [value.name,value.address1||value.address,value.address2,value.city,value.province||value.state,value.zip,value.country,value.mobile].filter(Boolean).join(", ");
+ return [value.line1,value.line2,value.city,value.region,value.postalCode,value.countryName||value.countryCode].filter(Boolean).join(", ");
+}
+function renderPaymentDetails(payment){
+ if(!payment||typeof payment!=="object")return '<p class="policy-editor-note">Payment record details are unavailable.</p>';
+ const currency=String(payment.currency||"").trim().toUpperCase();
+ const validCurrency=/^[A-Z]{3}$/.test(currency);
+ const amount=Number(payment.amountMinor);
+ const formattedAmount=validCurrency&&Number.isSafeInteger(amount)&&amount>=0
+  ?new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(amount/100)
+  :"Amount unavailable";
+ const provider=payment.provider==="paystack"?"Paystack":payment.provider==="flutterwave"?"Flutterwave":"Unknown provider";
+ const status=String(payment.status||"unknown").replace(/[^a-z_]/g," ");
+ const reference=String(payment.reference||"");
+ const transactionId=String(payment.transactionId||"");
+ return '<div class="policy-editor-note"><strong>Payment record</strong><p>'+
+  '<span>Provider: '+escapeHtml(provider)+'</span><br>'+
+  '<span>Charged amount: '+escapeHtml(formattedAmount)+'</span><br>'+
+  '<span>Payment status: '+escapeHtml(status)+'</span>'+
+  (reference?'<br><span>Provider reference: '+escapeHtml(reference)+'</span>':'')+
+  (transactionId?'<br><span>Transaction ID: '+escapeHtml(transactionId)+'</span>':'')+
+  '</p></div>';
+}
+function orderAttentionReasons(order){
+ const reasons=[];
+ if(order.status==="shipped"&&(!String(order.fulfillment_carrier||"").trim()||!String(order.tracking_number||"").trim()))reasons.push("Shipment carrier or tracking number missing");
+ if(order.status==="delivered"&&!order.delivered_at)reasons.push("Delivery timestamp missing");
+ return reasons;
 }
 function renderOrder(order){
  const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
  const items=(order.items||[]).map(item=>escapeHtml(item.name)+(item.variantLabel?" — "+escapeHtml(item.variantLabel):"")+" × "+Number(item.quantity)).join("<br>");
  return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
-  '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
-  '<div class="review-card-meta"><span>'+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
+  '<div class="review-card-head"><div><strong>'+escapeHtml(order.order_number)+'</strong><small>'+new Date(order.created_at).toLocaleString()+' · '+escapeHtml(order.customer_name||"Customer")+' · '+escapeHtml(order.customer_email)+' · '+escapeHtml(order.customer_phone||"Phone not provided")+'</small></div><span class="status-pill '+escapeHtml(order.status)+'">'+escapeHtml(order.status)+'</span></div>'+
+  '<div class="review-card-meta"><span>Order value: '+usd.format(order.total_usd_cents/100)+'</span><span>Payment verified</span></div>'+
+  renderPaymentDetails(order.payment)+orderTimeline(order)+
+  (orderAttentionReasons(order).length?'<div class="order-attention-flags"><strong>Needs attention</strong><ul>'+orderAttentionReasons(order).map(reason=>'<li>'+escapeHtml(reason)+'</li>').join("")+'</ul></div>':'')+
   '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
   '<div class="editor-grid">'+
-   '<label>Supplier order reference<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Supplier order ID"></label>'+
+   '<label>Supplier order reference (optional)<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Enter only if the supplier provides one"></label>'+
    '<label>Carrier<input data-carrier maxlength="100" value="'+escapeHtml(order.fulfillment_carrier||'')+'" placeholder="Carrier name"></label>'+
    '<label>Tracking number<input data-tracking maxlength="160" value="'+escapeHtml(order.tracking_number||'')+'" placeholder="Tracking number"></label>'+
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
@@ -346,23 +384,69 @@ function renderOrder(order){
   (order.status==="delivered"?'<label>Delivery confirmation<textarea readonly rows="5" data-email-delivered>'+escapeHtml(deliveredEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="delivered">Copy delivery email</button>':'')+
   '</div></article>';
 }
+let orderReportPage=1;
+let orderReportTotalPages=1;
+const orderReportSummary=document.querySelector("#order-report-summary");
+const orderPageStatus=document.querySelector("#order-page-status");
+const orderPrevPage=document.querySelector("#order-prev-page");
+const orderNextPage=document.querySelector("#order-next-page");
+const orderAttentionOnly=document.querySelector("#order-attention-only");
+const orderAttentionSummary=document.querySelector("#order-attention-summary");
+function formatTransitDuration(seconds){
+ const totalHours=Math.max(0,Math.round(Number(seconds||0)/3600));
+ if(!Number.isFinite(totalHours))return "Not available";
+ const days=Math.floor(totalHours/24),hours=totalHours%24;
+ return days?days+"d "+hours+"h":totalHours+"h";
+}
+function renderOrderReportSummary(summary={}){
+ const stages=summary.byStatus||{},performance=summary.fulfilmentPerformance||{};
+ const money=value=>usd.format(Number(value||0)/100);
+ const transitSamples=Number(performance.completedTransitSamples||0);
+ const averageTransit=transitSamples?formatTransitDuration(performance.averageTransitSeconds):"Not available";
+ orderReportSummary.innerHTML=[
+  ["Verified orders",Number(summary.totalOrders||0).toLocaleString("en-US")],
+  ["Order value (USD)",money(summary.totalOrderValueUsdCents)],
+  ["Awaiting processing",Number(stages.paid?.count||0).toLocaleString("en-US")],
+  ["Processing",Number(stages.processing?.count||0).toLocaleString("en-US")],
+  ["Shipped",Number(stages.shipped?.count||0).toLocaleString("en-US")],
+  ["Delivered",Number(stages.delivered?.count||0).toLocaleString("en-US")],
+  ["Shipments with tracking",Number(performance.trackedShipmentCount||0).toLocaleString("en-US")],
+  ["Average recorded transit",averageTransit+(transitSamples?" (n="+transitSamples+")":"")]
+ ].map(([label,value])=>'<article class="metric"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
+ const exceptions=summary.exceptions||{};
+ const incompleteTracking=Number(exceptions.incompleteShipmentTracking||0);
+ const missingDelivery=Number(exceptions.missingDeliveryTimestamp||0);
+ orderAttentionSummary.textContent="Operational exceptions: "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Supplier order references are optional and never block fulfilment. Counts follow the selected search and date range.";
+}
 async function loadOrders(){
  const sequence=++orderSequence;
  orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3></div>';
  const params=new URLSearchParams(),q=document.querySelector("#order-search").value.trim(),status=document.querySelector("#order-status").value;
+ const dateFrom=document.querySelector("#order-date-from").value,dateTo=document.querySelector("#order-date-to").value;
  if(q)params.set("q",q);if(status)params.set("status",status);
+ if(orderAttentionOnly.checked)params.set("attentionOnly","true");
+ if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
+ params.set("page",String(orderReportPage));params.set("pageSize","25");
  try{
-  const data=await request("/api/admin/orders"+(params.size?"?"+params.toString():""));
+  const data=await request("/api/admin/orders?"+params.toString());
   if(sequence!==orderSequence)return;
   orderCache=data.orders||[];
-  orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Payment-verified customer orders will appear here. Unverified or unpaid orders cannot be fulfilled from this workspace.</p></div>';
+  renderOrderReportSummary(data.summary||{});
+  orderReportTotalPages=Math.max(1,Number(data.pagination?.totalPages||1));
+  orderPageStatus.textContent="Page "+orderReportPage+" of "+orderReportTotalPages+" · "+Number(data.pagination?.totalOrders||0).toLocaleString("en-US")+" orders";
+  orderPrevPage.disabled=orderReportPage<=1;
+  orderNextPage.disabled=orderReportPage>=orderReportTotalPages;
+  orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Try a different search or date range. Only payment-verified orders appear in this history.</p></div>';
  }catch(error){
   if(sequence!==orderSequence)return;
-  orderList.innerHTML='<div class="empty-state"><h3>Order queue unavailable</h3><p>Could not load orders. Check your owner session and database connection.</p></div>';
+  orderList.innerHTML='<div class="empty-state"><h3>Order history unavailable</h3><p>Could not load the report. Check the date range, owner session and database connection.</p></div>';
  }
 }
-["order-search","order-status"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",loadOrders));
+function resetOrderReportPage(){orderReportPage=1;loadOrders();}
+["order-search","order-status","order-date-from","order-date-to","order-attention-only"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",resetOrderReportPage));
 document.querySelector("#refresh-orders").addEventListener("click",loadOrders);
+orderPrevPage.addEventListener("click",()=>{if(orderReportPage>1){orderReportPage--;loadOrders();}});
+orderNextPage.addEventListener("click",()=>{if(orderReportPage<orderReportTotalPages){orderReportPage++;loadOrders();}});
 orderList.addEventListener("click",async event=>{
  const copyButton=event.target.closest("[data-copy-email]");
  if(copyButton){
