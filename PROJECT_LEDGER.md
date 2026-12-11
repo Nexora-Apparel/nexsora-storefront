@@ -1005,3 +1005,29 @@ These URLs point to the same existing Preview deployment. The Store Manager rema
 - Vercel commit statuses for these source commits report the deployment rate-limit failure target `upgradeToPro=build-rate-limit`; no Production deployment was attempted.
 - Next: reconcile the feature histories onto a fresh integration branch based on the latest development head, preserve all 18 development-only commits and the existing Store Manager/monolith, resolve file-level conflicts, run the full integrated test suite, and record exact CI evidence before Production release.
 - Release safeguards remain: do not merge PRs or deploy Production without explicit authorization; keep `NEXSORA_EMAIL_ENABLED=false`; do not send customer/test email; keep checkout release gates closed until provider/policy E2E requirements pass.
+
+
+### Integrated release reconciliation — 2026-12-11
+
+- Reconciled checkout/payment and customer tracking work onto `integration/release-reconciliation`, based on the current `development/storefront-build` snapshot. Existing development-only storefront/mobile-navigation work was preserved; page-level changes were applied as targeted patches rather than replacing full page files.
+- The existing monolithic dispatcher remains authoritative at `api/index.js`. Registered routes include checkout, checkout status, order tracking, payment return, Paystack/Flutterwave webhooks, and the protected email retry worker.
+- Integrated current provider adapters, checkout orchestration/repository, pricing/customer validation, checkout policy, payment reconciliation, customer order tracking, order reporting and the current fail-closed Resend email implementation.
+- Updated the existing Store Manager Orders view with date filtering, pagination, order value/status metrics and fulfilment exception reporting. Removed the duplicate Store settings markup; the existing authentication/login and manager route were retained.
+- Supplier references remain optional. Fulfilment exceptions are based on missing shipment tracking data or missing delivery timestamps, not missing supplier references.
+- Customer tracking route and stylesheet are present at `/track-order/`; tracking backend is `POST /api/order-tracking`. Tracking links were added to the existing storefront pages.
+- Updated `.github/workflows/validate-storefront.yml`: added the integration branch to push validation and corrected the relative CommonJS import regular expression so the scan checks actual `require(...)` statements.
+- An initial integration CI run `48750083549` (run #439) exposed duplicated payment-event handler content from an overlapping patch. Replaced that file with the complete validated checkout-plus-email handler from the feature branch; no duplicate declaration remains.
+- Final integration CI run `48750262859` (run #444), head `c1b69de2f100e216879f5f0521af85ccb61a9f5c`: all seven workflow steps passed, including server syntax, browser module syntax, relative import validation, and the full test suite. Test summary: **72 passed, 0 failed**.
+- Draft integration PR #4 was created and then marked ready for review to trigger pull-request CI. It is open and GitHub currently reports it mergeable; it has not been merged. PR: https://github.com/Nexora-Apparel/nexsora-storefront/pull/4
+- Latest CI-verified integration head before this ledger update: `c1b69de2f100e216879f5f0521af85ccb61a9f5c`.
+- Payment activation remains fail-closed; no provider credentials were configured, no live or sandbox payment was initiated, and no order can be accepted until the existing release gates and provider sandbox E2E checks pass.
+- Transactional email remains fail-closed. `NEXSORA_EMAIL_ENABLED=false`; no test or customer email was sent. The retry worker and outbox are present but are not considered operationally verified until the final Preview deployment and protected scheduler invocation are checked.
+- No Production database migration, Production deployment, DNS change, billing change, or Vercel plan/security change was made.
+
+### Current Preview deployment blocker — 2026-12-11
+
+- Requested a Preview deployment of the CI-verified integration head `c1b69de2f100e216879f5f0521af85ccb61a9f5c` to project `nexsora-storefront`.
+- Vercel rejected the deployment with HTTP 402 `api-deployments-free-per-day`, retry window 86,400 seconds. No quota bypass, plan upgrade, billing change, or alternative deployment target was attempted.
+- A READY deployment exists for the integration branch at `https://nexsora-storefront-2jj17la5y-nexora-apparel.vercel.app`, but it was built from earlier commit `890aeb21f10c6eb02a3725cc8c2f6d63b383794d` (workflow-only branch commit) and is **not** the current integrated storefront. Do not give it to the owner as the updated store URL.
+- Latest fully integrated code is committed and CI-verified in GitHub, but a fresh Preview URL cannot be produced until Vercel's deployment quota resets. Production remains on the old scaffold and was intentionally not changed.
+- Next: after the quota window resets, deploy the latest `integration/release-reconciliation` head to Preview, run live HTTP/browser smoke tests for homepage, Shop, Product, Cart, Store Manager, tracking and API gates, then update this ledger with the exact READY deployment URL and verification results. Production promotion remains the later release step.
