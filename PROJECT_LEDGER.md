@@ -1342,3 +1342,15 @@ Updated: 2026-12-11
 - A follow-up Preview deployment was attempted for this exact commit. Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, retry window 86,400 seconds. No billing, plan, team security or deployment settings were changed.
 - The previous READY deployment `dpl_3SD5wsQQXJ6V6ztHU1EdCsUjTyXs` remains live for commit `efc3091fac6e6acc913d48c701ca86a4864cad11`; it does not contain the Store Manager duplicate-section correction.
 - Next: after Vercel's daily quota resets, deploy commit `69043db6508ad3849f71dd204cc0782d25310939` to Preview and verify the duplicate block is absent. Do not deploy Production.
+
+
+### Production-domain stale deployment diagnosis — 2026-12-11
+
+- User reported that the previously supplied Preview URL displayed an outdated store. Investigation confirmed the actual custom production domain `shopnexsora.store` is also serving the old coming-soon scaffold.
+- Vercel project `nexsora-storefront` has verified project domains `shopnexsora.store` and `nexsora-storefront.vercel.app`.
+- The latest Production deployment is READY but was built from `main` commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`, commit message `chore: initialize NEXSORA storefront repository`. Direct HTTP fetch of `https://shopnexsora.store/` returned the old coming-soon landing page. `nexsora-storefront.vercel.app` returned the same HTML.
+- GitHub comparison shows `development/storefront-build` is 354 commits ahead of `main` and 0 behind. Thus the Production deployment is not deploying the developed storefront branch.
+- The latest previously READY Preview from `development/storefront-build` is commit `0a40829f5eb774dde1e35b6a9d0d323de5549394` at `https://nexsora-storefront-99aw32dpb-nexora-apparel.vercel.app`; it serves the developed NEXSORA homepage and Store Manager, but predates order tracking (its `/track-order/` path returns 404).
+- The Resend feature branch is not a clean substitute for the current development branch: comparison shows it is 27 commits ahead of its checkout base, while the checkout feature branch is 162 ahead and 18 behind `development/storefront-build` with divergence. It contains newer checkout/tracking/email work but does not include all newer development-branch commits.
+- Therefore do not promote the current Resend feature branch directly to Production. Correct release path is to reconcile the feature work with current `development/storefront-build`, run CI/regression checks, then explicitly approve and deploy the integrated release to Production. No production branch, domain alias, deployment, database, DNS, or billing settings were changed during this diagnosis.
+- The custom domain is currently stale because Vercel Production is building from the initial `main` scaffold, not because the verified custom domain is detached. The user's report is confirmed.
