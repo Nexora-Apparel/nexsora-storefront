@@ -1293,3 +1293,14 @@ Updated: 2026-12-11
 - The older Vercel ERROR deployment `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x` was from stale commit `267a9528b46da22ac02399a15dfadb8542b612bf`. It was not redeployed because a newer development Preview already superseded it. Instead, the latest email feature commit was built successfully.
 - No Production deployment or domain assignment was performed. No email was sent. End-to-end HTTP smoke testing remains unverified from this session.
 - Retry dispatcher is implemented and protected, but a recurring Vercel Schedule has not yet been activated. Keep the email feature marked gated until schedule invocation is tested and email activation is separately approved.
+
+### Retry schedule configuration — 2026-12-11
+
+- Added Vercel Schedules entry `nexsora-order-email-retries` in `vercel.json`.
+- Schedule: every 15 minutes, UTC, 15-minute jitter; this is the minimum cadence on Vercel Hobby.
+- Target: existing monolithic API route `GET /api/email-retries`, protected by the Preview-only `CRON_SECRET` bearer check.
+- The route remains inside `api/index.js`; no extra Vercel function, microservice, or admin surface was created.
+- Corrected retry backoff to 5, 10, 15 and 20 minutes based on the already-incremented claimed attempt counter. The 15-minute scheduler cadence means due retries are picked up on the next schedule run.
+- Vercel Schedules supports Preview environments; the schedule will register when the updated Preview deployment becomes ready.
+- Keep `NEXSORA_EMAIL_ENABLED=false` until the scheduled worker invocation and all customer-email flows are verified. The schedule is safe to run while disabled: it exits before querying the outbox or contacting Resend.
+- Latest implementation commit before this ledger entry: `6f575dacb2379a7c20e35f1c889846f521ccd93b`.
