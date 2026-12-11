@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const {
-  initializePayment, verifyPayment, verifyPaystackWebhook, verifyFlutterwaveWebhook, parseMajorAmountToMinor
+  initializePayment, verifyPayment, verifyPaystackWebhook, verifyFlutterwaveWebhook, getPaystackSignatureHeader, parseMajorAmountToMinor
 } = require("../lib/payments/provider-adapters");
 
 const baseEnv = {
@@ -164,4 +164,9 @@ test("Flutterwave callback accepts numeric transaction IDs and rejects malformed
   assert.equal(isValidFlutterwaveTransactionId("abc123"), false);
   assert.equal(isValidFlutterwaveTransactionId("123.45"), false);
   assert.equal(isValidFlutterwaveTransactionId("1".repeat(31)), false);
+});
+test("Paystack webhook prefers the current signature header and supports legacy header fallback", () => {
+  assert.equal(getPaystackSignatureHeader({ "paystack-signature": "modern", "x-paystack-signature": "legacy" }), "modern");
+  assert.equal(getPaystackSignatureHeader({ "x-paystack-signature": "legacy" }), "legacy");
+  assert.equal(getPaystackSignatureHeader({}), "");
 });
