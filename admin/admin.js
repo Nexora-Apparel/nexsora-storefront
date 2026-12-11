@@ -377,23 +377,51 @@ function renderOrder(order){
   (order.status==="delivered"?'<label>Delivery confirmation<textarea readonly rows="5" data-email-delivered>'+escapeHtml(deliveredEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="delivered">Copy delivery email</button>':'')+
   '</div></article>';
 }
+let orderReportPage=1;
+let orderReportTotalPages=1;
+const orderReportSummary=document.querySelector("#order-report-summary");
+const orderPageStatus=document.querySelector("#order-page-status");
+const orderPrevPage=document.querySelector("#order-prev-page");
+const orderNextPage=document.querySelector("#order-next-page");
+function renderOrderReportSummary(summary={}){
+ const stages=summary.byStatus||{};
+ const money=value=>usd.format(Number(value||0)/100);
+ const combined=(stages.processing?.count||0)+(stages.shipped?.count||0)+(stages.delivered?.count||0);
+ orderReportSummary.innerHTML=[
+  ["Verified orders",Number(summary.totalOrders||0).toLocaleString("en-US")],
+  ["Order value (USD)",money(summary.totalOrderValueUsdCents)],
+  ["Awaiting processing",Number(stages.paid?.count||0).toLocaleString("en-US")],
+  ["Processing / shipped / delivered",combined.toLocaleString("en-US")]
+ ].map(([label,value])=>'<article class="metric"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
+}
 async function loadOrders(){
  const sequence=++orderSequence;
  orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3></div>';
  const params=new URLSearchParams(),q=document.querySelector("#order-search").value.trim(),status=document.querySelector("#order-status").value;
+ const dateFrom=document.querySelector("#order-date-from").value,dateTo=document.querySelector("#order-date-to").value;
  if(q)params.set("q",q);if(status)params.set("status",status);
+ if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
+ params.set("page",String(orderReportPage));params.set("pageSize","25");
  try{
-  const data=await request("/api/admin/orders"+(params.size?"?"+params.toString():""));
+  const data=await request("/api/admin/orders?"+params.toString());
   if(sequence!==orderSequence)return;
   orderCache=data.orders||[];
-  orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Payment-verified customer orders will appear here. Unverified or unpaid orders cannot be fulfilled from this workspace.</p></div>';
+  renderOrderReportSummary(data.summary||{});
+  orderReportTotalPages=Math.max(1,Number(data.pagination?.totalPages||1));
+  orderPageStatus.textContent="Page "+orderReportPage+" of "+orderReportTotalPages+" · "+Number(data.pagination?.totalOrders||0).toLocaleString("en-US")+" orders";
+  orderPrevPage.disabled=orderReportPage<=1;
+  orderNextPage.disabled=orderReportPage>=orderReportTotalPages;
+  orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Try a different search or date range. Only payment-verified orders appear in this history.</p></div>';
  }catch(error){
   if(sequence!==orderSequence)return;
-  orderList.innerHTML='<div class="empty-state"><h3>Order queue unavailable</h3><p>Could not load orders. Check your owner session and database connection.</p></div>';
+  orderList.innerHTML='<div class="empty-state"><h3>Order history unavailable</h3><p>Could not load the report. Check the date range, owner session and database connection.</p></div>';
  }
 }
-["order-search","order-status"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",loadOrders));
+function resetOrderReportPage(){orderReportPage=1;loadOrders();}
+["order-search","order-status","order-date-from","order-date-to"].forEach(id=>document.querySelector("#"+id).addEventListener(id==="order-search"?"input":"change",resetOrderReportPage));
 document.querySelector("#refresh-orders").addEventListener("click",loadOrders);
+orderPrevPage.addEventListener("click",()=>{if(orderReportPage>1){orderReportPage--;loadOrders();}});
+orderNextPage.addEventListener("click",()=>{if(orderReportPage<orderReportTotalPages){orderReportPage++;loadOrders();}});
 orderList.addEventListener("click",async event=>{
  const copyButton=event.target.closest("[data-copy-email]");
  if(copyButton){
