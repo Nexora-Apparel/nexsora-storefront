@@ -7,10 +7,14 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/styles/storefront.css"><link rel="stylesheet" href="/src/styles/catalogue.css">
 <script type="module" src="/src/cart-page.js"></script>
+  <script type="module" src="/src/navigation.js"></script>
 </head>
 <body>
 <div class="announcement">Thoughtful finds for everyday living <span aria-hidden="true">✳</span> Made for your everyday</div>
-<header class="site-header"><a class="wordmark" href="/">NEXSORA<span>.</span></a><nav class="desktop-nav"><a href="/shop/">Shop</a><a href="/#our-approach">Our approach</a></nav><div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag <span class="cart-count">0</span></a></div></header>
+<header class="site-header"><a class="wordmark" href="/">NEXSORA<span>.</span></a><nav class="desktop-nav"><a href="/shop/">Shop</a><a href="/#our-approach">Our approach</a></nav><div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag <span class="cart-count">0</span></a><button class="menu-trigger" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>
+  <div class="mobile-menu" hidden>
+    <a href="/shop/">Shop</a><a href="/">Home</a><a href="/policies/">Policies</a><a href="/faq/">FAQs</a>
+  </div>
 <main class="cart-page section-wrap">
 <a class="back-link" href="/shop/">← Continue shopping</a>
 <div class="cart-heading"><p class="eyebrow">YOUR SELECTION</p><h1>Your shopping bag.</h1></div>
