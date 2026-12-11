@@ -155,3 +155,13 @@ test("Flutterwave verification rejects amounts with more than two decimal places
     assert.equal(result.verified, false);
   } finally { global.fetch = originalFetch; }
 });
+
+test("Flutterwave callback accepts numeric transaction IDs and rejects malformed values", () => {
+  const { isValidFlutterwaveTransactionId } = require("../lib/payments/provider-adapters");
+  assert.equal(isValidFlutterwaveTransactionId("123456"), true);
+  assert.equal(isValidFlutterwaveTransactionId(123456), true);
+  assert.equal(isValidFlutterwaveTransactionId(""), false);
+  assert.equal(isValidFlutterwaveTransactionId("abc123"), false);
+  assert.equal(isValidFlutterwaveTransactionId("123.45"), false);
+  assert.equal(isValidFlutterwaveTransactionId("1".repeat(31)), false);
+});
