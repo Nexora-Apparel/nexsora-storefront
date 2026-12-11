@@ -989,3 +989,19 @@ Use only these active Preview links:
 - Deployed commit: `0a40829f5eb774dde1e35b6a9d0d323de5549394` on `development/storefront-build`.
 
 These URLs point to the same existing Preview deployment. The Store Manager remains the existing application and login; no duplicate manager was created. This deployment is an intermediate build and does not yet include the complete latest mobile-navigation source. Do not treat historical deployment records as active links. Production has not been changed.
+
+
+---
+
+## 2026-12-11 — Production release reconciliation audit
+
+- Owner confirmed the intended release outcome: after implementation and verification are complete, deploy the completed NEXSORA storefront to the existing custom domain `https://shopnexsora.store`.
+- Domain `shopnexsora.store` remains attached and verified on Vercel project `nexsora-storefront`; Cloudflare apex A record and `www` CNAME route to Vercel. No DNS records were changed during this audit.
+- Production is still serving the initial repository scaffold because the latest Production deployment is built from GitHub `main`, commit `8d93508c20dd87a1a643206d1c9c55ea727e22df` (`chore: initialize NEXSORA storefront repository`).
+- Current development branch head at audit: `19f761f4a46ae3eb629ae53949db64b97e8f4552`.
+- Checkout PR #2 (`feat/flutterwave-checkout-foundation`, head `6c8f90380a25165efc773255233b30eb5c79bf9d`) is open/draft and diverged from development: 162 commits ahead, 18 behind; GitHub reports non-mergeable. Do not merge as-is.
+- Email PR #3 (`feat/resend-transactional-email`, head `a8f3c86c7ad651435a05db6b6800d0eb17471593`) is open/draft, based on the checkout feature branch, not development. It is 190 commits ahead and 18 behind development; its current base relationship is mergeable, but it is not a safe direct Production release branch.
+- GitHub Actions validation succeeded on development commit `19f761f4a46ae3eb629ae53949db64b97e8f4552` (run `48708456094`), checkout commit `6c8f90380a25165efc773255233b30eb5c79bf9d` (run `48717988629`), and email commit `a8f3c86c7ad651435a05db6b6800d0eb17471593` (run `48746674397`). These are branch-level validations, not an integrated merge test.
+- Vercel commit statuses for these source commits report the deployment rate-limit failure target `upgradeToPro=build-rate-limit`; no Production deployment was attempted.
+- Next: reconcile the feature histories onto a fresh integration branch based on the latest development head, preserve all 18 development-only commits and the existing Store Manager/monolith, resolve file-level conflicts, run the full integrated test suite, and record exact CI evidence before Production release.
+- Release safeguards remain: do not merge PRs or deploy Production without explicit authorization; keep `NEXSORA_EMAIL_ENABLED=false`; do not send customer/test email; keep checkout release gates closed until provider/policy E2E requirements pass.
