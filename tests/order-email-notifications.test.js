@@ -18,7 +18,7 @@ test("order email content is event-specific and contains no supplier/internal fi
   assert.doesNotMatch(email.text, /supplier|internal/i);
   assert.match(email.html, /&lt;Buyer&gt;/);
   assert.equal(email.replyTo, "hello@shopnexsora.store");
-  assert.match(email.from, /orders@notifications\.shopnexora\.store/);
+  assert.match(email.from, /orders@notifications\.shopnexsora\.store/);
 });
 
 test("email template rejects unknown lifecycle events", () => {
@@ -57,5 +57,5 @@ test("Resend adapter sends the configured transactional payload", async () => {
   assert.equal(request.options.headers.Authorization, "Bearer re_test");
   const body = JSON.parse(request.options.body);
   assert.deepEqual(body.to, ["buyer@example.com"]);
-  assert.equal(body.reply_to, "hello@shopnexora.store");
+  assert.equal(body.reply_to, "hello@shopnexsora.store");
 });
