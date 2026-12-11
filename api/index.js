@@ -16,8 +16,45 @@ const routes = {
   "reviews": require("../lib/handlers/reviews"),
   "config": require("../lib/handlers/config"),
   "checkout-status": require("../lib/handlers/config"),
+  "checkout": require("../lib/handlers/checkout"),
+  "order-tracking": require("../lib/handlers/order-tracking"),
+  "payment-return": require("../lib/handlers/payment-events"),
+  "webhooks/paystack": require("../lib/handlers/payment-events"),
+  "webhooks/flutterwave": require("../lib/handlers/payment-events"),
+  "email-retries": require("../lib/handlers/email-retries"),
   "policies": require("../lib/handlers/products")
 };
+
+async function parseRawJsonBody(req, res) {
+  if (!["POST", "PUT", "PATCH"].includes(req.method)) return true;
+  if (Buffer.isBuffer(req.rawBody)) {
+    try { req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString("utf8")) : {}; }
+    catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
+    return true;
+  }
+  if (req.body !== undefined) return true;
+
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > 5 * 1024 * 1024) {
+      res.status(413).json({ ok: false, error: "request_too_large" });
+      return false;
+    }
+    chunks.push(buffer);
+  }
+  req.rawBody = Buffer.concat(chunks);
+  const contentType = String(req.headers["content-type"] || "").toLowerCase();
+  if (!contentType.includes("application/json")) {
+    res.status(415).json({ ok: false, error: "json_content_type_required" });
+    return false;
+  }
+  try { req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString("utf8")) : {}; }
+  catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
+  return true;
+}
 
 module.exports = async (req, res) => {
   const raw = req.query?.route;
@@ -28,6 +65,8 @@ module.exports = async (req, res) => {
   }
   route = route.replace(/^\/+|\/+$/g, "");
   try { route = decodeURIComponent(route); } catch { return res.status(400).json({ ok: false, error: "invalid_route" }); }
+
+  if (!await parseRawJsonBody(req, res)) return;
 
   if (route === "admin/homepage") req.query = { ...(req.query || {}), admin: "1" };
   if (route === "policies") req.query = { ...(req.query || {}), resource: "policies" };
@@ -42,3 +81,6 @@ module.exports = async (req, res) => {
   if (!handler) return res.status(404).json({ ok: false, error: "route_not_found" });
   return handler(req, res);
 };
+
+
+module.exports.config = { api: { bodyParser: false } };
