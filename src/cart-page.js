@@ -103,6 +103,18 @@ const paymentCurrency = document.querySelector("#payment-currency");
 const finalAmount = document.querySelector("#payment-final-amount");
 const paymentStatus = document.querySelector("#payment-dialog-status");
 const paymentContinue = document.querySelector("#payment-continue");
+const customerFields = {
+  name: document.querySelector("#customer-name"),
+  email: document.querySelector("#customer-email"),
+  phone: document.querySelector("#customer-phone"),
+  countryName: document.querySelector("#customer-country-name"),
+  countryCode: document.querySelector("#customer-country-code"),
+  line1: document.querySelector("#customer-address-line1"),
+  line2: document.querySelector("#customer-address-line2"),
+  city: document.querySelector("#customer-city"),
+  region: document.querySelector("#customer-region"),
+  postalCode: document.querySelector("#customer-postal-code")
+};
 let checkoutStatus = null;
 let selectedProvider = null;
 
@@ -194,7 +206,9 @@ async function refreshCheckoutStatus() {
     if (!response.ok) throw new Error("Checkout status request failed");
     checkoutStatus = await response.json();
     renderPaymentChoices();
-    paymentStatus.textContent = "Payment initiation and verification are still being completed. No payment can be made yet.";
+    paymentStatus.textContent = checkoutStatus.canSubmitOrder === true
+      ? "Your details will be validated and the final total confirmed before secure payment."
+      : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
     checkoutNote.textContent = checkoutStatus.enabled === true
       ? "Payment providers are configured, but checkout remains disabled until server-side order creation, pricing, delivery, tax and payment verification tests pass."
       : checkoutStatus.message;
@@ -215,6 +229,62 @@ checkoutButton.addEventListener("click", async () => {
 });
 paymentCountry.addEventListener("change", refreshCheckoutStatus);
 paymentCurrency.addEventListener("change", updateFinalAmount);
+customerFields.countryCode.addEventListener("input", () => {
+  customerFields.countryCode.value = customerFields.countryCode.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
+  refreshCheckoutStatus();
+});
+paymentContinue.addEventListener("click", async () => {
+  if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !paymentCurrency.value) {
+    paymentStatus.textContent = "Checkout is not enabled yet. No order or payment has been created.";
+    return;
+  }
+  const customer = {
+    name: customerFields.name.value.trim(),
+    email: customerFields.email.value.trim(),
+    phone: customerFields.phone.value.trim(),
+    shippingAddress: {
+      countryCode: customerFields.countryCode.value.trim().toUpperCase(),
+      line1: customerFields.line1.value.trim(),
+      line2: customerFields.line2.value.trim(),
+      city: customerFields.city.value.trim(),
+      region: customerFields.region.value.trim(),
+      postalCode: customerFields.postalCode.value.trim()
+    }
+  };
+  if (!Object.values(customerFields).every((field) => field.reportValidity())) return;
+  const items = cart.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity }));
+  if (!items.length) {
+    paymentStatus.textContent = "Your shopping bag is empty.";
+    return;
+  }
+  paymentContinue.disabled = true;
+  paymentStatus.textContent = "Validating your order and preparing secure checkout…";
+  try {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        customer,
+        items,
+        provider: selectedProvider,
+        currency: paymentCurrency.value,
+        idempotencyKey: globalThis.crypto.randomUUID()
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || result.ok !== true || typeof result.checkoutUrl !== "string" ||
+        !/^https:\/\//i.test(result.checkoutUrl)) {
+      throw new Error(result.error || "checkout_request_failed");
+    }
+    globalThis.location.assign(result.checkoutUrl);
+  } catch (error) {
+    paymentStatus.textContent = error.message === "checkout_not_ready" || error.message === "order_creation_release_gate_closed"
+      ? "Checkout is not enabled yet. No payment was taken."
+      : "We could not prepare checkout. Your bag is unchanged; please try again later.";
+    paymentContinue.disabled = false;
+  }
+});
 
 
 subscribeToCart((next) => { cart = next; render(); });
