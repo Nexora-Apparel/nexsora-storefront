@@ -1266,3 +1266,30 @@ Updated: 2026-12-11
 - PR #3 remains open, draft, unmerged. No Production environment values changed; no email sent; migration 0014 remains unapplied.
 - Retry dispatcher code is ready, but recurring schedule activation remains a separate deployment/configuration task. Vercel Schedules can target Preview, but the current monolith must remain publicly routable; do not mark retries fully automatic until the HTTP schedule target is configured and tested.
 - Deployment review found the only ERROR deployment in the recent project history was old commit `267a9528b46da22ac02399a15dfadb8542b612bf` on `development/storefront-build`. A newer READY Preview exists for that branch, so do not redeploy the stale failed commit. Deploy the latest reviewed email feature branch commit to Preview instead.
+
+### Preview database and deployment verification — 2026-12-11
+
+- Identified the Vercel-managed Neon Preview branch for `feat/resend-transactional-email`:
+  - Neon project: `purple-band-73189338` (`nexsora-storefront-db`)
+  - Preview branch: `br-raspy-breeze-awtaqco2` (`preview/feat/resend-transactional-email`)
+  - Parent is Neon `main`; Production/main branch was not modified.
+- Reviewed existing Preview schema before migration. The branch had the baseline `orders` table but lacked fulfilment/payment snapshots, customer phone, payment attempts, checkout attempt limits, homepage content, product variants/supplier stock and the email outbox.
+- Applied the missing additive migrations in order to this Preview branch only: 0007 through 0014. Existing earlier migrations 0001–0006 were already reflected in the schema.
+- Verified the resulting Preview schema:
+  - `orders` now contains fulfilment metadata, payment currency/minor-unit snapshots, FX snapshot fields and `customer_phone`.
+  - `payment_attempts`, `checkout_attempt_limits`, `homepage_content` and `order_email_notifications` exist.
+  - `order_email_notifications` has the event uniqueness constraint, order FK, event/status checks and retry index.
+- No migration was applied to Neon `main` or any Production database.
+- Vercel Preview environment verification:
+  - `RESEND_API_KEY`: present, sensitive, Preview only.
+  - `CRON_SECRET`: present, sensitive, Preview only.
+  - `NEXSORA_EMAIL_ENABLED`: explicitly `false`, Preview only.
+- GitHub Actions run `48737465117` (run #405) succeeded on commit `df28780492d47ee0aa6dd060643b0e686816785f`; all syntax/import checks and the complete `tests/*.test.js` suite passed.
+- Created a fresh Vercel Preview deployment from the latest email feature branch commit:
+  - Deployment: `dpl_G9qxDqk2uAbqxrQa5FbwaJP8wCLp`
+  - URL: `https://nexsora-storefront-p69c1s84l-nexora-apparel.vercel.app`
+  - Commit: `df28780492d47ee0aa6dd060643b0e686816785f`
+  - State: READY.
+- The older Vercel ERROR deployment `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x` was from stale commit `267a9528b46da22ac02399a15dfadb8542b612bf`. It was not redeployed because a newer development Preview already superseded it. Instead, the latest email feature commit was built successfully.
+- No Production deployment or domain assignment was performed. No email was sent. End-to-end HTTP smoke testing remains unverified from this session.
+- Retry dispatcher is implemented and protected, but a recurring Vercel Schedule has not yet been activated. Keep the email feature marked gated until schedule invocation is tested and email activation is separately approved.
