@@ -1313,3 +1313,22 @@ Updated: 2026-12-11
 - Last verified READY Preview remains deployment `dpl_HCeJSDwQZPVbSamYvBURSYq346ba`, URL `https://nexsora-storefront-ieuw6hl7g-nexora-apparel.vercel.app`, commit `b55d45fc38159124c7c89b4de4e71c5ccb866faf`.
 - That READY deployment includes the retry dispatcher and Preview database migrations but predates the final Vercel Schedules config and retry-backoff correction. Do not claim the recurring schedule is active until a deployment containing commit `7c9e59d45a8065722416f4c920ad57c41ca41220` reaches READY.
 - Next deployment attempt is blocked until Vercel's 24-hour quota window resets or the account owner resolves the plan/resource limit. Production remains untouched; email sending remains disabled.
+
+
+### Preview redeployment succeeded — 2026-12-11
+
+- After the prior daily deployment quota rejection, a fresh Preview deployment was successfully created from the latest recorded feature-branch head:
+  - Deployment ID: `dpl_3SD5wsQQXJ6V6ztHU1EdCsUjTyXs`
+  - Preview URL: `https://nexsora-storefront-ezma3hpje-nexora-apparel.vercel.app`
+  - Branch: `feat/resend-transactional-email`
+  - Commit: `efc3091fac6e6acc913d48c701ca86a4864cad11`
+  - Final state: `READY`
+- Vercel build log confirms GitHub clone, dependency installation, successful build completion and deployment output. Only non-fatal Node engine and npm config warnings were reported.
+- Live HTTP smoke checks against this exact deployment:
+  - `GET /` returned HTTP 200 and the NEXSORA homepage HTML.
+  - `GET /track-order/` returned HTTP 200 and the customer order-tracking page HTML, including its stylesheet and browser module.
+  - `GET /api/email-retries` without a Bearer secret returned HTTP 401 `unauthorized`, confirming the retry endpoint is protected against unauthenticated invocation.
+- These checks confirm the deployment and the named page/route responses; they do not constitute browser interaction testing, successful authenticated cron execution, or transactional email delivery testing.
+- Preview-only `NEXSORA_EMAIL_ENABLED=false` remains in force. No test or customer email was sent.
+- Production deployment, production aliases/domains, payment activation, database main branch, and billing/plan settings were not changed.
+- Vercel deployment ID and URL above supersede the previous quota-blocked deployment status for the latest recorded commit.
