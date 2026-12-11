@@ -1189,3 +1189,16 @@ Updated: 2026-12-09
 - Attention exceptions are limited to incomplete shipment tracking on shipped orders and missing delivery timestamps on delivered orders. Payment verification remains independent of fulfilment status.
 - Updated the existing Store Manager labels and explanatory copy. No new manager, login, route, service, supplier registry, schema migration, customer-facing tracking page, email automation, deployment, or Production change was introduced.
 - GitHub Actions run `48715507076` (run #368) passed on implementation commit `cef0431e92494146cfb2d574e8fe84240c509499`: **60 tests passed, 0 failed**; monolith API/handler syntax, browser module syntax and relative CommonJS import checks passed.
+
+
+## Customer-facing order tracking — initial implementation — 11 Dec 2026
+
+- Added the customer tracking page at `/track-order/` in the existing storefront and added footer links across the homepage, Shop, Product, Cart, FAQ and Policies pages.
+- Customers look up a paid order using the order number and checkout email. After a successful hosted-payment return, the payment-return handler redirects the browser to the tracking page with the order number prefilled.
+- Added public `POST /api/order-tracking` in the existing monolithic API dispatcher. It enforces same-origin requests, validates inputs, rate-limits by IP and order/email pair using the existing authentication-attempt limit table, and returns only payment-verified orders.
+- Customer response is allow-listed: order number, status, order timestamps, carrier, tracking number, HTTPS tracking URL, shipped/delivered timestamps, and item names/quantities. It excludes customer contact/address, payment details, supplier reference and internal fulfilment notes.
+- Customer UI renders order progress, shipment details, carrier link and items. It does not invent dispatch or preparation timestamps when those events are not stored.
+- Added unit tests for lookup normalization, invalid inputs, public-field privacy, HTTPS-only carrier links and allowed order states.
+- Transactional tracking emails are not yet configured. The customer can use the tracking page directly; automated dispatch emails and secure email delivery of tracking links require a transactional email provider and verified sender configuration.
+- No new application, Store Manager, login, database migration, deployment, or Production change was introduced.
+- Validation and CI run details are recorded after completion.
