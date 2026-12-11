@@ -1203,3 +1203,14 @@ Updated: 2026-12-11
 - Flutterwave webhook URL for the dashboard: https://nexsora-storefront-c5umh9z4b-nexora-apparel.vercel.app/api/webhooks/flutterwave
 - Live route probe returned HTTP 405 with `Allow: POST` and JSON `method_not_allowed` for GET. This confirms the deployed route is reachable and enforces POST; it does not yet prove valid Flutterwave signature verification or webhook event processing.
 - No Production deployment, database migration, payment activation, or email activation was performed. Keep payment gates closed pending sandbox webhook/E2E validation.
+
+
+### Preview redeployment after quota reset — 2026-12-11
+- User confirmed `FLW_WEBHOOK_SECRET_HASH` was added to the Vercel Preview environment. A fresh Preview build was required because environment changes do not update an already-built deployment.
+- Vercel deployment history was inspected for project `nexsora-storefront`. One historical ERROR record was found: `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x`, branch `development/storefront-build`, SHA `267a9528b46da22ac02399a15dfadb8542b612bf`. It is not the active integration branch and was not blindly redeployed. Quota-rejected create attempts do not necessarily create deployment records, so no further quota-failed IDs were visible in deployment history.
+- Created a fresh Preview deployment from `integration/release-reconciliation`, SHA `8aa666b815e6b763effe2678b0fa2dabe1e2bf37`, with force-new build/no cache so it reads current Preview environment variables.
+- New deployment ID: `dpl_8sesHoSmdd8HuysRu61GBWG2QEZ8`; state **READY**.
+- New Preview URL: https://nexsora-storefront-1oh3hxwj4-nexora-apparel.vercel.app
+- Flutterwave webhook endpoint for the new Preview deployment: https://nexsora-storefront-1oh3hxwj4-nexora-apparel.vercel.app/api/webhooks/flutterwave
+- Live GET route probe returned HTTP 405 with `Allow: POST` and JSON `method_not_allowed`, confirming the new deployment serves the route. This is not a substitute for a signed POST delivery from Flutterwave.
+- No Production deployment, environment changes, DB migration, DNS change, payment activation, or email activation was performed. All Production release gates remain closed.
