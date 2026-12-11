@@ -88,3 +88,93 @@
 .homepage-image-preview[hidden]{display:none}
 
 .variant-editor-panel{margin:22px 0;padding:18px;border:1px solid #dedbd2;background:#faf9f6}.variant-editor-heading{margin:14px 0}.variant-editor-heading strong{font-size:13px}.variant-editor-heading p{max-width:620px;color:#77756d;font-size:11px;line-height:1.6}.variant-rows{display:grid;gap:12px;margin:14px 0}.variant-row{display:grid;grid-template-columns:1.4fr .8fr .8fr 1fr .9fr auto;gap:10px;align-items:end;padding:14px;background:#fff;border:1px solid #e7e4dc}.variant-row label{display:grid;gap:6px;font-size:10px;color:#5b5952}.variant-row input,.variant-row select{min-width:0;width:100%;padding:9px;border:1px solid #dedbd2;background:#fff;font:inherit;font-size:12px}.variant-row .table-action{white-space:nowrap}@media(max-width:900px){.variant-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* NEXSORA owner workspace refinement — preserve existing navigation and workflows. */
+:root{--ink:#20201c;--muted:#77776e;--line:#e7e6de;--paper:#f7f7f3;--accent:#a95f50;--soft:#f3eae5}
+body{font-size:13px;-webkit-font-smoothing:antialiased}
+.admin-shell{grid-template-columns:256px minmax(0,1fr)}
+.sidebar{position:sticky;top:0;height:100vh;padding:30px 19px 22px;background:#191a17}
+.brand{font-size:15px}
+.brand-mark{width:38px;height:38px;border-color:#777;border-radius:50%}
+.nav-label{margin:48px 10px 14px}
+.sidebar nav{gap:6px}
+.nav-item{padding:12px 14px;border-radius:5px;transition:background .18s,color .18s}
+.nav-item:hover{background:#292a25}
+.nav-item.active{background:#30312c;box-shadow:inset 2px 0 #c77b68}
+.main{padding:34px clamp(22px,4.2vw,64px) 30px}
+.topbar{padding-bottom:22px}
+.topbar h1{font-size:27px;letter-spacing:-.045em}
+.account-chip,.date-chip{padding:10px 14px;background:#efefe9;border:1px solid #e5e5dc}
+.connection-alert{padding:17px 19px;border-radius:5px;background:#f8f3eb;border-color:#e9dfce}
+.connection-alert p{font-size:12px}
+.welcome{padding:27px 0 30px}
+.welcome h2{font-size:26px;letter-spacing:-.045em}
+.metric-grid{gap:14px}
+.metric{padding:20px;border-radius:5px;box-shadow:0 2px 12px #25251b06}
+.metric span{font-size:11px;letter-spacing:.015em}
+.metric strong{font-size:30px;letter-spacing:-.045em}
+.quick-grid{gap:14px}
+.quick-card{padding:20px;border-radius:5px;transition:border-color .18s,transform .18s,box-shadow .18s}
+.quick-card:hover{border-color:#c8a49a;transform:translateY(-1px);box-shadow:0 8px 22px #25251b0a}
+.quick-icon{width:38px;height:38px;border-radius:5px}
+.section-heading{margin:39px 0 18px}
+.section-heading h2{font-size:20px;letter-spacing:-.035em}
+.primary,.auth-submit{min-height:42px;border-radius:3px;font:600 12px 'DM Sans',sans-serif;letter-spacing:.025em;transition:background .18s,transform .18s}
+.primary:hover:not(:disabled){background:#3a3b34}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a76655;outline-offset:2px}
+.toolbar{gap:11px;margin:20px 0}
+.toolbar input,.toolbar select{min-height:42px;border-radius:3px;border-color:#deded5;font:12px 'DM Sans',sans-serif}
+.product-table-wrap{border-radius:5px;box-shadow:0 2px 12px #25251b06}
+.product-table th{padding:15px;background:#f4f3ef;letter-spacing:.09em}
+.product-table td{padding:15px 14px}
+.product-editor,.policy-editor{border-radius:5px;box-shadow:0 2px 14px #25251b07}
+.product-editor{padding:24px}
+.product-editor input:not([type=checkbox]),.product-editor select,.product-editor textarea,.policy-editor input:not([type=checkbox]),.policy-editor select,.policy-editor textarea{min-height:42px;border-radius:3px;border-color:#deded5;font:12px 'DM Sans',sans-serif}
+.review-list{gap:14px}
+.review-card{padding:21px;border-radius:5px;box-shadow:0 2px 12px #25251b06}
+.review-card-head strong{font:700 14px Manrope,sans-serif;letter-spacing:-.015em}
+.review-card-head small{line-height:1.5}
+.review-card-meta{gap:10px 18px;font-size:11px}
+.review-card label{font-size:11px}
+.review-card select,.review-card textarea{min-height:42px;border-radius:3px;border-color:#deded5;font:12px 'DM Sans',sans-serif}
+.status-pill{padding:6px 10px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.035em}
+.order-card{padding:22px}
+.order-card .review-card-head{align-items:flex-start}
+.order-card .review-card-meta{padding:12px 14px;margin:16px 0;background:#f5f4ef;border:1px solid #ebeae2;border-radius:3px}
+.order-card .policy-editor-note{margin:0 0 15px;padding:15px 16px;border:1px solid #e8e6dd;border-radius:3px;background:#faf9f6}
+.order-card .policy-editor-note>strong{font:700 12px Manrope,sans-serif}
+.order-card .policy-editor-note p{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:12px 0 0;color:#55554e;font-size:11px;line-height:1.55}
+.order-card .review-copy{padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.order-card>p{font-size:11px;line-height:1.7}
+.auth-screen{background:radial-gradient(circle at 15% 10%,#f0e6e0,transparent 38%),radial-gradient(circle at 90% 90%,#ecece4,transparent 35%),var(--paper)}
+.auth-card{padding:38px;border-radius:5px;box-shadow:0 22px 70px #25251b12}
+.auth-brand{margin-bottom:42px}
+.auth-card h1{font-size:27px;letter-spacing:-.045em}
+.auth-card input{min-height:46px;border-radius:3px;border-color:#deded5;font:13px 'DM Sans',sans-serif}
+.auth-card input:focus{border-color:#a76655;box-shadow:0 0 0 3px #a7665518}
+.auth-submit{width:100%;margin-top:24px;cursor:pointer}
+.empty-state{border-radius:5px}
+@media(max-width:850px){
+ .admin-shell{grid-template-columns:1fr}
+ .sidebar{position:relative;height:auto;min-height:auto;padding:16px}
+ .sidebar nav{margin-top:14px;padding-bottom:2px}
+ .main{padding:23px 18px}
+ .topbar h1{font-size:23px}
+ .welcome h2{font-size:22px}
+}
+@media(max-width:540px){
+ .main{padding:18px 14px}
+ .topbar{gap:12px}
+ .topbar h1{font-size:20px}
+ .metric-grid{gap:9px}
+ .metric{padding:14px}
+ .metric strong{font-size:25px}
+ .welcome{gap:10px;padding:20px 0 24px}
+ .welcome h2{font-size:20px}
+ .review-card{padding:15px}
+ .order-card .policy-editor-note p{grid-template-columns:1fr}
+ .order-card .review-card-head{gap:8px}
+ .auth-card{padding:27px 22px}
+ .toolbar{gap:8px}
+}
