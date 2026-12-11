@@ -1188,4 +1188,4 @@ Updated: 2026-12-09
 - The report is store-wide, not supplier-ranked: the current records do not establish verified supplier identities, so no supplier-specific performance score, SLA, or delivery estimate is fabricated.
 - Attention exceptions are limited to incomplete shipment tracking on shipped orders and missing delivery timestamps on delivered orders. Payment verification remains independent of fulfilment status.
 - Updated the existing Store Manager labels and explanatory copy. No new manager, login, route, service, supplier registry, schema migration, customer-facing tracking page, email automation, deployment, or Production change was introduced.
-- Validation and CI run details are recorded after completion.
+- GitHub Actions run `48715507076` (run #368) passed on implementation commit `cef0431e92494146cfb2d574e8fe84240c509499`: **60 tests passed, 0 failed**; monolith API/handler syntax, browser module syntax and relative CommonJS import checks passed.
