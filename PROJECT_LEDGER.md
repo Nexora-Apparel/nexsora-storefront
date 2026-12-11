@@ -1304,3 +1304,12 @@ Updated: 2026-12-11
 - Vercel Schedules supports Preview environments; the schedule will register when the updated Preview deployment becomes ready.
 - Keep `NEXSORA_EMAIL_ENABLED=false` until the scheduled worker invocation and all customer-email flows are verified. The schedule is safe to run while disabled: it exits before querying the outbox or contacting Resend.
 - Latest implementation commit before this ledger entry: `6f575dacb2379a7c20e35f1c889846f521ccd93b`.
+
+### Deployment quota blocker — 2026-12-11
+
+- Latest implementation and schedule configuration are committed at `7c9e59d45a8065722416f4c920ad57c41ca41220`; GitHub Actions run `48737833090` (run #413) completed successfully.
+- A fresh Preview deployment from that latest commit was attempted after the user explicitly authorized redeployment.
+- Vercel rejected the deployment request with HTTP 402: `api-deployments-free-per-day`, retry window 86,400 seconds (24 hours). No project plan, billing, security or team settings were changed.
+- Last verified READY Preview remains deployment `dpl_HCeJSDwQZPVbSamYvBURSYq346ba`, URL `https://nexsora-storefront-ieuw6hl7g-nexora-apparel.vercel.app`, commit `b55d45fc38159124c7c89b4de4e71c5ccb866faf`.
+- That READY deployment includes the retry dispatcher and Preview database migrations but predates the final Vercel Schedules config and retry-backoff correction. Do not claim the recurring schedule is active until a deployment containing commit `7c9e59d45a8065722416f4c920ad57c41ca41220` reaches READY.
+- Next deployment attempt is blocked until Vercel's 24-hour quota window resets or the account owner resolves the plan/resource limit. Production remains untouched; email sending remains disabled.
