@@ -21,14 +21,18 @@
     @media(max-width:600px){.policy-page{padding-top:54px}.policy-item{padding:17px}}
   </style>
   <script type="module" src="/src/policies.js"></script>
+  <script type="module" src="/src/navigation.js"></script>
 </head>
 <body>
   <div class="announcement">CUSTOMER INFORMATION <span>·</span> NEXSORA SUPPORT & POLICIES</div>
   <header class="site-header">
     <a class="wordmark" href="/">NEXSORA<span>.</span></a>
     <nav class="desktop-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/">Home</a></nav>
-    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag</a></div>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag</a><button class="menu-trigger" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div>
   </header>
+  <div class="mobile-menu" hidden>
+    <a href="/shop/">Shop</a><a href="/">Home</a><a href="/policies/">Policies</a><a href="/faq/">FAQs</a>
+  </div>
   <main class="policy-page">
     <p class="eyebrow">CUSTOMER CARE</p>
     <h1>Information you can rely on.</h1>
