@@ -215,3 +215,56 @@ test("Flutterwave v4 charge IDs are validated separately from numeric v3 transac
   assert.equal(isValidFlutterwaveTransactionId("123456"), true);
   assert.equal(isValidFlutterwaveTransactionId("chg_Abc12345"), false);
 });
+
+
+test("Flutterwave v4 verification obtains OAuth token and checks charge reference, amount, currency and status", async () => {
+  const originalFetch = global.fetch;
+  let tokenRequests = 0;
+  const clientId = "unit-v4-client-" + Date.now();
+  global.fetch = async (url, options) => {
+    if (url === "https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token") {
+      tokenRequests++;
+      assert.equal(options.method, "POST");
+      assert.match(options.headers["Content-Type"], /application\/x-www-form-urlencoded/);
+      const params = new URLSearchParams(options.body);
+      assert.equal(params.get("client_id"), clientId);
+      assert.equal(params.get("client_secret"), "unit-v4-secret");
+      assert.equal(params.get("grant_type"), "client_credentials");
+      return Response.json({ access_token: "unit-access-token", expires_in: 600, token_type: "Bearer" });
+    }
+    assert.equal(url, "https://developersandbox-api.flutterwave.com/charges/chg_Abc12345");
+    assert.equal(options.headers.Authorization, "Bearer unit-access-token");
+    return Response.json({ status: "success", data: {
+      id: "chg_Abc12345", reference: "nxf-test-v4-12345678",
+      amount: "19.99", currency: "USD", status: "succeeded"
+    } });
+  };
+  try {
+    const env = {
+      ...baseEnv, FLW_API_VERSION: "v4",
+      FLW_V4_CLIENT_ID: clientId, FLW_V4_CLIENT_SECRET: "unit-v4-secret"
+    };
+    const input = {
+      provider: "flutterwave", reference: "nxf-test-v4-12345678",
+      transactionId: "chg_Abc12345", expectedAmountMinor: 1999, expectedCurrency: "USD"
+    };
+    const result = await verifyPayment(input, env);
+    assert.equal(result.verified, true);
+    assert.equal(result.providerTransactionId, "chg_Abc12345");
+    assert.equal(tokenRequests, 1);
+    const mismatch = await verifyPayment({ ...input, expectedAmountMinor: 2000 }, env);
+    assert.equal(mismatch.verified, false);
+    assert.equal(tokenRequests, 1);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave v4 verification rejects missing credentials and malformed charge IDs", async () => {
+  await assert.rejects(() => verifyPayment({
+    provider: "flutterwave", reference: "nxf-test-v4-12345678",
+    transactionId: "12345", expectedAmountMinor: 1999, expectedCurrency: "USD"
+  }, { ...baseEnv, FLW_API_VERSION: "v4" }), /valid Flutterwave v4 charge ID/);
+  await assert.rejects(() => verifyPayment({
+    provider: "flutterwave", reference: "nxf-test-v4-12345678",
+    transactionId: "chg_Abc12345", expectedAmountMinor: 1999, expectedCurrency: "USD"
+  }, { ...baseEnv, FLW_API_VERSION: "v4" }), /credentials are not configured/);
+});
