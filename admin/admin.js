@@ -357,7 +357,6 @@ function renderPaymentDetails(payment){
 }
 function orderAttentionReasons(order){
  const reasons=[];
- if(["paid","processing"].includes(order.status)&&!String(order.supplier_order_reference||"").trim())reasons.push("Supplier order reference missing");
  if(order.status==="shipped"&&(!String(order.fulfillment_carrier||"").trim()||!String(order.tracking_number||"").trim()))reasons.push("Shipment carrier or tracking number missing");
  if(order.status==="delivered"&&!order.delivered_at)reasons.push("Delivery timestamp missing");
  return reasons;
@@ -372,7 +371,7 @@ function renderOrder(order){
   (orderAttentionReasons(order).length?'<div class="order-attention-flags"><strong>Needs attention</strong><ul>'+orderAttentionReasons(order).map(reason=>'<li>'+escapeHtml(reason)+'</li>').join("")+'</ul></div>':'')+
   '<p class="review-copy">'+items+'</p><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(order.shipping_address))+'</p>'+
   '<div class="editor-grid">'+
-   '<label>Supplier order reference<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Supplier order ID"></label>'+
+   '<label>Supplier order reference (optional)<input data-supplier-ref maxlength="160" value="'+escapeHtml(order.supplier_order_reference||'')+'" placeholder="Enter only if the supplier provides one"></label>'+
    '<label>Carrier<input data-carrier maxlength="100" value="'+escapeHtml(order.fulfillment_carrier||'')+'" placeholder="Carrier name"></label>'+
    '<label>Tracking number<input data-tracking maxlength="160" value="'+escapeHtml(order.tracking_number||'')+'" placeholder="Tracking number"></label>'+
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
@@ -393,22 +392,31 @@ const orderPrevPage=document.querySelector("#order-prev-page");
 const orderNextPage=document.querySelector("#order-next-page");
 const orderAttentionOnly=document.querySelector("#order-attention-only");
 const orderAttentionSummary=document.querySelector("#order-attention-summary");
+function formatTransitDuration(seconds){
+ const totalHours=Math.max(0,Math.round(Number(seconds||0)/3600));
+ if(!Number.isFinite(totalHours))return "Not available";
+ const days=Math.floor(totalHours/24),hours=totalHours%24;
+ return days?days+"d "+hours+"h":totalHours+"h";
+}
 function renderOrderReportSummary(summary={}){
- const stages=summary.byStatus||{};
+ const stages=summary.byStatus||{},performance=summary.fulfilmentPerformance||{};
  const money=value=>usd.format(Number(value||0)/100);
+ const transitSamples=Number(performance.completedTransitSamples||0);
+ const averageTransit=transitSamples?formatTransitDuration(performance.averageTransitSeconds):"Not available";
  orderReportSummary.innerHTML=[
   ["Verified orders",Number(summary.totalOrders||0).toLocaleString("en-US")],
   ["Order value (USD)",money(summary.totalOrderValueUsdCents)],
   ["Awaiting processing",Number(stages.paid?.count||0).toLocaleString("en-US")],
   ["Processing",Number(stages.processing?.count||0).toLocaleString("en-US")],
   ["Shipped",Number(stages.shipped?.count||0).toLocaleString("en-US")],
-  ["Delivered",Number(stages.delivered?.count||0).toLocaleString("en-US")]
+  ["Delivered",Number(stages.delivered?.count||0).toLocaleString("en-US")],
+  ["Shipments with tracking",Number(performance.trackedShipmentCount||0).toLocaleString("en-US")],
+  ["Average recorded transit",averageTransit+(transitSamples?" (n="+transitSamples+")":"")]
  ].map(([label,value])=>'<article class="metric"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
  const exceptions=summary.exceptions||{};
- const missingSupplier=Number(exceptions.missingSupplierReference||0);
  const incompleteTracking=Number(exceptions.incompleteShipmentTracking||0);
  const missingDelivery=Number(exceptions.missingDeliveryTimestamp||0);
- orderAttentionSummary.textContent="Operational exceptions: "+missingSupplier+" missing supplier references · "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Counts follow the selected search and date range.";
+ orderAttentionSummary.textContent="Operational exceptions: "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Supplier order references are optional and never block fulfilment. Counts follow the selected search and date range.";
 }
 async function loadOrders(){
  const sequence=++orderSequence;

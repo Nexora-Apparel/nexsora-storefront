@@ -1178,3 +1178,14 @@ Updated: 2026-12-09
 - Commits: `68c606663fd58c172f822d11958574ddcc29f956` (query validation), `c583bebcbc5273658a34fcf9e6def63355d141bc` (filter tests), `51eb9551236cc25f79381c5a13e961f93ae8d161` (exception summary/filter API), `6973a8998642905230aab7e82c3c82d6a27dad50` (existing manager filter and summary markup), `bda2b9bb69d6441482edb3d8b40b194697093f87` (order-card exception indicators and filter wiring), `f6569c7c1c30f0a2cd1ea235add6087996e3a370` (remove unused predicate), `e054006a3d9cb99de13494978b703e05a76ebea4` (responsive exception styling), `318c3044dfd4871d19488fc97f783a49e1de415f` (test assertion correction).
 - GitHub Actions run `48713835669` (run #366) completed successfully on head `318c3044dfd4871d19488fc97f783a49e1de415f`: **59 tests passed, 0 failed**; monolith API/handler syntax, browser syntax and relative CommonJS import validation passed.
 - No deployment, database migration or Production mutation was performed. Existing Preview database migration review and PR #2 branch synchronization remain outstanding. Payment release gates remain closed.
+
+
+## Existing Store Manager — optional supplier references and fulfilment performance — 11 Dec 2026
+
+- Corrected the exception queue: a missing supplier order reference is no longer an operational exception and does not appear in the attention-only filter or exception totals.
+- Kept the supplier order reference field available as optional internal metadata. It can be entered after a manual supplier order only when the supplier provides a reference; it is not required to process, ship, or complete an order.
+- Added evidence-based overall fulfilment metrics to the existing Orders & fulfilment report: shipments with both carrier and tracking number, count of delivered orders with valid shipped/delivered timestamps, and average recorded transit duration calculated only from valid timestamp pairs.
+- The report is store-wide, not supplier-ranked: the current records do not establish verified supplier identities, so no supplier-specific performance score, SLA, or delivery estimate is fabricated.
+- Attention exceptions are limited to incomplete shipment tracking on shipped orders and missing delivery timestamps on delivered orders. Payment verification remains independent of fulfilment status.
+- Updated the existing Store Manager labels and explanatory copy. No new manager, login, route, service, supplier registry, schema migration, customer-facing tracking page, email automation, deployment, or Production change was introduced.
+- Validation and CI run details are recorded after completion.
