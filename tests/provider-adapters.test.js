@@ -191,3 +191,27 @@ test("Flutterwave verification accepts only matching successful transaction ID, 
     assert.equal(wrongAmount.verified, false);
   } finally { global.fetch = originalFetch; }
 });
+
+
+test("Flutterwave v4 webhook signature verifies HMAC-SHA256 over exact raw bytes", () => {
+  const raw = Buffer.from('{"type":"charge.completed","data":{"id":"chg_Abc12345"}}');
+  const secret = "flw_v4_webhook_test_secret";
+  const signature = createHmac("sha256", secret).update(raw).digest("base64");
+  const env = { FLW_WEBHOOK_SECRET_HASH: secret };
+  const { verifyFlutterwaveV4Webhook } = require("../lib/payments/provider-adapters");
+  assert.equal(verifyFlutterwaveV4Webhook(raw, signature, env), true);
+  assert.equal(verifyFlutterwaveV4Webhook(Buffer.from(raw.toString() + " "), signature, env), false);
+  assert.equal(verifyFlutterwaveV4Webhook(raw, "invalid", env), false);
+  assert.equal(verifyFlutterwaveV4Webhook(raw, signature, {}), false);
+  assert.equal(verifyFlutterwaveV4Webhook("not-a-buffer", signature, env), false);
+});
+
+test("Flutterwave v4 charge IDs are validated separately from numeric v3 transaction IDs", () => {
+  const { isValidFlutterwaveV4ChargeId, isValidFlutterwaveTransactionId } = require("../lib/payments/provider-adapters");
+  assert.equal(isValidFlutterwaveV4ChargeId("chg_Abc12345"), true);
+  assert.equal(isValidFlutterwaveV4ChargeId("chg_Abc12345_xyz"), true);
+  assert.equal(isValidFlutterwaveV4ChargeId("123456"), false);
+  assert.equal(isValidFlutterwaveV4ChargeId("chg_"), false);
+  assert.equal(isValidFlutterwaveTransactionId("123456"), true);
+  assert.equal(isValidFlutterwaveTransactionId("chg_Abc12345"), false);
+});
