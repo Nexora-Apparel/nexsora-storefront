@@ -1031,3 +1031,14 @@ These URLs point to the same existing Preview deployment. The Store Manager rema
 - A READY deployment exists for the integration branch at `https://nexsora-storefront-2jj17la5y-nexora-apparel.vercel.app`, but it was built from earlier commit `890aeb21f10c6eb02a3725cc8c2f6d63b383794d` (workflow-only branch commit) and is **not** the current integrated storefront. Do not give it to the owner as the updated store URL.
 - Latest fully integrated code is committed and CI-verified in GitHub, but a fresh Preview URL cannot be produced until Vercel's deployment quota resets. Production remains on the old scaffold and was intentionally not changed.
 - Next: after the quota window resets, deploy the latest `integration/release-reconciliation` head to Preview, run live HTTP/browser smoke tests for homepage, Shop, Product, Cart, Store Manager, tracking and API gates, then update this ledger with the exact READY deployment URL and verification results. Production promotion remains the later release step.
+
+
+### Fresh integrated Preview redeployment — 2026-12-11
+
+- Retried deployment against the exact integrated source commit `5ed662af673d4441e0c4a2a008cde5bcec315b60` on `integration/release-reconciliation`, project `prj_8eGjTuUfOBQ91s7Czl5IaSOlTGq8`.
+- Vercel accepted the request; deployment `dpl_YG7fhaXUCrMCQBGE1AYt3xAtAzSc` reached **READY**.
+- Verified Preview URL: https://nexsora-storefront-dgaays5o8-nexora-apparel.vercel.app/
+- HTTP smoke checks returned 200 for homepage, Shop, Product, Cart, existing Store Manager and order-tracking pages.
+- API guard checks: `GET /api/order-tracking` returned expected 405 (route is POST-only); unauthenticated `GET /api/email-retries` returned expected 401. No customer records, payments or email sends were created.
+- Checkout remains fail-closed and `NEXSORA_EMAIL_ENABLED=false`. Production domain, DNS, Production database, billing and Vercel plan/security settings were not changed.
+- Browser interaction tests, authenticated Store Manager login, checkout sandbox E2E, protected email retry execution and Production release checks remain outstanding. This READY Preview is the current updated storefront link for review; it is not the Production domain.
