@@ -1091,3 +1091,12 @@ Updated: 2026-12-09
 - Vercel automatically deployed the current branch head after the ledger update: deployment `dpl_7WztEioPXUYL7UjTrPvLEDn2Uj6b`, READY, URL `https://nexsora-storefront-qyzw34zxl-nexora-apparel.vercel.app`, commit `54ccbfaa3df1c2ac662b191f431ac423fa0c9396`.
 - The sensitive first-owner setup token remains Preview-only and scoped to this feature branch. The owner must complete `/admin` first-time setup using the one-time token and their chosen email/password; the application then creates the owner and session. No admin account was created by automation.
 - Preview has no Paystack or Flutterwave sandbox secrets/webhook hash or checkout callback configured. Production-only Paystack entries were left untouched. Checkout release flags remain unset/closed.
+
+
+## Admin/store-manager scope correction — 11 Dec 2026
+
+- Owner confirmed the existing NEXSORA store manager login already works. The earlier first-owner bootstrap assumption was incorrect and is not a valid project blocker.
+- Preserve the existing admin/store-manager interface, credentials, sessions, and authentication flow. Do not create a second manager, replacement admin account, or duplicate dashboard.
+- Checkout integration must feed the existing order-management workflow; it must not introduce a separate management surface.
+- Removed first-owner bootstrap from the payment architecture release blockers and immediate next stages. No admin account or existing authentication data was changed.
+- A Preview-only `NEXSORA_ADMIN_SETUP_TOKEN` was previously added in Vercel (variable ID `ralPVavc240WwOgV`). It is unnecessary for the confirmed working login. The available Vercel connector exposes listing/editing but no delete operation, so removal from Preview settings remains a dashboard cleanup item; Production was not touched.
