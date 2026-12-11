@@ -1297,3 +1297,12 @@ Updated: 2026-12-11
 - Paystack webhook signing secret remains confirmed present in Preview but cannot be validated by a newly deployed Vercel function until deployment quota is cleared. Existing safe Preview deployment `dpl_AC6kv91DBvpMfStSMnj9wYqSCDud` is older than the secret update; do not treat it as signed-webhook verification evidence.
 - Release flags remain false in Preview and Production. No payment test, order, email, Production deploy, schema migration, or dashboard version switch was performed.
 - Next sequence after quota clearance: deploy Preview from the then-current integration head; confirm deployed SHA; verify Paystack Test Mode endpoint and signed-event acceptance plus invalid-signature rejection; then test Flutterwave v3 Standard hosted-checkout initialization and signed v3 webhook. Only revisit v4 if Flutterwave confirms a supported hosted checkout path compatible with NEXSORA's customer experience.
+
+
+## 2026-12-11 — Flutterwave v4 checkout fail-closed guard
+
+- Added an explicit guard in `initializePayment`: when `FLW_API_VERSION=v4`, Flutterwave checkout initiation now fails before any network request with a clear unsupported-flow error. This prevents the dangerous mixed state where charge verification/webhook handling use v4 while checkout creation still posts to the v3 Standard endpoint.
+- Added regression test proving v4 mode rejects initialization and performs zero network calls. Existing v3 Standard hosted checkout test remains intact.
+- Source commits: guard `204349d704a604c57781ccb46deec8b5fa43b7f3`; regression test `c1e212f45ae64f046b51657b2b02baf0f0e056ac`.
+- GitHub Actions push run `48878582375` completed successfully: syntax checks, browser module syntax, relative CommonJS import checks and full test suite **81 passed, 0 failed, 0 skipped** (job `150313777536`, ~906 ms). PR #4 remains open/unmerged.
+- Vercel Preview deployment remains blocked by the 100/day API deployment quota (402, retryAfter 86400). No workaround or plan change attempted. The Paystack webhook secret remains present in Preview but has not yet been exercised by a newly deployed function. All checkout/payment flags remain false.
