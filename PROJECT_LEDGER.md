@@ -1407,3 +1407,16 @@ Updated: 2026-12-11
 - Preview deployment initiated: `dpl_9gZ9mXS5hbrJMHsWUHZxt4PKBiLP`, URL `nexsora-storefront-6p7x681ut-nexora-apparel.vercel.app`. Initial deployment state was INITIALIZING; final readiness and webhook acceptance remain unverified.
 - No Production deployment, Production environment, custom domain, DNS, checkout flag, or database state changed.
 - Release gate remains closed until the new Preview deployment is READY, a fresh signed Paystack Test Mode event records `rawBodyPresent=true` and one signature validator returns true, and reconciliation returns HTTP 200.
+
+
+## 2026-12-12 — Paystack 404 reconciliation diagnosis and checkout gate audit
+
+- User supplied a Paystack webhook response: HTTP 404 `payment_attempt_not_found`. This is distinct from the earlier signature rejection. The webhook handler reached reference lookup/reconciliation; the 404 means the supplied provider reference has no matching NEXSORA payment attempt.
+- The supplied successful Paystack Test Mode event was generated from a standalone Paystack payment link, not from NEXSORA checkout. It therefore did not create an NEXSORA order or payment_attempt row and is not a valid order-reconciliation test.
+- Read-only Neon Preview audit on branch `br-orange-breeze-awq3191t`: `orders=0`, `payment_attempts=0`; the payment_attempts schema and provider-reference lookup columns are present. Catalogue currently has 7 products, 6 published.
+- Preview deployment `dpl_9gZ9mXS5hbrJMHsWUHZxt4PKBiLP` is READY at source SHA `d9fd7927c4952177f91e5dc6ee0f8f8249a39ed4`. GET `/api/checkout-status` returns HTTP 200 with `enabled=false`, `orderCreationReady=false`, `checkoutReady=false`, `canSubmitOrder=false`; Paystack and Flutterwave remain disabled.
+- Vercel Preview environment metadata confirms `NEXSORA_ORDER_CREATION_READY=false`, `NEXSORA_CHECKOUT_READY=false`, and `PAYSTACK_NGN_ENABLED=false`. Secret values were not decrypted. No flags were changed.
+- Audited checkout sequence: server prices catalogue lines, persists order + line snapshots + payment_attempt atomically, initializes provider checkout with the persisted `nxp-` Paystack reference, then stores the checkout URL. Reconciliation queries `payment_attempts.provider_reference`, verifies provider/amount/currency against provider API, and only then marks order paid.
+- Current integration branch head `9b016b56cf8fcc5c9799887484f670511fc09347`; PR #4 remains open, mergeable, and unmerged. CI run `48949993530`, job `150554644260`: syntax/import checks and complete Node suite **82 passed, 0 failed, 0 skipped**.
+- No new order/payment attempt, provider charge, email, Preview environment change, Production migration, Production deployment, or domain change was performed.
+- Next gate: a genuine NEXSORA-originated Preview checkout must create an `nxp-` payment reference and matching pending order/payment_attempt before Paystack test payment. The current Preview release flags intentionally block that flow. Do not enable checkout/provider flags or Production gates without explicit release approval; standalone Paystack payment-link events may only test webhook signature handling and must not be used as reconciliation tests.
