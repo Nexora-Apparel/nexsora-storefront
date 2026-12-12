@@ -56,7 +56,11 @@ cols AS (
       (column_name='fx_quoted_at' AND data_type='timestamp with time zone' AND is_nullable='YES') OR
       (column_name='fx_rounding_rule' AND data_type='text' AND is_nullable='YES')
     )) AS payment_snapshot_columns_ok,
-    (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name='customer_phone' AND data_type='text' AND is_nullable='YES') AS customer_phone_ok
+    (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name='customer_phone' AND data_type='text' AND is_nullable='YES') AS customer_phone_ok,
+    (SELECT count(*) = 11 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
+    (SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='checkout_attempt_limits') AS checkout_column_count_ok,
+    (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
+    (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok
 ),
 constraints AS (
   SELECT
@@ -108,9 +112,9 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
   UNION ALL
   SELECT '0009','homepage media',o.products_exists AND o.admin_users_exists,
-    o.homepage_content_exists AND k.homepage_singleton_check_exists AND k.homepage_admin_fk_exists,
+    o.homepage_content_exists AND c.homepage_column_count_ok AND k.homepage_singleton_check_exists AND k.homepage_admin_fk_exists,
     o.homepage_content_exists
-  FROM objects o CROSS JOIN constraints k
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
   UNION ALL
   SELECT '0010','optional product variants',o.products_exists AND o.order_items_exists,
     c.variants_column_ok AND c.variant_snapshot_columns_ok AND k.variants_check_ok,
@@ -118,24 +122,24 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
   UNION ALL
   SELECT '0011','dual payment providers',o.orders_exists AND o.order_items_exists,
-    c.payment_snapshot_columns_ok AND o.payment_attempts_exists AND k.payment_order_checks_ok AND k.payment_attempt_checks_ok
+    c.payment_snapshot_columns_ok AND c.payment_attempt_column_count_ok AND o.payment_attempts_exists AND k.payment_order_checks_ok AND k.payment_attempt_checks_ok
       AND i.payment_order_index_ok AND i.payment_provider_index_ok,
     c.payment_snapshot_columns_ok OR o.payment_attempts_exists OR k.payment_order_checks_ok OR k.payment_attempt_checks_ok
       OR i.payment_order_index_ok OR i.payment_provider_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
   UNION ALL
   SELECT '0012','checkout attempt limits',o.orders_exists,
-    o.checkout_limits_exists AND k.checkout_attempts_check_exists AND i.checkout_updated_index_ok,
+    o.checkout_limits_exists AND c.checkout_column_count_ok AND k.checkout_attempts_check_exists AND i.checkout_updated_index_ok,
     o.checkout_limits_exists OR k.checkout_attempts_check_exists OR i.checkout_updated_index_ok
-  FROM objects o CROSS JOIN constraints k CROSS JOIN indexes i
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
   UNION ALL
   SELECT '0013','customer delivery contact',o.orders_exists,c.customer_phone_ok,c.customer_phone_ok
   FROM objects o CROSS JOIN cols c
   UNION ALL
   SELECT '0014','transactional email outbox',o.orders_exists,
-    o.email_outbox_exists AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
+    o.email_outbox_exists AND c.email_outbox_column_count_ok AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
     o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
-  FROM objects o CROSS JOIN constraints k CROSS JOIN indexes i
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
