@@ -1623,3 +1623,11 @@ Updated: 2026-12-12
 - Preview deployment `dpl_3XoYAyYVAAi9YQgajuJ7CebuikWU` is READY at `https://nexsora-storefront-allerw7sm-nexora-apparel.vercel.app`. Homepage and checkout-status both returned HTTP 200; checkout status reports Paystack NGN and Flutterwave USD enabled in Test Mode.
 - Existing paid Flutterwave order `NX-20261212-7931A6B0F0` remains confirmed at $43.98 with transaction ID `10670408`. No payment records were edited and no new charge or webhook replay was generated during this fix.
 - Production remains untouched. The new race condition fix is Preview-only until a fresh same-payment duplicate-delivery test confirms the expected `duplicate:true` response on this deployment.
+
+## 2026-12-12 — Sandbox webhook verification evidence carried to engineering branch
+
+- Owner supplied Paystack Preview webhook response: `{"ok":true,"payment":"verified","duplicate":true,"orderId":"417d5ee6-62e8-4735-945a-3abc6c372a0b"}`. The existing payment was verified and repeat delivery handled idempotently; no new purchase was required.
+- Flutterwave Preview sandbox payment and repeat-webhook reconciliation were previously verified, with the order remaining paid and one successful payment attempt.
+- Latest tested engineering Preview: deployment `dpl_BMxHVPu8S2YhCN365uqmZzZnHVc7`, source SHA `a5e3930472e90aeb512b938712753ea9c059aec3`, READY.
+- CI run #645 passed for that source. The integration-branch ledger evidence commit `29f6d36ca3575d764304ca6e2bc5fd8d7144a767` passed CI run #646.
+- This is Preview sandbox evidence only; Production, Live Mode, settlement, refunds, and email delivery remain separate release gates. No Production changes or PR merges are authorized by this record.
