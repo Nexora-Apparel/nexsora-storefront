@@ -1495,3 +1495,11 @@ Updated: 2026-12-11
 - GitHub Actions push run `48957606788`, job `150579157165`: SUCCESS. Browser-module syntax checks, server syntax checks, relative imports, and complete Node test suite passed; **89 tests passed, 0 failed**.
 - Preview redeploy was attempted against exact branch source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`. Vercel returned HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created; no plan, billing, quota, Production, domain, DNS, or payment settings were changed.
 - Current release blocker: Vercel's daily deployment API quota. The CSS fix is committed and CI-verified but is not yet deployed or visually runtime-verified. Retry the Preview deployment after the quota window resets; do not bypass the limit or deploy to Production.
+
+
+## 2026-12-12 — Checkout-status sandbox provider messaging correction
+- Audited the READY Preview deployment `dpl_Bd8oTjbPV7Wd31omod4HMkhGzAHm` at source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`. Its source ancestry includes the Flutterwave v3 sandbox implementation; live `/api/checkout-status` reports Paystack NGN and Flutterwave USD as available.
+- The endpoint's explanatory message incorrectly said “Paystack Test Mode only” while listing both providers. Updated `lib/handlers/config.js` to generate the message from the enabled provider list and currencies, avoiding stale provider-specific wording.
+- Added `tests/checkout-status.test.js` to assert that simultaneous Paystack NGN and Flutterwave USD Preview sandbox availability is reported accurately.
+- This is a code correction only. No payment was initiated, no credentials were read or changed, and no Production settings, database, domain, DNS, or deployment target were changed.
+- Next: run CI for the correction, deploy to Preview when Vercel allows, verify the corrected live status response, then proceed with a genuine Flutterwave Test Mode checkout and webhook reconciliation.
