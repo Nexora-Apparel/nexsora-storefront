@@ -137,6 +137,7 @@ function resetPreparedCheckout() {
   checkoutIdempotencyKey=globalThis.crypto.randomUUID();
   paymentContinue.textContent=selectedProvider==="paystack"?"Prepare Paystack checkout":"Prepare secure payment";
   paymentContinue.disabled=checkoutStatus?.canSubmitOrder!==true||!selectedProvider;
+  updateFinalAmount();
 }
 
 function currentCountryCode() {
