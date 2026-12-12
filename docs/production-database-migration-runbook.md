@@ -91,3 +91,18 @@ There are no reviewed down migrations for this sequence. Do not attempt a hand-w
 - Production owner account count on Neon `main` is currently zero; owner provisioning remains a separate controlled step after database target and release plan approval.
 - Production domain still serves the legacy Coming Soon deployment. Do not attach the engineering Preview to Production.
 
+
+
+## 8. First-owner bootstrap controls
+
+The existing monolithic Store Manager bootstrap route is `POST /api/admin/auth/setup`. Source review confirms it:
+
+- Requires a same-origin HTTPS request.
+- Requires the configured `NEXSORA_ADMIN_SETUP_TOKEN` request header to match the server-side secret using constant-time comparison.
+- Enforces an IP-based setup rate limit.
+- Accepts a valid email and password of at least 14 characters.
+- Creates an `owner` account only when `admin_users` is empty, under a PostgreSQL advisory transaction lock.
+- Creates the first session and audit event in the same SQL statement as the owner insert.
+- Returns `owner_already_initialized` if an admin already exists.
+
+The public setup-status endpoint reports only whether an admin is initialized. Do not expose, print, or send the setup token in chat. Before Production activation, provision the owner only after the exact Production database endpoint is verified and the owner has securely set the token in the correct Production environment. Use the Production domain after the approved deployment; immediately verify the owner session and then remove the one-time setup token from the environment and redeploy. No owner was created and no token was read or changed during this review.
