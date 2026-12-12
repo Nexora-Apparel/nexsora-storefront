@@ -1654,3 +1654,21 @@ Updated: 2026-12-12
 - Production environment metadata keeps checkout, order creation, transactional email, Paystack NGN and Flutterwave USD release flags set to false. No Production flag, credential, database, deployment, or DNS setting was changed.
 - Branch comparison remains diverged: engineering is 72 commits ahead and 1 behind `integration/release-reconciliation`. PR #4 remains open/unmerged; PR #5 remains draft/open. No merge, rebase, or force update was performed.
 - Public domain content was checked and remains Coming Soon. Latest Preview URL and deployment state are current as recorded above.
+
+
+## 2026-12-12 — Neon branch inventory and migration provenance
+
+- Read-only Neon branch inventory confirmed these relevant branches:
+  - `main` / `br-sparkling-scene-aw9rrrrt` — Production/default Neon branch.
+  - `preview/engineering/preview-sandbox-checkout` / `br-green-boat-awyhoibv` — Vercel-managed branch; its `public` schema matches `main` and does not contain `payment_attempts`, `checkout_attempt_limits`, or `order_email_notifications`.
+  - `preview/integration/release-reconciliation` / `br-orange-breeze-awq3191t` — populated schema with payment, checkout-limit and email-outbox objects.
+  - `preview/engineering/preview-sandbox-checkout-seeded` / `br-odd-violet-awjrhy0d` — schema diff against the integration Preview branch is empty; it has the same populated schema.
+  - `preview/feat/resend-transactional-email` / `br-raspy-breeze-awtaqco2` — schema contains migrations 0011–0014 objects.
+  - `staging/release-migration-rehearsal-20261211` / `br-small-art-awox8h70` — schema matches the populated migration rehearsal shape.
+- PR #3 body records that migrations 0007–0014 were applied to `br-raspy-breeze-awtaqco2` only. PR #2 contains migration files 0011–0013; PR #3 adds 0014. The current engineering tree contains 0011–0014. Migration files 0007–0010 were not found at the expected `database/migrations/0007_*.sql` through `0010_*.sql` paths and still require provenance/recovery before a Production migration plan can be complete.
+- The current Vercel engineering Preview has branch-scoped `NEXSORA_DATABASE_URL` and `DATABASE_URL` entries. Source selection prefers `NEXSORA_DATABASE_URL`; its metadata says it is an isolated clone of populated Preview. Secret values were not decrypted, so its exact Neon branch endpoint is still unverified. Do not assume it points to the Vercel-managed `br-green-boat-awyhoibv` branch.
+- Production/default Neon `main` and the Vercel-managed engineering Neon branch both lack the payment/outbox schema. No migration was run and no Production data was changed.
+- Schema inspection shows the populated Preview includes order fulfillment/tracking columns, product variant snapshots, product variants/stock fields, payment snapshots, payment attempts, checkout attempt limits, and the transactional email outbox.
+- Branch comparison remains diverged: engineering is 75 commits ahead and 1 behind integration, merge base `2a85b6fc5a5b3cee89c29f7f5338b2bac89283ff`. No merge, rebase, force update, or PR merge performed.
+- PR #2, #3 and #4 remain open; PR #3 remains draft, PR #4 remains open/not merged. PR #5 remains draft/open. PR descriptions contain older deployment references and should not be treated as current release evidence.
+- Release remains fail-closed. No Production deployment, migration, environment change, credential access, owner provisioning, email delivery, or DNS modification occurred.
