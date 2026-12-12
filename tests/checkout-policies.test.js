@@ -59,6 +59,15 @@ test("USD to NGN quote uses the daily keyless provider rate and records its sour
   assert.equal(quote.quotedAt, "2026-12-10T00:00:00.000Z");
 });
 
+test("configured USD/NGN rate overrides the daily provider and is validated", async () => {
+  const now=new Date("2026-12-10T22:00:00.000Z");let requested=false;
+  const policies=createCheckoutPolicies({env:{NEXSORA_USD_NGN_RATE:"1475.50"},now:()=>now,fetchImpl:async()=>{requested=true;throw Error("should not fetch");}});
+  const quote=await policies.quoteFx({baseCurrency:"USD",quoteCurrency:"NGN"});
+  assert.equal(quote.rate,"1475.50");assert.equal(quote.source,"NEXSORA configured USD/NGN rate");assert.equal(quote.quotedAt,now.toISOString());assert.equal(requested,false);
+  const invalid=createCheckoutPolicies({env:{NEXSORA_USD_NGN_RATE:"0"},now:()=>now});
+  await assert.rejects(invalid.quoteFx({baseCurrency:"USD",quoteCurrency:"NGN"}),/invalid_or_stale/);
+});
+
 test("FX quote rejects unsupported pairs, failed provider responses, and stale rates", async () => {
   const now = new Date("2026-12-10T22:00:00.000Z");
   const stale = createCheckoutPolicies({

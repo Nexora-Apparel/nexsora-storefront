@@ -1592,3 +1592,16 @@ Updated: 2026-12-12
 
 - Follow-up source review caught and corrected an over-escaped numeric transaction-ID regex in the new parser; latest code commit is `2440a6d55944752663f21ef959a3d4ed95e4247c`. The regex now accepts numeric IDs as intended. The regression tests have not yet run against this corrected commit.
 - Release blocker: Vercel reports the team's deployment build-rate limit for commits after `aec3a73...`; GitHub Actions lookup currently returns no run for the latest commit. Do not replay against the older deployment as proof of the corrected parser. Retry full CI and Preview deployment when the platform limit clears.
+
+
+## 2026-12-12 — Preview checkout conversion and storefront polish
+
+- Implemented a server-owned USD/NGN quote exposed through Preview checkout status. Optional private Vercel variable `NEXSORA_USD_NGN_RATE` can pin a configured rate; when unset, the existing daily ExchangeRate-API policy remains the fallback. Invalid configured values fail closed.
+- Checkout UI previews the rate using decimal half-up conversion, then prepares the order/payment link and displays the exact `amountMinor` returned by the server before the final Paystack redirect.
+- Paystack Preview activation now requires both `pk_test_` and `sk_test_` credentials plus the webhook secret. Production gates and keys were not changed.
+- Removed internal checkout/debug paragraphs and obsolete coming-soon copy. Standardized delivery/payment wording across product detail, cart and checkout.
+- Added editorial display names and descriptions for the published catalogue without changing admin/source records, IDs, pricing, variants or stock.
+- Standardized product cards to 4:5 images with aligned card actions; compacted mobile WhatsApp and added Instagram, TikTok and X footer placeholders.
+- Added regression coverage for configured FX override and Paystack public Test Mode key requirement.
+- Source update remains Preview-only on `engineering/preview-sandbox-checkout`; no Production deployment, DNS change, migration, or credential update.
+- Pending: CI, Preview deployment, live checkout-status FX check, fresh Paystack Test Mode checkout and signed webhook reconciliation, plus Flutterwave signed resend against the new deployment.

@@ -14,6 +14,7 @@ const { initializePayment } = require("../lib/payments/provider-adapters");
 const sandboxEnv = {
   VERCEL_ENV: "preview",
   NEXSORA_PREVIEW_SANDBOX_CHECKOUT: "true",
+  PAYSTACK_PUBLIC_KEY: "pk_test_unit123",
   PAYSTACK_SECRET_KEY: "sk_test_unit123",
   PAYSTACK_WEBHOOK_SECRET: "whsec_preview_unit"
 };
@@ -22,6 +23,7 @@ test("Preview sandbox requires Preview environment, explicit flag, and Paystack 
   assert.equal(isPreviewSandboxCheckoutEnabled(sandboxEnv), true);
   assert.equal(isPreviewSandboxCheckoutEnabled({ ...sandboxEnv, VERCEL_ENV: "production" }), false);
   assert.equal(isPreviewSandboxCheckoutEnabled({ ...sandboxEnv, NEXSORA_PREVIEW_SANDBOX_CHECKOUT: "false" }), false);
+  assert.equal(isPreviewSandboxCheckoutEnabled({ ...sandboxEnv, PAYSTACK_PUBLIC_KEY: "pk_live_unit123" }), false);
   assert.equal(isPreviewSandboxCheckoutEnabled({ ...sandboxEnv, PAYSTACK_SECRET_KEY: "sk_live_unit123" }), false);
   assert.equal(isPreviewSandboxCheckoutEnabled({ ...sandboxEnv, PAYSTACK_WEBHOOK_SECRET: "" }), false);
 });
