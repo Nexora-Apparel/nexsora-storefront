@@ -1342,3 +1342,17 @@ Updated: 2026-12-11
 - Smoke checks: storefront / HTTP 200; Store Manager /admin HTTP 200; Paystack webhook GET returns expected 405 with Allow: POST; checkout-status HTTP 200 with enabled=false, orderCreationReady=false, checkoutReady=false, canSubmitOrder=false; both providers remain preparing.
 - This Preview deployment has the updated dual-signature verifier. Paystack dashboard destination must now be updated to `https://nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app/api/webhooks/paystack` before resending the existing Test Mode event.
 - No Production domain or DB changes; no checkout activation, order creation, email sending or PR merge.
+
+
+## 2026-12-12 — Paystack 401 root-cause audit: stale event destination
+
+- Audited the active Preview webhook deployment and both historical destinations using Vercel deployment metadata.
+- Current intended destination `nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app` is deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy`, READY, source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` (the CI-tested dual-signature verifier).
+- The original destination `nexsora-storefront-jt895atdy-nexora-apparel.vercel.app` is deployment `dpl_CJFf5gwW7GWMYFEqPnaU3sjSkzeH`, source SHA `089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1` (pre-fix source).
+- The intermediate destination `nexsora-storefront-bssdh0pow-nexora-apparel.vercel.app` is deployment `dpl_F8AX69vbcBrKMiG8T4G7ZtUW5Vyk`, also source SHA `089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1` (pre-fix source).
+- Vercel metadata shows Preview `PAYSTACK_WEBHOOK_SECRET` updated at 2026-12-12T00:10:43Z, before the tested deployment was created at 2026-12-12T00:20:23Z. The current Preview deployment therefore post-dates the secret update. No secret values were decrypted or inspected.
+- User confirmed Paystack's current Test Mode dashboard URL is the dg06mb4ad endpoint, but the pending event's displayed webhook destination remains the original jt895atdy endpoint; the latest reported 401 is therefore not evidence against the current fix because the event is still targeting pre-fix code. Its retry attempts have reached the provider's attempt limit (6).
+- Source audit confirms current verifier follows Paystack's documented protocols: raw-body HMAC-SHA512; timestamp + dot + raw body keyed with the full whsec_ secret for Paystack-Signature; raw-body HMAC keyed with the Test Mode API secret for legacy x-paystack-signature; constant-time comparison and support for multiple v1 signatures. Official docs: https://paystack.com/docs/payments/webhooks/.
+- Root cause of the observed 401 test result: stale event delivery destination points to a pre-fix deployment, not the currently configured Preview endpoint. No further verifier code change is justified from this evidence.
+- Next validation must use a newly generated Paystack Test Mode event after confirming the dashboard's active Test Mode URL remains dg06mb4ad. Verify the new delivery attempt's actual destination is dg06mb4ad before interpreting its response. Do not reactivate the exhausted event or enable checkout. A non-NEXSORA test payment can prove signature acceptance only; full order reconciliation still requires a NEXSORA-generated payment reference.
+- All Preview/Production checkout and order-creation gates remain false; PR #4 remains open and unmerged.
