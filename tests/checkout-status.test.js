@@ -31,6 +31,7 @@ test("checkout status names every enabled Preview sandbox provider and currency"
     };
     await handler({ query: { resource: "checkout-status" } }, response);
     assert.equal(response.statusCode, 200);
+    assert.equal(response.body.testMode, true);
     assert.match(response.body.message, /Paystack \(NGN\)/);
     assert.match(response.body.message, /Flutterwave \(USD\)/);
     assert.doesNotMatch(response.body.message, /only/i);
