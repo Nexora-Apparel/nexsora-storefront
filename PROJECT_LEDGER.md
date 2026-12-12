@@ -1456,3 +1456,10 @@ Updated: 2026-12-11
 - The payment attempt and order share the same NEXSORA provider reference and verification timestamp. This confirms the first real NEXSORA Preview checkout completed provider verification and reconciliation; it is not the prior standalone Paystack payment-link event.
 - Isolated sandbox database now has one paid order and one successful payment attempt. Production and shared Preview databases remain untouched.
 - Next: exercise duplicate webhook delivery for this same transaction and verify idempotency (no duplicate order, payment attempt, or state transition); then test invalid signature and amount/currency mismatch rejection. Keep all Production release gates closed.
+
+
+## 2026-12-12 — Paystack duplicate-delivery verification
+- User resent the genuine NEXSORA Paystack Test Mode `charge.success` event for transaction `6853042534`; webhook endpoint returned HTTP-success JSON: `{"ok":true,"payment":"verified","duplicate":false,"orderId":"4d8a3907-73cb-46b4-97bf-664fb08d9a80"}`.
+- Read-only Neon verification on isolated sandbox branch `br-odd-violet-awjrhy0d`: exactly 1 order and 1 payment attempt remain. Joined record still maps order ID `4d8a3907-73cb-46b4-97bf-664fb08d9a80` / order number `NX-20261212-2C8E941245` to reference `nxp-8d413fb903714b149c23bd5f685079a6` and Paystack transaction ID `6853042534`; order remains `paid`, attempt remains `successful`, and both retain the original verification timestamp `2026-12-12T08:36:12.686Z`.
+- No duplicate order or payment-attempt row was created; no state regression occurred. The response's `duplicate:false` indicates the handler did not classify this delivery as a duplicate at its response layer, so this test verifies repeated-event safety at the database outcome level, but does **not** prove the explicit duplicate-short-circuit/idempotency branch was exercised.
+- Next: inspect event/reconciliation code path and add a deterministic repeated-event test using isolated fixtures/mocks to prove the duplicate branch, then test invalid-signature and amount/currency mismatch rejection. Production release gates remain closed.
