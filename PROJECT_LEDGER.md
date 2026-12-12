@@ -1610,3 +1610,5 @@ Updated: 2026-12-12
 - Follow-up validation: tightened the Preview Paystack gate to require both test-key prefixes; updated the checkout-status fixture to include the public `pk_test_` key and await the async status handler. The initial CI run exposed this fixture mismatch; rerun against the corrected fixture.
 
 - UI follow-up: whenever cart or customer details invalidate a prepared checkout, the Paystack button is immediately restored with the current NGN quote so the visible amount stays in sync while the user edits.
+
+- Editorial catalogue copy is now conditional on the original supplier name/description prefixes. Later Store Manager edits to either field remain authoritative and are not overwritten by the public display polish.
