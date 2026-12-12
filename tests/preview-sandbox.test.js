@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   isPreviewSandboxCheckoutEnabled,
+  isPreviewSandboxFlutterwaveEnabled,
   isOrderCreationEnabled,
   isCheckoutEnabled
 } = require("../lib/payments/preview-sandbox");
@@ -64,4 +65,39 @@ test("sandbox cannot be enabled with production mode or live Paystack key", asyn
     email: "buyer@example.com", reference: "nxp-test-12345678",
     callbackUrl: "https://preview.example.vercel.app/callback"
   }, { ...sandboxEnv, PAYSTACK_SECRET_KEY: "sk_live_unit123" }), /release gate is closed/);
+});
+
+
+const flutterwaveSandboxEnv = {
+  VERCEL_ENV: "preview",
+  NEXSORA_PREVIEW_FLUTTERWAVE_SANDBOX: "true",
+  FLW_SECRET_KEY: "FLWSECK_TEST-unit123",
+  FLW_WEBHOOK_SECRET_HASH: "unit-webhook-hash"
+};
+
+test("Flutterwave Preview sandbox requires explicit flag, v3 Test Mode key and webhook hash", () => {
+  assert.equal(isPreviewSandboxFlutterwaveEnabled(flutterwaveSandboxEnv), true);
+  assert.equal(isPreviewSandboxFlutterwaveEnabled({ ...flutterwaveSandboxEnv, VERCEL_ENV: "production" }), false);
+  assert.equal(isPreviewSandboxFlutterwaveEnabled({ ...flutterwaveSandboxEnv, NEXSORA_PREVIEW_FLUTTERWAVE_SANDBOX: "false" }), false);
+  assert.equal(isPreviewSandboxFlutterwaveEnabled({ ...flutterwaveSandboxEnv, FLW_SECRET_KEY: "FLWSECK_LIVE-unit123" }), false);
+  assert.equal(isPreviewSandboxFlutterwaveEnabled({ ...flutterwaveSandboxEnv, FLW_WEBHOOK_SECRET_HASH: "" }), false);
+  assert.equal(isPreviewSandboxFlutterwaveEnabled({ ...flutterwaveSandboxEnv, FLW_API_VERSION: "v4" }), false);
+});
+
+test("Flutterwave sandbox exposes USD only and cannot unlock Paystack", async () => {
+  const providers = getProviderAvailability(flutterwaveSandboxEnv);
+  assert.deepEqual(providers.map(p => ({ id: p.id, enabled: p.enabled, currencies: p.currencies })), [
+    { id: "paystack", enabled: false, currencies: [] },
+    { id: "flutterwave", enabled: true, currencies: ["USD"] }
+  ]);
+  await assert.rejects(() => initializePayment({
+    provider: "flutterwave", currency: "NGN", amountMinor: 100,
+    email: "buyer@example.com", reference: "nxf-test-12345678",
+    callbackUrl: "https://preview.example.vercel.app/callback"
+  }, flutterwaveSandboxEnv), /Unsupported currency/);
+  await assert.rejects(() => initializePayment({
+    provider: "paystack", currency: "NGN", amountMinor: 100,
+    email: "buyer@example.com", reference: "nxp-test-12345678",
+    callbackUrl: "https://preview.example.vercel.app/callback"
+  }, flutterwaveSandboxEnv), /explicitly enabled provider/);
 });
