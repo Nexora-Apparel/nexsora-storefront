@@ -1,65 +1,77 @@
 # NEXSORA Storefront
 
-International e-commerce storefront targeting customers in the United States and Europe.
+International storefront for NEXSORA. The application is maintained as a single monolithic Vercel application with one API dispatcher and the existing Store Manager.
 
-## Implemented
-- Responsive NEXSORA landing page and collection navigation.
-- USD money formatting and integer-cent price utilities.
-- Cart normalization, quantity handling, subtotal calculation, and resilient browser persistence.
-- Public runtime configuration endpoint.
-- Fail-closed checkout readiness endpoint.
+## Current engineering status — 2026-12-12
 
-## Current configuration
-- Store currency target: USD
-- Analytics: Google Analytics 4
-- Payments: Paystack (USD checkout remains disabled until settlement and compliance checks pass)
-- Hosting: Vercel
-- Development branch: `development/storefront-build`
+- Engineering branch: `engineering/preview-sandbox-checkout`
+- Latest engineering commit at this record: `ae23433b2356856097116bed80e1019249aa1db1`
+- Latest READY Preview: https://nexsora-storefront-107xvj8hj-nexora-apparel.vercel.app/
+- Existing Store Manager: https://nexsora-storefront-107xvj8hj-nexora-apparel.vercel.app/admin/
+- Vercel deployment: `dpl_7BcaQL4ATx3bqndcx64pZA5GS5be`
+- GitHub Actions source validation run #651: passed.
+- These URLs are Preview-only. They are not the Production domain.
 
-## Release gates
-- Populate products only with verified names, images, USD prices, and stock status.
-- Confirm Paystack USD card acceptance and USD settlement eligibility for the verified bank account.
-- Define and validate US/EU shipping, delivery, tax, returns, and privacy requirements.
-- Enable checkout only after all of the above are verified and server-side payment initialization and verification are implemented.
-- Never commit Paystack secret keys or other credentials.
-- Payment initialization and verification must run server-side; client-supplied prices are never trusted.
-- Preserve the approved landing-page direction and validate changes in a Preview deployment before Production.
+## Customer routes
 
-## Architecture
+- `/` — storefront homepage.
+- `/shop/` — product catalogue.
+- `/product/?slug=<product-slug>` — product details.
+- `/cart/` — shopping cart and checkout flow.
+- `/track-order/` — customer order tracking.
+- `/faq/` — frequently asked questions.
+- `/policies/` — store policies.
+- `/admin/` — existing authenticated Store Manager.
+
+## API architecture
+
+`api/index.js` is the authoritative dispatcher. Feature handlers live under `lib/handlers/`; shared payment, order, policy and repository logic lives under `lib/`. Do not create a separate admin application or split the storefront into microservices.
+
+Important routes include:
+- `POST /api/checkout` — server-authoritative checkout and payment initialization.
+- `GET /api/checkout-status` — public checkout readiness.
+- `POST /api/webhooks/paystack` — Paystack webhook.
+- `POST /api/webhooks/flutterwave` — Flutterwave webhook.
+- `GET /api/order-tracking` — customer order lookup.
+- `/api/admin/*` — authenticated Store Manager operations.
+- `/api/email-retries` — protected transactional-email retry worker.
+
+## Payment and fulfilment
+
+- Paystack is the NGN provider intended for Nigerian customers.
+- Flutterwave is the USD provider intended for international customers.
+- Provider selection, amounts and currency are validated server-side. Browser-supplied prices are not trusted.
+- Sandbox payment and duplicate-webhook reconciliation have been exercised in Preview.
+- Sandbox verification does not certify Live Mode, Production settlement, refunds or chargebacks.
+- Manual fulfilment remains supported; the Store Manager records shipment/tracking details.
+- Worldwide delivery is presented as free. Checkout tax and FX markup remain disabled by policy.
+
+## Database and release safety
+
+- Database changes are versioned under `database/migrations/`.
+- The engineering Preview uses a branch-scoped isolated database override. Never infer a Production database branch from Preview metadata.
+- Do not run Production migrations, import store data, provision the Production owner account, or alter Production connection settings without explicit release approval.
+- Checkout, order creation, payment-provider activation and transactional email must remain fail-closed in Production until their respective release gates pass.
+- Never commit or print database URLs, API keys, webhook secrets, session secrets or other credentials.
+
+## Verification
+
+Run the repository validation suite with:
+
+```bash
+npm test
 ```
-api/
-  config.js
-  checkout-status.js
-src/
-  data/products.js
-  lib/cart.js
-  lib/cart-store.js
-  lib/money.js
-  main.js
-  styles/storefront.css
-index.html
-```
 
+The GitHub Actions workflow also checks server and browser JavaScript syntax, relative CommonJS imports and the complete Node test suite.
 
-## Storefront routes
+## Production domain status
 
-- `/` — brand homepage and collection navigation.
-- `/shop/` — catalogue rendered from `src/data/products.js`, with category filtering.
-- `/product/?slug=<product-slug>` — product detail page backed by the same authoritative catalogue.
-- `/cart/` — persistent shopping bag with quantity controls and USD subtotal.
+`shopnexsora.store` is verified and attached to the Vercel project, but it still aliases to the legacy Coming Soon Production deployment. Do not point it at a Preview deployment. Production cutover requires branch reconciliation, exact Production database mapping, schema/data preparation, owner provisioning, and final release approval.
 
-The catalogue intentionally remains empty until products have verified descriptions, supplier-authorized image assets, USD retail prices, and stock status. The cart calculates totals only from the authoritative catalogue; it does not trust browser-submitted prices.
+## Release discipline
 
-### Payment release gate
-
-The cart currently displays checkout as unavailable. The readiness endpoint is not a payment processor: the server-side Paystack initialize, callback handling, and transaction verification flow must be implemented and tested before checkout can be enabled. The UI remains disabled even if readiness environment flags are accidentally set.
-
-
-## Current Preview access links
-
-The latest READY Vercel Preview deployment currently verified for this project is:
-- Storefront: https://nexsora-storefront-99aw32dpb-nexora-apparel.vercel.app/
-- Existing Store Manager: https://nexsora-storefront-99aw32dpb-nexora-apparel.vercel.app/admin/
-- Deployment source commit: `0a40829f5eb774dde1e35b6a9d0d323de5549394` (branch `development/storefront-build`).
-
-These are Preview links, not Production links. The deployment is an intermediate build; the complete latest mobile-navigation source has not yet been deployed because Vercel's daily deployment API quota was exceeded. Use this section as the single active source for Preview URLs. Historical deployment URLs are intentionally not repeated here.
+- Preserve the existing storefront design and Store Manager.
+- Keep the monolithic architecture.
+- Keep Production flags disabled until release gates are complete.
+- Do not merge draft PRs or rewrite diverged branch history as a shortcut.
+- Update this README's Preview links whenever a newer verified engineering Preview becomes the active handoff.
