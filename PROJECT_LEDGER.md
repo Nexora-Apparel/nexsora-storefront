@@ -1690,3 +1690,17 @@ Updated: 2026-12-12
 - Added `docs/production-database-migration-runbook.md` with the reviewed 0005–0014 sequence, re-run hazards, endpoint preflight, verification and backup/restore requirements. Commit `89df719d9e92d44dbddb13c5d6883a25b33ad4bd`.
 - Attempt to create a disposable Neon migration rehearsal branch was rejected because the Neon project has reached its branch limit. Existing backup/rehearsal branches were not repurposed, mutated or deleted.
 - Production Vercel database endpoint mapping remains unverified. No migration, SQL write, data import, owner provisioning, Production environment change, DNS change or Production deployment was performed.
+
+
+## 2026-12-12 — Read-only Production schema preflight added
+
+- Added `docs/production-schema-preflight.sql` at commit `32638a9c12957b2fe2454a94632051f4da37b1f8`.
+- The SQL is catalog-only/read-only: reports database/schema/version, target relation presence, required migration columns, relevant constraints and indexes. It does not query customer/admin row contents and contains no DDL/DML.
+- Reconfirmed Vercel environment metadata without decrypting values:
+  - `NEXSORA_DATABASE_URL` is scoped only to Preview branch `engineering/preview-sandbox-checkout` and takes precedence in `lib/admin-auth.js`.
+  - A single sensitive `DATABASE_URL` variable is targeted to both Preview and Production. No separate Production-only override is listed. Its value was not retrieved.
+  - Therefore metadata alone does not prove the actual Neon endpoint/branch; the exact target still requires a safe hostname-to-Neon-endpoint match without exposing the connection string.
+- Reconfirmed repository has no migration runner: `package.json` defines only `npm test`; no `schema_migrations` table exists on observed Neon main.
+- Neon currently lists 10 active branches. A temporary migration rehearsal attempt was rejected by the branch-limit service. Existing backup, staging, populated Preview, and empty backup branches are not candidates for deletion or repurposing without explicit owner instruction.
+- Static review of migrations 0005–0014 confirms 0005 drops NOT NULL on `product_images.rights_source`, 0006 removes `products_check1`, 0007 adds manual fulfilment fields, 0008 adds private supplier stock and a CHECK, 0009 creates homepage content, 0010 adds JSON variants and order-item snapshots, and 0011–0014 add payment, checkout limit, customer phone and email outbox schema.
+- No SQL write, migration, credential decryption, branch deletion, owner creation, Production setting change, DNS change or Production deployment performed.
