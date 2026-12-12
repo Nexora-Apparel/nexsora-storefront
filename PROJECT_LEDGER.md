@@ -1565,3 +1565,12 @@ Updated: 2026-12-12
 - Commits: `34e3e1db4543c29053029c94fb0e5d785477bb8b`, `ad6cd534ede88614d9abf70823f02649dcb5ac9f`.
 - No schema change, payment-state change, or Production modification.
 - Next: CI, Preview deployment, then one more Test Mode webhook resend and inspect event/status fields before changing event acceptance rules.
+
+
+### Diagnostic deployment gate
+
+- The safe provider event/status diagnostic code passed GitHub Actions run `48977011350` (run #622), including the full Node.js test suite.
+- Vercel did not deploy handler commit `ad6cd534ede88614d9abf70823f02649dcb5ac9f`; its status is failed with the Vercel build-rate-limit response.
+- Latest READY deployment `dpl_99RL1Jn6dC7F4j8YwHbQEvvDfynX` contains the observability helper but predates the handler change, so it must not be used to claim the new provider event/status fields are live.
+- Do not replay the Flutterwave webhook again until a READY Preview deployment containing handler commit `ad6cd534ede88614d9abf70823f02649dcb5ac9f` exists.
+- Production remains untouched.
