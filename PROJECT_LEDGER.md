@@ -1486,3 +1486,12 @@ Updated: 2026-12-11
 - Preview deployment of the new source was blocked by Vercel HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No plan, billing, or quota settings were changed. The previous READY Preview remains on source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`; the new Flutterwave sandbox code is committed but not deployed or runtime-tested.
 - Flutterwave Preview secret metadata exists, but the actual key mode was not inspected. If it is not an `FLWSECK_TEST-` key, the new sandbox stays disabled even with the branch flag true.
 - Next: after deployment quota clears, deploy exact branch head `5dabac091deb5b1c00b887b50170549b65ff2119`, inspect `/api/checkout-status` to confirm whether Flutterwave USD is available (without exposing secrets), and perform a controlled Flutterwave Test Mode transaction/webhook only if the Test Mode credential predicate passes. Production remains untouched.
+
+
+## 2026-12-12 — Collection product-card action alignment
+- Updated `src/shop.js` to wrap each product title and price in `.product-card-copy`, leaving the existing button behavior and product data unchanged.
+- Appended scoped rules to `src/styles/catalogue.css`: product cards are full-height flex columns; the details section is a flex column; the title/price wrapper grows; and the action button uses `margin-top:auto;width:100%`. Product image sizing is kept fixed. No colors, fonts, payment settings, products, or unrelated layout sections were changed.
+- Code commits: `8cdb1bf0938d4e3a2b1bd99719cca7ee2d3b3a8d` (shop renderer) and `f9e8a28dd07a7bf26cda8a0667aee61e22d252df` (catalogue CSS).
+- GitHub Actions push run `48957606788`, job `150579157165`: SUCCESS. Browser-module syntax checks, server syntax checks, relative imports, and complete Node test suite passed; **89 tests passed, 0 failed**.
+- Preview redeploy was attempted against exact branch source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`. Vercel returned HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created; no plan, billing, quota, Production, domain, DNS, or payment settings were changed.
+- Current release blocker: Vercel's daily deployment API quota. The CSS fix is committed and CI-verified but is not yet deployed or visually runtime-verified. Retry the Preview deployment after the quota window resets; do not bypass the limit or deploy to Production.
