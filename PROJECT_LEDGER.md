@@ -1507,3 +1507,14 @@ Updated: 2026-12-11
 - Checkout-status correction CI run `48958112260` (run 609): SUCCESS. Server/browser syntax checks, relative imports, and the complete Node.js test suite passed, including the new multi-provider status-message regression test.
 - Attempted a Preview deployment of branch head `939d3dcd923701fe8ab0b39d3439f63b772499d5` after CI passed. Vercel again returned HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No deployment object was created. This is a Vercel account/team daily deployment quota, not an application-code defect; it cannot be fixed by changing source code or deleting old deployments. No quota, billing, plan, Production, database, domain, DNS, or payment settings were changed.
 - Current deployment remains READY on source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`; the corrected status message is not live yet. Next action is to retry Preview deployment after the quota reset (or have the Vercel account owner resolve the plan/team deployment limit). Do not route this change to Production.
+
+
+## 2026-12-12 — International checkout footer correction and Flutterwave reconciliation audit
+
+- Corrected the stale footer claim on both `index.html` and `shop/index.html`: replaced “International checkout coming soon” with “International payment options available”. No layout, styling, product, pricing, checkout, provider, or Production settings changed.
+- Footer correction commits: Shop page `ddea63ee4fa920cf25bae71af070bc616414c5c6`; homepage `b35df67b4f7e99d984e6dfe66c8d80aefb8a531b`.
+- Read-only audit of isolated Neon Preview branch `br-odd-violet-awjrhy0d` confirms Flutterwave transaction `10670051` belongs to order `NX-20261212-B483EF42F9`; order status `paid`, payment attempt status `successful`, amount 1499 minor units USD, one order and exactly one payment attempt. No duplicate payment-attempt row exists.
+- Reconciliation implementation short-circuits an already-successful payment attempt before provider re-verification or database write, returning `duplicate:true`. Existing deterministic test `tests/payment-reconciliation.test.js` asserts this behavior.
+- A provider-originated Flutterwave webhook replay has not yet been independently confirmed. The checkout return/reconciliation produced the successful database state, but no provider event-delivery record or webhook audit row is retained in the current schema, and Vercel runtime logs for this deployment returned no records. Do not claim webhook delivery or duplicate replay was proven.
+- No additional payment, webhook replay, email, Production database write, Production deployment, DNS change, or live payment was performed.
+- Next: confirm Flutterwave dashboard delivery history for the exact transaction/reference, then use its resend control once; verify the response is `duplicate:true` and the same single order/payment attempt remains unchanged. Run CI for the footer correction and deploy only to Preview.
