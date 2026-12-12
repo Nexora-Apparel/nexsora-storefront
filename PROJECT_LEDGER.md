@@ -1447,3 +1447,12 @@ Updated: 2026-12-11
 - GitHub Actions run `48951958848` for source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`: SUCCESS. Prior complete suite: 87 passed, 0 failed, 0 skipped; this commit passed syntax, import and test workflow.
 - No checkout POST has yet been executed because the available deployment fetch interface is GET-only. No order/payment attempt or Paystack transaction has been created. No email, shared Preview DB mutation, Production DB change, Production deployment, domain change, or PR merge occurred.
 - Next gate: execute one browser-originated Preview checkout on the isolated sandbox deployment, confirm an `nxp-` reference and pending order/payment_attempt in `br-odd-violet-awjrhy0d`, then complete Paystack Test Mode payment and signed webhook reconciliation. Keep the shared Preview and Production release flags false.
+
+
+## 2026-12-12 — First genuine NEXSORA Paystack Preview transaction reconciled
+
+- After the user confirmed the Paystack Test Mode webhook destination was updated to the isolated Preview deployment, the isolated Neon sandbox database `br-odd-violet-awjrhy0d` contained one NEXSORA order and one payment attempt.
+- Verified joined order/payment-attempt record: order `NX-20261212-2C8E941245`; reference `nxp-8d413fb903714b149c23bd5f685079a6`; provider Paystack; provider transaction ID `6853042534`; attempt status `successful`; order status `paid`; charged currency NGN; amount `4,151,927` minor units; provider verification timestamp `2026-12-12T08:36:12.686Z`.
+- The payment attempt and order share the same NEXSORA provider reference and verification timestamp. This confirms the first real NEXSORA Preview checkout completed provider verification and reconciliation; it is not the prior standalone Paystack payment-link event.
+- Isolated sandbox database now has one paid order and one successful payment attempt. Production and shared Preview databases remain untouched.
+- Next: exercise duplicate webhook delivery for this same transaction and verify idempotency (no duplicate order, payment attempt, or state transition); then test invalid signature and amount/currency mismatch rejection. Keep all Production release gates closed.
