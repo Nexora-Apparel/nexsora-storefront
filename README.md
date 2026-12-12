@@ -6,9 +6,9 @@ International storefront for NEXSORA. The application is maintained as a single 
 
 - Engineering branch: `engineering/preview-sandbox-checkout`
 - Latest engineering commit at this record: `ae23433b2356856097116bed80e1019249aa1db1`
-- Latest READY Preview: https://nexsora-storefront-107xvj8hj-nexora-apparel.vercel.app/
-- Existing Store Manager: https://nexsora-storefront-107xvj8hj-nexora-apparel.vercel.app/admin/
-- Vercel deployment: `dpl_7BcaQL4ATx3bqndcx64pZA5GS5be`
+- Latest engineering-branch Preview alias: https://nexsora-storefront-git-engineering-previe-605e50-nexora-apparel.vercel.app/
+- Existing Store Manager: https://nexsora-storefront-git-engineering-previe-605e50-nexora-apparel.vercel.app/admin/
+- Vercel deployment: latest READY deployment on the engineering branch (branch alias above)
 - GitHub Actions source validation run #651: passed.
 - These URLs are Preview-only. They are not the Production domain.
 
