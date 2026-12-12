@@ -4,7 +4,7 @@ Date: 2026-12-12
 Repository: `Nexora-Apparel/nexsora-storefront`  
 Branch: `engineering/preview-sandbox-checkout`  
 Classifier: `docs/migration-state-classifier.sql`  
-Classifier commit: `8832b56bff12dfa1c4d6ab2284dfa56ae8d9fc85`
+Classifier commit: `55764ff3838e1a7095edbfebc56142b55787af22`
 
 ## Scope and safety
 
