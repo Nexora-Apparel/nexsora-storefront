@@ -51,7 +51,7 @@ test("sandbox payment initialization rejects Flutterwave and non-NGN", async () 
     provider: "paystack", currency: "USD", amountMinor: 100,
     email: "buyer@example.com", reference: "nxp-test-12345678",
     callbackUrl: "https://preview.example.vercel.app/callback"
-  }, sandboxEnv), /explicitly enabled provider/);
+  }, sandboxEnv), /Unsupported currency/);
 });
 
 test("sandbox cannot be enabled with production mode or live Paystack key", async () => {
