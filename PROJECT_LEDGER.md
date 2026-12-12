@@ -1333,3 +1333,12 @@ Updated: 2026-12-11
 - GitHub Actions run `48904814069`, job `150404869316`: syntax checks, browser module syntax, relative CommonJS import validation across 36 server files, full Node suite **82 passed, 0 failed, 0 skipped**. Run completed SUCCESS.
 - Next: deploy exact tested source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` to Preview only, smoke-check, then resend existing Paystack Test Mode event. A 200 response establishes signature acceptance; the unrelated test transaction may still fail NEXSORA payment-attempt matching because it was not initiated by NEXSORA.
 - Checkout, order creation, provider activation, email sending and Production deployment remain disabled. PR #4 remains open/unmerged.
+
+
+## 2026-12-12 — Paystack dual-signature Preview deployment
+
+- Deployed the CI-passing Paystack fix to Preview: deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy`, URL `https://nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app`, READY.
+- Vercel metadata confirms exact source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` on `integration/release-reconciliation`.
+- Smoke checks: storefront / HTTP 200; Store Manager /admin HTTP 200; Paystack webhook GET returns expected 405 with Allow: POST; checkout-status HTTP 200 with enabled=false, orderCreationReady=false, checkoutReady=false, canSubmitOrder=false; both providers remain preparing.
+- This Preview deployment has the updated dual-signature verifier. Paystack dashboard destination must now be updated to `https://nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app/api/webhooks/paystack` before resending the existing Test Mode event.
+- No Production domain or DB changes; no checkout activation, order creation, email sending or PR merge.
