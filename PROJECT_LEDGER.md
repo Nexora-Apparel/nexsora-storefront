@@ -1367,3 +1367,13 @@ Updated: 2026-12-11
 - The event JSON alone cannot identify the HTTP signature header, its timestamp, the exact raw bytes received, or the destination URL. Therefore it cannot establish whether the 401 is caused by a mismatched Test Mode API secret, stale modern signature timestamp, wrong endpoint, or a payload/body alteration.
 - Next diagnostic: inspect the specific new delivery attempt's destination hostname and attempt timestamp, and identify which signature header was sent (header names only; do not expose signature values). If Legacy `x-paystack-signature` was sent to the current `dg06mb4ad` deployment, confirm in Vercel's Preview environment that `PAYSTACK_SECRET_KEY` is the Test Mode API secret from the same Paystack account/mode that generated the event. Do not rotate either secret or patch code without this evidence.
 - Checkout/order creation flags remain false; no Production changes; PR #4 remains open/unmerged.
+
+
+## 2026-12-12 — Paystack API secret update and redeployment target mismatch
+
+- User confirmed the Preview `PAYSTACK_SECRET_KEY` was edited and a redeployment was triggered.
+- Read-only Vercel environment metadata confirms Preview `PAYSTACK_SECRET_KEY` `updatedAt=1797036565630`; no secret value was decrypted or inspected. `PAYSTACK_WEBHOOK_SECRET` was not changed.
+- The newest deployment after the edit is `dpl_9mJqYfZgcRYuMCHkCVaWzoHB9xFX`, READY, but its source metadata identifies branch `main`, SHA `8d93508c20dd87a1a643206d1c9c55ea727e22df` (initial repository commit), not the Paystack-tested integration source `72119e22482ca161e98ef73bc4d76dcb503c4337`. This deployment is not accepted as the current webhook verifier deployment.
+- Attempted to create a fresh Preview deployment from `integration/release-reconciliation` at exact tested SHA `72119e22482ca161e98ef73bc4d76dcb503c4337`. Vercel rejected the deployment with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No new deployment was created; no quota, billing, or plan setting was changed.
+- Current tested Preview deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy` remains READY but predates the API-secret edit. A new deployment from the correct tested SHA is required before the next Paystack Legacy event test.
+- Payment/order flags remain false; no test event was sent, no checkout/order/email was created, and no Production deployment or database change occurred.
