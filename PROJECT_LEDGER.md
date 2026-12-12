@@ -1524,3 +1524,27 @@ Updated: 2026-12-11
 - Preview deployment `dpl_H3Lo5ipBPRPcbtapU4RejPt4P4gH` is READY at `https://nexsora-storefront-4daymqar0-nexora-apparel.vercel.app`, source SHA `77901f14d583f5f205a0de2eb7efde05c8b47ff2`.
 - Runtime smoke checks: homepage `/` HTTP 200 and Shop `/shop/` HTTP 200; both now display “International payment options available” and neither contains the stale “International checkout coming soon” copy. `/api/checkout-status` HTTP 200 reports Preview sandbox Paystack NGN and Flutterwave USD available, with Flutterwave recommended.
 - Footer blocker is fixed and deployed to Preview. This deployment remains Preview-only; Production domain and settings are unchanged.
+
+
+## Stage: Payment webhook observability hardening
+
+Updated: 2026-12-12
+
+- Added privacy-safe structured observability to the existing monolithic Paystack and Flutterwave webhook handler.
+- Emits distinct events for signature rejection, ignored event types, accepted webhook receipt, reconciliation result, and processing failure.
+- Provider references and transaction IDs are SHA-256 fingerprinted (16 hex characters); raw values, webhook bodies, signatures, secret hashes, customer details, and SQL error text are not logged.
+- Reconciliation outcomes record verified/not-verified and duplicate state, allowing duplicate delivery behaviour to be distinguished from first-time payment transitions.
+- No schema migration, new serverless function, payment-state change, email behaviour change, or Production configuration change was introduced.
+- Added unit tests for deterministic fingerprinting and log-field privacy.
+- Commits:
+  - `877e3d243720aef83c0ffab55ad2b54cea6bbf81` — add privacy-safe webhook observability helper.
+  - `bf5d3bc5c188f297d36e9aed036d7a95815555fd` — test observability helper.
+  - `cd01c6c6f709e03896c5cc26fdd254fee7b4fb89` — instrument Paystack and Flutterwave webhook processing.
+- CI and Preview deployment are pending; no runtime verification is claimed yet.
+- Production remains untouched.
+
+### Next
+1. Confirm CI passes for the branch.
+2. Confirm a Preview deployment is READY and contains the instrumentation.
+3. Replay a Flutterwave test webhook and inspect structured runtime events for receipt and reconciliation outcome.
+4. Confirm the Preview database still has one order and one successful payment attempt.
