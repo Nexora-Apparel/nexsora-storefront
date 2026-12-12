@@ -122,3 +122,11 @@
 .checkout-form-wide{grid-column:1/-1}
 .checkout-form-hint{margin:.85rem 0 0;color:var(--muted,#77736c);font-size:.78rem;line-height:1.5}
 @media(max-width:560px){.checkout-customer-details{padding:1rem}.checkout-form-grid{grid-template-columns:1fr}.checkout-form-wide{grid-column:auto}}
+
+
+/* Keep collection card actions aligned across each grid row. */
+.product-card{display:flex;flex-direction:column;height:100%}
+.product-card-image{flex:0 0 auto}
+.product-card-details{display:flex;flex:1;flex-direction:column;height:100%}
+.product-card-copy{flex:1}
+.product-add-button{margin-top:auto;width:100%}
