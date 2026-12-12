@@ -1605,3 +1605,6 @@ Updated: 2026-12-12
 - Added regression coverage for configured FX override and Paystack public Test Mode key requirement.
 - Source update remains Preview-only on `engineering/preview-sandbox-checkout`; no Production deployment, DNS change, migration, or credential update.
 - Pending: CI, Preview deployment, live checkout-status FX check, fresh Paystack Test Mode checkout and signed webhook reconciliation, plus Flutterwave signed resend against the new deployment.
+
+
+- Follow-up validation: tightened the Preview Paystack gate to require both test-key prefixes; updated the checkout-status fixture to include the public `pk_test_` key and await the async status handler. The initial CI run exposed this fixture mismatch; rerun against the corrected fixture.
