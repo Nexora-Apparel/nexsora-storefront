@@ -1323,3 +1323,13 @@ Updated: 2026-12-11
 - Resend confirms the intended sender domain notifications.shopnexsora.store is VERIFIED with sending enabled; DKIM, SPF MX, SPF TXT and SPF CNAME records all report verified.
 - A second Resend domain record exists for the misspelled notifications.shopnexora.store (missing the 's' in shopnexsora); it remains not_started. It was not deleted or modified because deletion requires owner confirmation.
 - Preview RESEND_API_KEY is present as a masked environment variable. No email was sent; transactional email remains disabled pending controlled delivery verification and Production configuration.
+
+## 2026-12-12 — Paystack dual-signature verification fix
+
+- Paystack resend against Preview deployment `dpl_F8AX69vbcBrKMiG8T4G7ZtUW5Vyk` continued returning HTTP 401 after the Preview signing-secret environment variable was updated. The deployed runtime still used source SHA `089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1`; no runtime logs were available for the event window.
+- Updated Paystack webhook verification to independently try the timestamped `Paystack-Signature` and legacy `x-paystack-signature` headers against their respective configured secrets. A valid legacy signature is no longer rejected solely because modern signing-secret verification fails. The exact raw request body remains the signed input.
+- Added regression coverage for valid legacy fallback when modern verification fails.
+- Source commits: adapter `ca43de63c9cb75b120d8dd00eede1d956b2d6059`; handler `5e5e24dacd039027d518d018299ab9334a95b073`; tests `72119e22482ca161e98ef73bc4d76dcb503c4337`.
+- GitHub Actions run `48904814069`, job `150404869316`: syntax checks, browser module syntax, relative CommonJS import validation across 36 server files, full Node suite **82 passed, 0 failed, 0 skipped**. Run completed SUCCESS.
+- Next: deploy exact tested source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` to Preview only, smoke-check, then resend existing Paystack Test Mode event. A 200 response establishes signature acceptance; the unrelated test transaction may still fail NEXSORA payment-attempt matching because it was not initiated by NEXSORA.
+- Checkout, order creation, provider activation, email sending and Production deployment remain disabled. PR #4 remains open/unmerged.
