@@ -1388,3 +1388,14 @@ Updated: 2026-12-11
 - New Paystack webhook destination for Test Mode: `https://nexsora-storefront-f6xdte11u-nexora-apparel.vercel.app/api/webhooks/paystack`.
 - Next: generate a fresh Paystack Test Mode event and verify the delivery attempt targets the new hostname. Do not resend exhausted events. A standalone payment-link event tests signature acceptance only, not NEXSORA order reconciliation.
 - No Production deployment/domain change, database migration/import, checkout activation, order creation, email send, or PR merge occurred. PR #4 remains open/unmerged.
+
+
+## 2026-12-12 — Paystack webhook rejection diagnostics
+
+- Added a non-sensitive diagnostic helper that reports raw-body presence/byte count, presence of modern and legacy signature headers, configured-secret presence, and independent cryptographic validity results. It never logs request bodies, signature values, secret values, customer details, or payment identifiers.
+- Updated the Paystack webhook handler to emit the diagnostic object only when signature verification fails; the public response remains the generic HTTP 401.
+- Commits: adapter `774c5ce1f0d486b24fb0b08bde18d84176ec356a`; handler `be1223a98d9e079fd34f532e43037a69df56a51e`.
+- GitHub Actions validation: PR run `48949533474` and push run `48949530364`, both successful; full Node test suite **82 passed, 0 failed, 0 skipped**, syntax checks and relative imports across 36 server files passed.
+- Preview deployment `dpl_CKVNhXfRcwCy2ac8n1JE8AndtEV2` READY from exact integration SHA `be1223a98d9e079fd34f532e43037a69df56a51e`; URL `https://nexsora-storefront-2qc5jkofn-nexora-apparel.vercel.app`. Preview only; no Production deployment or domain change.
+- Next diagnostic: deliver one fresh Paystack Test Mode event to this exact Preview endpoint, then inspect Vercel runtime logs for `paystack_webhook_signature_rejected`. Interpret only the boolean fields; do not retrieve or share secrets, signatures, or customer payloads.
+- Checkout/order-creation flags remain disabled. This instrumentation is not a signature acceptance pass; the payment gate remains closed until a fresh signed event is accepted and reconciliation tests pass.
