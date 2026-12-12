@@ -1612,3 +1612,14 @@ Updated: 2026-12-12
 - UI follow-up: whenever cart or customer details invalidate a prepared checkout, the Paystack button is immediately restored with the current NGN quote so the visible amount stays in sync while the user edits.
 
 - Editorial catalogue copy is now conditional on the original supplier name/description prefixes. Later Store Manager edits to either field remain authoritative and are not overwritten by the public display polish.
+
+## 2026-12-12 — Concurrent Flutterwave webhook reconciliation fix
+
+- Root cause identified in `lib/payments/payment-reconciliation.js`: when two valid webhook deliveries raced, both could read an initiated attempt; after one committed the payment, the other conditional transition returned no row and was incorrectly surfaced as `payment_state_transition_conflict`.
+- Reconciliation now re-reads the provider-reference attempt after a failed conditional write. It classifies the race as an idempotent duplicate only when provider, successful state, and exact verified provider transaction ID all match. A different transaction ID remains a hard conflict.
+- Added regression tests for same-transaction concurrent duplicate delivery and different-transaction conflict.
+- Source commit: `e1c8cd8d4ce2435343d95b4cfc807cddcd6484b1`; regression test commit: `eb28f4e01339ae08eb781adb232938855cc25a37`.
+- GitHub Actions run #644 completed successfully; syntax/import checks and the complete Node test suite passed.
+- Preview deployment `dpl_3XoYAyYVAAi9YQgajuJ7CebuikWU` is READY at `https://nexsora-storefront-allerw7sm-nexora-apparel.vercel.app`. Homepage and checkout-status both returned HTTP 200; checkout status reports Paystack NGN and Flutterwave USD enabled in Test Mode.
+- Existing paid Flutterwave order `NX-20261212-7931A6B0F0` remains confirmed at $43.98 with transaction ID `10670408`. No payment records were edited and no new charge or webhook replay was generated during this fix.
+- Production remains untouched. The new race condition fix is Preview-only until a fresh same-payment duplicate-delivery test confirms the expected `duplicate:true` response on this deployment.
