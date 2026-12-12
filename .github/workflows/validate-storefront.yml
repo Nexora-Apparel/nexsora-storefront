@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - development/storefront-build
+      - integration/release-reconciliation
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
 
