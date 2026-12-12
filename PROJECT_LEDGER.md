@@ -1551,3 +1551,17 @@ Updated: 2026-12-12
 2. Confirm a Preview deployment is READY and contains the instrumentation.
 3. Replay a Flutterwave test webhook and inspect structured runtime events for receipt and reconciliation outcome.
 4. Confirm the Preview database still has one order and one successful payment attempt.
+
+
+## Follow-up: Flutterwave webhook delivery diagnostic
+
+Updated: 2026-12-12
+
+- A Flutterwave resend was reported by Flutterwave as delivered.
+- Vercel runtime log on deployment `dpl_F19gDvWodYbvZiegZdBrqHJ9emt6` confirmed a POST reached `/api/webhooks/flutterwave`.
+- The handler returned the ignored-event path with reason `event_not_actionable`; this is not a successful payment reconciliation.
+- Database recheck still shows the existing Flutterwave order paid, with one successful payment attempt and no duplicate attempt.
+- Added allowlisted `providerEvent` and `providerStatus` fields (length-limited) to structured logs so the next delivery identifies the exact provider event/status mismatch without exposing raw payloads, secrets, customer data, references or transaction IDs.
+- Commits: `34e3e1db4543c29053029c94fb0e5d785477bb8b`, `ad6cd534ede88614d9abf70823f02649dcb5ac9f`.
+- No schema change, payment-state change, or Production modification.
+- Next: CI, Preview deployment, then one more Test Mode webhook resend and inspect event/status fields before changing event acceptance rules.
