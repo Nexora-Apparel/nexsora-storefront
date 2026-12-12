@@ -1420,3 +1420,15 @@ Updated: 2026-12-11
 - Current integration branch head `9b016b56cf8fcc5c9799887484f670511fc09347`; PR #4 remains open, mergeable, and unmerged. CI run `48949993530`, job `150554644260`: syntax/import checks and complete Node suite **82 passed, 0 failed, 0 skipped**.
 - No new order/payment attempt, provider charge, email, Preview environment change, Production migration, Production deployment, or domain change was performed.
 - Next gate: a genuine NEXSORA-originated Preview checkout must create an `nxp-` payment reference and matching pending order/payment_attempt before Paystack test payment. The current Preview release flags intentionally block that flow. Do not enable checkout/provider flags or Production gates without explicit release approval; standalone Paystack payment-link events may only test webhook signature handling and must not be used as reconciliation tests.
+
+## 2026-12-12 — Paystack and Flutterwave webhook reconciliation verified
+
+- Owner supplied the actual Paystack Preview webhook response for an existing NEXSORA order: `{"ok":true,"payment":"verified","duplicate":true,"orderId":"417d5ee6-62e8-4735-945a-3abc6c372a0b"}`. This confirms signature/handler acceptance, provider payment verification, and idempotent duplicate handling for the existing order. No second payment or new order was required.
+- Flutterwave's existing Test Mode order `NX-20261212-7931A6B0F0` was already confirmed paid, with one successful payment attempt; a repeat webhook was observed in Preview runtime logs as `duplicate:true`. The concurrency regression fix distinguishes same-transaction duplicate delivery from a conflicting transaction ID.
+- Paystack and Flutterwave sandbox checkout and webhook reconciliation scenarios are therefore verified on Preview for the tested cases. This does not certify Live Mode, settlement, refunds, chargebacks, or Production readiness.
+- Latest engineering Preview deployment: `dpl_BMxHVPu8S2YhCN365uqmZzZnHVc7`, READY, branch `engineering/preview-sandbox-checkout`, source SHA `a5e3930472e90aeb512b938712753ea9c059aec3`; URL: https://nexsora-storefront-hpaede1t0-nexora-apparel.vercel.app.
+- GitHub Actions push validation run `49022769901` (run #645) for the same source SHA completed SUCCESS. Pull-request-event lookup returned no run; the successful push run is the recorded CI evidence.
+- PR #4 remains open/unmerged. Its description contains obsolete earlier webhook instructions and deployment details and must be reconciled with the current Preview evidence before release review.
+- PR #5 remains draft and scoped to Preview-only Paystack sandbox checkout. It is not approved for merge.
+- No Production deployment, domain/DNS change, Production database migration/import, Live payment activation, checkout release switch, email sending, or PR merge occurred.
+- Next: reconcile PR #4's stale description and compare the PR head/base commits against the verified engineering Preview branch; inspect all release gates before any merge or Production action. Keep Production fail-closed.
