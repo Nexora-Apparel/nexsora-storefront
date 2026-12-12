@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const {
-  initializePayment, verifyPayment, verifyPaystackWebhook, verifyFlutterwaveWebhook, getPaystackSignatureHeader, parseMajorAmountToMinor
+  initializePayment, verifyPayment, verifyPaystackWebhook, verifyPaystackWebhookHeaders, verifyFlutterwaveWebhook, getPaystackSignatureHeader, parseMajorAmountToMinor
 } = require("../lib/payments/provider-adapters");
 
 const baseEnv = {
@@ -127,6 +127,24 @@ test("Paystack legacy webhook signature is checked over raw bytes", () => {
   const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(raw).digest("hex");
   assert.equal(verifyPaystackWebhook(raw, signature, baseEnv), true);
   assert.equal(verifyPaystackWebhook(raw, "0".repeat(128), baseEnv), false);
+});
+
+test("Paystack webhook accepts a valid legacy signature when modern signing-secret verification fails", () => {
+  const raw = Buffer.from('{"event":"charge.success","data":{"amount":20000}}');
+  const apiSecret = "sk_test_legacy_unit";
+  const wrongWebhookSecret = "whsec_wrong_unit";
+  const legacy = createHmac("sha512", apiSecret).update(raw).digest("hex");
+  const timestamp = 2000000000;
+  const invalidModern = createHmac("sha512", wrongWebhookSecret)
+    .update(String(timestamp) + ".").update(raw).digest("hex");
+  const headers = {
+    "paystack-signature": "t=" + timestamp + ",v1=whk_test:" + invalidModern,
+    "x-paystack-signature": legacy
+  };
+  assert.equal(verifyPaystackWebhookHeaders(raw, headers, {
+    PAYSTACK_WEBHOOK_SECRET: "whsec_configured_unit",
+    PAYSTACK_SECRET_KEY: apiSecret
+  }), true);
 });
 
 test("Paystack timestamped webhook signature rejects stale timestamps", () => {
