@@ -1588,3 +1588,7 @@ Updated: 2026-12-12
 - The parser extraction commit `aec3a73...` received a READY Preview deployment `dpl_7Cyo9dxeEvtgzyHXdf54xpHDC9Hs`; the subsequent handler/test commit `e69f2ee...` currently has a Vercel status failure linking to the team build-rate-limit page. It is not deployed or runtime-verified. GitHub Actions workflow-run lookup returned no run for the latest commit, so the new tests must not be described as passed.
 - No Production deployment, database migration, DNS change, live payment, secret read/change, or PR merge occurred.
 - Next: resolve/await Vercel deployment quota availability, validate the exact latest branch head with the full Node test suite and Preview deployment, then exercise an isolated pending Flutterwave payment for first-time webhook reconciliation. Follow with invalid-signature and amount/currency mismatch rejection tests. Keep Production release gates closed.
+
+
+- Follow-up source review caught and corrected an over-escaped numeric transaction-ID regex in the new parser; latest code commit is `2440a6d55944752663f21ef959a3d4ed95e4247c`. The regex now accepts numeric IDs as intended. The regression tests have not yet run against this corrected commit.
+- Release blocker: Vercel reports the team's deployment build-rate limit for commits after `aec3a73...`; GitHub Actions lookup currently returns no run for the latest commit. Do not replay against the older deployment as proof of the corrected parser. Retry full CI and Preview deployment when the platform limit clears.
