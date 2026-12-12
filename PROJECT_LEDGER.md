@@ -1540,7 +1540,10 @@ Updated: 2026-12-12
   - `877e3d243720aef83c0ffab55ad2b54cea6bbf81` — add privacy-safe webhook observability helper.
   - `bf5d3bc5c188f297d36e9aed036d7a95815555fd` — test observability helper.
   - `cd01c6c6f709e03896c5cc26fdd254fee7b4fb89` — instrument Paystack and Flutterwave webhook processing.
-- CI and Preview deployment are pending; no runtime verification is claimed yet.
+- GitHub Actions validation run `48976641077` (run #619) completed successfully, including server syntax, relative imports, browser syntax and the complete Node.js test suite.
+- Vercel Preview deployment `dpl_5UyWXrD9KCxKVuDhF3y1E1pFjnSj` is READY for ledger commit `bebf33b6e67ed71930b2c344058886fe03d67a4a`; the webhook instrumentation itself is present in its parent commit `cd01c6c6f709e03896c5cc26fdd254fee7b4fb89` and also deployed independently as READY deployment `dpl_2z3yCRChN1X5pFVhgmuSRsKU3zTd`.
+- Preview `/api/checkout-status` returned HTTP 200 with Paystack NGN and Flutterwave USD Test Mode enabled. The stable engineering Preview alias also returned HTTP 200.
+- Runtime receipt/reconciliation log verification is still pending a new provider webhook delivery after this deployment.
 - Production remains untouched.
 
 ### Next
