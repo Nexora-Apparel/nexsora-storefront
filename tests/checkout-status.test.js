@@ -4,9 +4,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const handler = require("../lib/handlers/config");
 
-test("checkout status names every enabled Preview sandbox provider and currency", () => {
+test("checkout status names every enabled Preview sandbox provider and currency", async () => {
   const keys = [
-    "VERCEL_ENV", "NEXSORA_PREVIEW_SANDBOX_CHECKOUT", "PAYSTACK_SECRET_KEY",
+    "VERCEL_ENV", "NEXSORA_PREVIEW_SANDBOX_CHECKOUT", "PAYSTACK_PUBLIC_KEY", "PAYSTACK_SECRET_KEY",
     "PAYSTACK_WEBHOOK_SECRET", "NEXSORA_PREVIEW_FLUTTERWAVE_SANDBOX",
     "FLW_SECRET_KEY", "FLW_WEBHOOK_SECRET_HASH", "FLW_API_VERSION",
     "NEXSORA_CHECKOUT_READY", "NEXSORA_ORDER_CREATION_READY"
@@ -16,6 +16,7 @@ test("checkout status names every enabled Preview sandbox provider and currency"
     Object.assign(process.env, {
       VERCEL_ENV: "preview",
       NEXSORA_PREVIEW_SANDBOX_CHECKOUT: "true",
+      PAYSTACK_PUBLIC_KEY: "pk_test_unit123",
       PAYSTACK_SECRET_KEY: "sk_test_unit123",
       PAYSTACK_WEBHOOK_SECRET: "paystack-webhook",
       NEXSORA_PREVIEW_FLUTTERWAVE_SANDBOX: "true",
@@ -28,7 +29,7 @@ test("checkout status names every enabled Preview sandbox provider and currency"
       status(code) { this.statusCode = code; return this; },
       json(body) { this.body = body; return this; }
     };
-    handler({ query: { resource: "checkout-status" } }, response);
+    await handler({ query: { resource: "checkout-status" } }, response);
     assert.equal(response.statusCode, 200);
     assert.match(response.body.message, /Paystack \(NGN\)/);
     assert.match(response.body.message, /Flutterwave \(USD\)/);
