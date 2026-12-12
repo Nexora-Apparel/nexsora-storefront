@@ -1,0 +1,93 @@
+# NEXSORA Production Database Migration Runbook
+
+Status: **Prepared, not approved or executed**  
+Prepared: 2026-12-12  
+Repository: `Nexora-Apparel/nexsora-storefront`  
+Neon project: `purple-band-73189338`  
+Observed default branch: `main` (`br-sparkling-scene-aw9rrrrt`)
+
+## 1. Hard safety boundary
+
+This document is a release plan only. No Production migration, data import, owner provisioning, Vercel environment change, DNS change, or Production deployment is authorized by this runbook.
+
+Before any execution, the owner must explicitly approve the exact target branch and change window. Never infer that the Neon default branch is the database used by the current Vercel Production deployment: the Production `DATABASE_URL` endpoint has not been safely matched to a Neon branch.
+
+## 2. Read-only baseline evidence
+
+The Neon default branch currently contains the original Store Manager schema and migrations 0001–0004 effects:
+
+- Core tables include `admin_users`, `products`, `product_images`, `orders`, `order_items`, `reviews`, and `store_policies`.
+- `products.dsers_sku` and `products_dsers_sku_unique_idx` exist.
+- `review_submission_limits` and `admin_auth_attempt_limits` exist.
+- `product_images.rights_source` is still NOT NULL.
+- The publication verification check `products_check1` still exists.
+- Fulfilment/tracking columns, private supplier inventory, homepage content, variants, payment snapshots/attempts, checkout limits, customer phone, and transactional email outbox are absent.
+- `schema_migrations` does not exist; `package.json` defines only the Node test command and no migration runner was found.
+- Read-only row counts on the default branch: 0 admin users, 0 products, 0 orders, 0 order items, 0 reviews, 0 product images, 0 published-policy rows in the queried table count. Do not treat this as proof that this branch is Vercel Production's live database until the endpoint is matched.
+
+The populated Preview/rehearsal schema contains the later application objects. PR #3 records migrations 0007–0014 applied to isolated branch `br-raspy-breeze-awtaqco2`; its parent is Neon `main`. Engineering and integration source branches contain the canonical migration files 0001–0014.
+
+## 3. Required migration sequence
+
+Do not replay 0001–0004: their core schema and effects are already present on the observed Neon default branch. Apply the following in numeric order after endpoint identity and baseline checks are confirmed:
+
+| Migration | Purpose | Important effect |
+|---|---|---|
+| 0005 | Optional product image rights source | Drops NOT NULL on `product_images.rights_source` |
+| 0006 | Owner-controlled product publication | Drops `products_check1` |
+| 0007 | Manual fulfilment metadata | Adds supplier reference, carrier, tracking, notes and shipped/delivered timestamps |
+| 0008 | Private supplier inventory | Adds stock quantity/check timestamp and a nonnegative CHECK |
+| 0009 | Homepage media | Creates singleton `homepage_content` and inserts its initial row |
+| 0010 | Optional product variants | Adds product variants JSON and order-item variant snapshots |
+| 0011 | Dual payment providers | Adds charged-currency/amount and FX snapshots; backfills existing USD order minor units; creates `payment_attempts` and indexes |
+| 0012 | Checkout attempt limits | Creates the database-backed checkout limiter and index |
+| 0013 | Customer delivery contact | Adds `orders.customer_phone` |
+| 0014 | Transactional email notifications | Creates the durable order email outbox and retry index |
+
+### Re-run hazards
+
+Several original migration files are not fully idempotent:
+
+- 0008 adds `products_supplier_stock_quantity_nonnegative` without `IF NOT EXISTS`.
+- 0010 adds columns and a CHECK without existence guards.
+- 0011 adds several CHECK constraints without existence guards and creates `payment_attempts` without `IF NOT EXISTS`.
+
+Do not blindly retry a partially completed sequence. Inspect the exact table/column/constraint/index state first. Do not “fix” a partial migration by dropping constraints or tables without a separately reviewed recovery plan.
+
+## 4. Preflight gates before execution
+
+1. Resolve the actual Vercel Production database endpoint without printing, decrypting, or exposing credentials. Compare only the hostname to Neon endpoint metadata. Confirm the exact branch ID and database name.
+2. Create and verify a fresh Neon backup branch from that exact target. Preserve it unchanged.
+3. Run read-only schema inspection against the exact target and compare it with the baseline above. If it differs, stop and produce a target-specific migration delta.
+4. Verify no migration statements have been partially applied; check columns, constraints, indexes, tables and the homepage singleton individually.
+5. Confirm the migration SQL hashes match the reviewed canonical files in the engineering branch.
+6. Ensure application release flags remain fail-closed while schema work is performed.
+7. Apply one migration file at a time, in order, using a transaction per file where supported. Record the exact file hash, execution result, timestamp and target branch in the release ledger.
+8. Run post-migration schema checks and application-level tests before any app deployment.
+
+## 5. Post-migration verification
+
+Verify all of the following on the exact target branch:
+
+- `products.supplier_stock_quantity`, `products.supplier_stock_checked_at`, and the nonnegative CHECK exist.
+- `products.variants` is JSONB with an array CHECK; order-item variant snapshot columns exist.
+- `orders` contains fulfilment/tracking, payment snapshot, FX snapshot and `customer_phone` columns with all expected CHECK constraints.
+- `payment_attempts` has provider/reference/idempotency uniqueness, order FK, status/currency/amount constraints and both query indexes.
+- `checkout_attempt_limits` exists with its primary key and updated index.
+- `homepage_content` has exactly the intended singleton row.
+- `order_email_notifications` has its primary key, unique order/event constraint, order FK, state/event checks and retry index.
+- Existing order amounts remain unchanged in the original USD-cent columns; the 0011 backfill populates the parallel USD minor-unit snapshot.
+- Existing admin/product/order rows and counts are preserved.
+
+## 6. Rollback and recovery
+
+There are no reviewed down migrations for this sequence. Do not attempt a hand-written reverse migration during an incident. The recovery mechanism is the verified pre-change Neon backup/restore workflow, with the exact target branch and application connection state reviewed before restoration. Any restore, branch replacement, connection switch, or destructive SQL requires separate explicit approval.
+
+## 7. Outstanding release blockers
+
+- Production Vercel `DATABASE_URL` hostname-to-Neon-branch mapping is not yet verified.
+- No migration runner or `schema_migrations` ledger exists; execution must be controlled and externally recorded.
+- Neon currently reports its branch limit reached, so a fresh temporary rehearsal branch could not be created. Existing backup and rehearsal branches must not be repurposed or overwritten to bypass that limit.
+- Production owner account count on Neon `main` is currently zero; owner provisioning remains a separate controlled step after database target and release plan approval.
+- Production domain still serves the legacy Coming Soon deployment. Do not attach the engineering Preview to Production.
+
