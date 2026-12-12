@@ -32,7 +32,13 @@ async function parseRawJsonBody(req, res) {
     catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
     return true;
   }
-  if (req.body !== undefined) return true;
+
+  // Some serverless runtimes expose a pre-populated body even with bodyParser disabled.
+  // Preserve byte/string bodies directly; otherwise read the untouched request stream
+  // before falling back to serialization of an already-parsed object.
+  if (Buffer.isBuffer(req.body) || typeof req.body === "string") {
+    req.rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body, "utf8");
+  }
 
   const chunks = [];
   let size = 0;
@@ -45,7 +51,12 @@ async function parseRawJsonBody(req, res) {
     }
     chunks.push(buffer);
   }
-  req.rawBody = Buffer.concat(chunks);
+  if (!Buffer.isBuffer(req.rawBody)) {
+    req.rawBody = Buffer.concat(chunks);
+    if (req.rawBody.length === 0 && req.body && typeof req.body === "object") {
+      req.rawBody = Buffer.from(JSON.stringify(req.body), "utf8");
+    }
+  }
   const contentType = String(req.headers["content-type"] || "").toLowerCase();
   if (!contentType.includes("application/json")) {
     res.status(415).json({ ok: false, error: "json_content_type_required" });
