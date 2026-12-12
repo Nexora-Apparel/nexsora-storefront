@@ -1420,3 +1420,18 @@ Updated: 2026-12-11
 - Current integration branch head `9b016b56cf8fcc5c9799887484f670511fc09347`; PR #4 remains open, mergeable, and unmerged. CI run `48949993530`, job `150554644260`: syntax/import checks and complete Node suite **82 passed, 0 failed, 0 skipped**.
 - No new order/payment attempt, provider charge, email, Preview environment change, Production migration, Production deployment, or domain change was performed.
 - Next gate: a genuine NEXSORA-originated Preview checkout must create an `nxp-` payment reference and matching pending order/payment_attempt before Paystack test payment. The current Preview release flags intentionally block that flow. Do not enable checkout/provider flags or Production gates without explicit release approval; standalone Paystack payment-link events may only test webhook signature handling and must not be used as reconciliation tests.
+
+
+## 2026-12-12 — Preview-only Paystack sandbox checkout implementation
+
+- Created isolated engineering branch `engineering/preview-sandbox-checkout` and draft PR #5 targeting `integration/release-reconciliation`: https://github.com/Nexora-Apparel/nexsora-storefront/pull/5.
+- Added `lib/payments/preview-sandbox.js`: sandbox mode requires `VERCEL_ENV=preview`, explicit `NEXSORA_PREVIEW_SANDBOX_CHECKOUT=true`, a Paystack `sk_test_` key, and a configured Paystack webhook secret. Production can never satisfy this predicate.
+- Wired checkout handler, checkout service, provider configuration and provider adapter to permit the isolated path only; sandbox provider availability and initialization are restricted to Paystack NGN. Normal production release flags remain unchanged.
+- Preview callback URL is derived from Vercel's deployment-specific `VERCEL_URL` and points to `/api/payment-return`; checkout handler rejects a callback hostname that does not exactly match the active Preview deployment host.
+- Added `tests/preview-sandbox.test.js` covering Preview environment enforcement, explicit flag, test-key requirement, webhook-secret requirement, NGN-only provider exposure, Flutterwave rejection, and live-key/Production rejection.
+- GitHub Actions push run `48951470166`, job `150559485992`, on source SHA `a0486ecc0424c319b99999167b5c2f367f138d8a`: SUCCESS; syntax checks, browser module checks, relative import checks across 37 server files, and complete Node suite **87 passed, 0 failed, 0 skipped**.
+- Follow-up callback derivation fix source SHA `ff62f18c014f8b02ee22d8574b4555b8002a0e1d`; CI run `48951537694` was queued at ledger update time.
+- Added Vercel Preview-only, branch-scoped environment flag `NEXSORA_PREVIEW_SANDBOX_CHECKOUT=true` for branch `engineering/preview-sandbox-checkout` only. Existing global Preview checkout/order/provider flags remain false; no Production environment variables were modified.
+- Preview deployment requested from exact branch SHA `ff62f18c014f8b02ee22d8574b4555b8002a0e1d`: deployment `dpl_75CpvJDH6M86PU4xsUm6VkCYYF4y`, URL `https://nexsora-storefront-9x3qsb37k-nexora-apparel.vercel.app`. Deployment was still BUILDING at ledger update time; checkout-status and runtime verification remain pending.
+- No Paystack payment was initiated, no order/payment attempt was created, no email was sent, no database schema/data changed, no Production deployment/domain change occurred, and neither PR #4 nor draft PR #5 was merged.
+- Next: confirm final CI and deployment readiness; verify checkout-status exposes only Paystack NGN on this branch deployment; then perform a controlled Preview checkout to create a genuine `nxp-` reference before any Paystack Test Mode transaction. Do not test with a standalone payment link.
