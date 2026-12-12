@@ -136,7 +136,7 @@ checks AS (
     o.email_outbox_exists AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
     o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
   FROM objects o CROSS JOIN constraints k CROSS JOIN indexes i
-)
+),
 classified AS (
   SELECT migration, name,
     CASE
