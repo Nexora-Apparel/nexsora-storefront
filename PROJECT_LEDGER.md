@@ -1643,3 +1643,14 @@ Updated: 2026-12-12
 - Vercel environment-variable inspection returned 403 Forbidden, preventing confirmation of environment flags and domain routing. No secret values were requested or read. Retry only through an authorized Vercel CLI session or restored connector access.
 - Checkout sandbox gate code remains scoped to `VERCEL_ENV=preview` plus explicit test credentials/flags. Production activation still depends on separate release flags and provider currency flags; do not change them as part of this audit.
 - No Production deployment, database mutation, DNS change, live payment, customer email, or PR merge occurred.
+
+
+## 2026-12-12 — Follow-up deployment, database routing and domain audit
+
+- Latest engineering head `d18316cbdfb4b4df8fa5cc24ee28f2bc403177db` passed GitHub Actions push run #650 (run ID `49031160321`); no pull_request-event run was returned for this SHA.
+- Latest Vercel Preview is READY: deployment `dpl_4ZbUTZ9xiE6RpfnNWxjwuFhkzVCK`, URL `https://nexsora-storefront-pb98v30nx-nexora-apparel.vercel.app`, source SHA `d18316cbdfb4b4df8fa5cc24ee28f2bc403177db`. It is a Preview deployment (target null), not Production.
+- Vercel project-domain inspection confirms `shopnexsora.store` is verified and attached to project `nexsora-storefront`. Public homepage still renders the legacy Coming Soon storefront; Production deployments remain on `main` at the repository-initialization commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`. No domain or DNS change was made.
+- Vercel environment metadata (decrypted values not requested) shows engineering Preview has branch-scoped `NEXSORA_DATABASE_URL` and `DATABASE_URL` entries. Source code in `lib/admin-auth.js` selects `NEXSORA_DATABASE_URL` before `DATABASE_URL`. The custom variable metadata describes an isolated sandbox DB cloned from populated Preview. The Neon-managed branch `br-green-boat-awyhoibv` has an older schema and lacks payment/outbox tables, while the separately seeded branch `br-odd-violet-awjrhy0d` contains migrations 0011–0014 schema. Therefore do not assume the Neon-managed branch is the application's effective DB solely from its branch name; exact endpoint-to-branch mapping remains unverified because secret values were not read.
+- Production environment metadata keeps checkout, order creation, transactional email, Paystack NGN and Flutterwave USD release flags set to false. No Production flag, credential, database, deployment, or DNS setting was changed.
+- Branch comparison remains diverged: engineering is 72 commits ahead and 1 behind `integration/release-reconciliation`. PR #4 remains open/unmerged; PR #5 remains draft/open. No merge, rebase, or force update was performed.
+- Public domain content was checked and remains Coming Soon. Latest Preview URL and deployment state are current as recorded above.
