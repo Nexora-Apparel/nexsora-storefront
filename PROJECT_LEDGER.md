@@ -1399,3 +1399,11 @@ Updated: 2026-12-11
 - Preview deployment `dpl_CKVNhXfRcwCy2ac8n1JE8AndtEV2` READY from exact integration SHA `be1223a98d9e079fd34f532e43037a69df56a51e`; URL `https://nexsora-storefront-2qc5jkofn-nexora-apparel.vercel.app`. Preview only; no Production deployment or domain change.
 - Next diagnostic: deliver one fresh Paystack Test Mode event to this exact Preview endpoint, then inspect Vercel runtime logs for `paystack_webhook_signature_rejected`. Interpret only the boolean fields; do not retrieve or share secrets, signatures, or customer payloads.
 - Checkout/order-creation flags remain disabled. This instrumentation is not a signature acceptance pass; the payment gate remains closed until a fresh signed event is accepted and reconciliation tests pass.
+
+## 2026-12-12 — Paystack raw-body failure isolated and parser correction deployed to Preview
+- Runtime evidence from diagnostic deployment `dpl_CKVNhXfRcwCy2ac8n1JE8AndtEV2` showed `POST /api/webhooks/paystack` rejected because `rawBodyPresent=false` and `rawBodyBytes=0`, while both signature headers and both Preview secret configuration-presence checks were true. Both signature checks consequently failed. This establishes a raw-body capture defect as the immediate rejection cause; it does not establish that either configured key matches the originating Paystack Test Mode account.
+- Corrected `api/index.js` parser behavior: it no longer returns early solely because `req.body` is populated; it preserves Buffer/string bodies, otherwise attempts to consume the request stream, and only serializes an already-parsed object if the stream yields no bytes.
+- Source commit: `d9fd7927c4952177f91e5dc6ee0f8f8249a39ed4`.
+- Preview deployment initiated: `dpl_9gZ9mXS5hbrJMHsWUHZxt4PKBiLP`, URL `nexsora-storefront-6p7x681ut-nexora-apparel.vercel.app`. Initial deployment state was INITIALIZING; final readiness and webhook acceptance remain unverified.
+- No Production deployment, Production environment, custom domain, DNS, checkout flag, or database state changed.
+- Release gate remains closed until the new Preview deployment is READY, a fresh signed Paystack Test Mode event records `rawBodyPresent=true` and one signature validator returns true, and reconciliation returns HTTP 200.
