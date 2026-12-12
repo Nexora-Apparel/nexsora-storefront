@@ -1377,3 +1377,14 @@ Updated: 2026-12-11
 - Attempted to create a fresh Preview deployment from `integration/release-reconciliation` at exact tested SHA `72119e22482ca161e98ef73bc4d76dcb503c4337`. Vercel rejected the deployment with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No new deployment was created; no quota, billing, or plan setting was changed.
 - Current tested Preview deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy` remains READY but predates the API-secret edit. A new deployment from the correct tested SHA is required before the next Paystack Legacy event test.
 - Payment/order flags remain false; no test event was sent, no checkout/order/email was created, and no Production deployment or database change occurred.
+
+
+## 2026-12-12 — Paystack fix redeployed after quota clearance
+
+- Created fresh Preview deployment `dpl_DuffZ4cjAoF4Y8oEMK7dvo8VDnJb`, URL `https://nexsora-storefront-f6xdte11u-nexora-apparel.vercel.app`.
+- Deployment reached **READY** with exact tested source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` from `integration/release-reconciliation`. Vercel metadata confirms the Paystack dual-header verifier commit.
+- HTTP smoke checks: storefront `/` = 200; Store Manager `/admin` = 200; Paystack webhook GET = expected 405 with `Allow: POST`; `/api/checkout-status` = 200 with `enabled=false`, `orderCreationReady=false`, `checkoutReady=false`, `canSubmitOrder=false`; Paystack and Flutterwave both remain preparing.
+- This deployment was created after the Preview environment secret update, so it inherits the updated Preview configuration. Secret values were not retrieved.
+- New Paystack webhook destination for Test Mode: `https://nexsora-storefront-f6xdte11u-nexora-apparel.vercel.app/api/webhooks/paystack`.
+- Next: generate a fresh Paystack Test Mode event and verify the delivery attempt targets the new hostname. Do not resend exhausted events. A standalone payment-link event tests signature acceptance only, not NEXSORA order reconciliation.
+- No Production deployment/domain change, database migration/import, checkout activation, order creation, email send, or PR merge occurred. PR #4 remains open/unmerged.
