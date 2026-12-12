@@ -94,7 +94,7 @@ test("Flutterwave sandbox exposes USD only and cannot unlock Paystack", async ()
     provider: "flutterwave", currency: "NGN", amountMinor: 100,
     email: "buyer@example.com", reference: "nxf-test-12345678",
     callbackUrl: "https://preview.example.vercel.app/callback"
-  }, flutterwaveSandboxEnv), /Unsupported currency/);
+  }, flutterwaveSandboxEnv), /explicitly enabled provider/);
   await assert.rejects(() => initializePayment({
     provider: "paystack", currency: "NGN", amountMinor: 100,
     email: "buyer@example.com", reference: "nxp-test-12345678",
