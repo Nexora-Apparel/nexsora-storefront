@@ -1518,3 +1518,9 @@ Updated: 2026-12-11
 - A provider-originated Flutterwave webhook replay has not yet been independently confirmed. The checkout return/reconciliation produced the successful database state, but no provider event-delivery record or webhook audit row is retained in the current schema, and Vercel runtime logs for this deployment returned no records. Do not claim webhook delivery or duplicate replay was proven.
 - No additional payment, webhook replay, email, Production database write, Production deployment, DNS change, or live payment was performed.
 - Next: confirm Flutterwave dashboard delivery history for the exact transaction/reference, then use its resend control once; verify the response is `duplicate:true` and the same single order/payment attempt remains unchanged. Run CI for the footer correction and deploy only to Preview.
+
+
+- Completion update: footer fix CI run `48967958092` (run 614) completed SUCCESS; syntax, browser module, relative-import, and full Node.js test-suite steps all passed.
+- Preview deployment `dpl_H3Lo5ipBPRPcbtapU4RejPt4P4gH` is READY at `https://nexsora-storefront-4daymqar0-nexora-apparel.vercel.app`, source SHA `77901f14d583f5f205a0de2eb7efde05c8b47ff2`.
+- Runtime smoke checks: homepage `/` HTTP 200 and Shop `/shop/` HTTP 200; both now display “International payment options available” and neither contains the stale “International checkout coming soon” copy. `/api/checkout-status` HTTP 200 reports Preview sandbox Paystack NGN and Flutterwave USD available, with Flutterwave recommended.
+- Footer blocker is fixed and deployed to Preview. This deployment remains Preview-only; Production domain and settings are unchanged.
