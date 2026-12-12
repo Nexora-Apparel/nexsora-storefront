@@ -1672,3 +1672,21 @@ Updated: 2026-12-12
 - Branch comparison remains diverged: engineering is 75 commits ahead and 1 behind integration, merge base `2a85b6fc5a5b3cee89c29f7f5338b2bac89283ff`. No merge, rebase, force update, or PR merge performed.
 - PR #2, #3 and #4 remain open; PR #3 remains draft, PR #4 remains open/not merged. PR #5 remains draft/open. PR descriptions contain older deployment references and should not be treated as current release evidence.
 - Release remains fail-closed. No Production deployment, migration, environment change, credential access, owner provisioning, email delivery, or DNS modification occurred.
+
+
+## 2026-12-12 — Migration source recovery and Production runbook
+
+- Recovered canonical migration files 0001–0014 by listing the GitHub `database/migrations/` directory on historical development/feature branches. The apparent missing 0007–0010 files were a path/ref lookup issue; they exist on the original development branch and current integration/engineering branches.
+- Canonical recovered files:
+  - 0007 `manual_fulfilment_metadata`
+  - 0008 `private_supplier_inventory`
+  - 0009 `homepage_media`
+  - 0010 `optional_product_variants`
+- Read-only inspection of Neon default `main` (`br-sparkling-scene-aw9rrrrt`) shows baseline effects 0001–0004 are present: core Store Manager tables, DSers SKU field/index, review submission limits and admin auth limits. Migration 0005 and later effects are absent from the observed default branch.
+- Default branch schema details confirm `product_images.rights_source` remains NOT NULL and `products_check1` remains present; migrations 0005 and 0006 are therefore part of the required delta, followed by 0007–0014 in numeric order.
+- Static SQL review found re-run hazards: 0008 adds its CHECK without an existence guard; 0010 adds product/order-item columns and a CHECK without existence guards; 0011 adds CHECK constraints and creates `payment_attempts` without full existence guards. Never blindly rerun a partially completed migration sequence.
+- Neon read-only counts on default `main`: 0 admin users, 0 products, 0 orders, 0 order items, 0 reviews, 0 product images, 0 store policies. These counts do not establish that this branch is the Vercel Production database until the Production connection hostname is matched.
+- No `schema_migrations` table or repository migration runner was found; `package.json` currently exposes only `npm test`. A controlled migration run must record file hashes, target branch, execution time and result in the release ledger.
+- Added `docs/production-database-migration-runbook.md` with the reviewed 0005–0014 sequence, re-run hazards, endpoint preflight, verification and backup/restore requirements. Commit `89df719d9e92d44dbddb13c5d6883a25b33ad4bd`.
+- Attempt to create a disposable Neon migration rehearsal branch was rejected because the Neon project has reached its branch limit. Existing backup/rehearsal branches were not repurposed, mutated or deleted.
+- Production Vercel database endpoint mapping remains unverified. No migration, SQL write, data import, owner provisioning, Production environment change, DNS change or Production deployment was performed.
