@@ -1574,3 +1574,17 @@ Updated: 2026-12-12
 - Latest READY deployment `dpl_99RL1Jn6dC7F4j8YwHbQEvvDfynX` contains the observability helper but predates the handler change, so it must not be used to claim the new provider event/status fields are live.
 - Do not replay the Flutterwave webhook again until a READY Preview deployment containing handler commit `ad6cd534ede88614d9abf70823f02649dcb5ac9f` exists.
 - Production remains untouched.
+
+
+## 2026-12-12 — Flutterwave v3 flat webhook parser and regression coverage
+
+- Confirmed a real Flutterwave Test Mode resend reached the Preview webhook handler with a flat payload (top-level `id`, `txRef`, `status`; no `event` or nested `data`). The prior handler expected nested v3 `event/data` fields and ignored this delivery.
+- Updated the Preview handler to accept either the documented nested `charge.completed` / `data.status=successful` structure or the observed flat resend structure only when its top-level status is `successful` and no event discriminator is present.
+- Flat and nested payloads both require a numeric transaction ID and a non-empty transaction reference before reconciliation. All payments continue through server-side Flutterwave transaction verification against the persisted reference, amount and currency; payload data alone never marks an order paid.
+- Extracted the v3 payload parser into `lib/payments/provider-adapters.js` and added deterministic tests for flat resend acceptance, nested event acceptance, failed status, unknown event, malformed ID, missing reference and null payload.
+- Existing `tests/provider-adapters.test.js` coverage already verifies server-side Flutterwave transaction ID, reference, successful status, exact amount and currency, including mismatches. Existing `tests/payment-reconciliation.test.js` covers first-time successful reconciliation, failed verification (no DB write), provider mismatch and duplicate idempotency.
+- Commits: `aec3a73c495872e1432e0bf2d220a6d6ac8dda57` (extract parser), `b1414d91717646adeb474b31525b43db84dc691d` (use parser in handler), `e69f2eecfe5978944e2bc054881e328def567a4d` (parser regression tests).
+- Runtime verification on Preview deployment `dpl_57gE4cg7j9BHY94bTpsAhgKAYQvD`: Flutterwave webhook receipt accepted; reconciliation outcome `verified`, `duplicate:true`. Read-only Neon check on isolated branch `br-odd-violet-awjrhy0d` confirmed order `NX-20261212-B483EF42F9` remains paid with exactly one payment attempt and one successful Flutterwave attempt.
+- The parser extraction commit `aec3a73...` received a READY Preview deployment `dpl_7Cyo9dxeEvtgzyHXdf54xpHDC9Hs`; the subsequent handler/test commit `e69f2ee...` currently has a Vercel status failure linking to the team build-rate-limit page. It is not deployed or runtime-verified. GitHub Actions workflow-run lookup returned no run for the latest commit, so the new tests must not be described as passed.
+- No Production deployment, database migration, DNS change, live payment, secret read/change, or PR merge occurred.
+- Next: resolve/await Vercel deployment quota availability, validate the exact latest branch head with the full Node test suite and Preview deployment, then exercise an isolated pending Flutterwave payment for first-time webhook reconciliation. Follow with invalid-signature and amount/currency mismatch rejection tests. Keep Production release gates closed.
