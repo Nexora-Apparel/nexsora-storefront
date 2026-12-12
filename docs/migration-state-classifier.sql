@@ -137,14 +137,34 @@ checks AS (
     o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
   FROM objects o CROSS JOIN constraints k CROSS JOIN indexes i
 )
-SELECT migration, name,
-  CASE
-    WHEN postcondition_ok THEN 'applied_and_verified'
-    WHEN NOT post_any AND precondition_ok THEN 'not_started'
-    ELSE 'partial_or_unknown'
-  END AS state,
-  precondition_ok,
-  postcondition_ok,
-  post_any
-FROM checks
+classified AS (
+  SELECT migration, name,
+    CASE
+      WHEN postcondition_ok THEN 'applied_and_verified'
+      WHEN NOT post_any AND precondition_ok THEN 'not_started'
+      ELSE 'partial_or_unknown'
+    END AS state,
+    precondition_ok, postcondition_ok, post_any
+  FROM checks
+),
+sequence_gate AS (
+  SELECT
+    CASE
+      WHEN EXISTS (
+        SELECT 1 FROM classified later
+        WHERE later.state = 'applied_and_verified'
+          AND EXISTS (
+            SELECT 1 FROM classified earlier
+            WHERE earlier.migration < later.migration
+              AND earlier.state <> 'applied_and_verified'
+          )
+      ) THEN 'partial_or_unknown'
+      ELSE 'applied_and_verified'
+    END AS state
+)
+SELECT migration, name, state, precondition_ok, postcondition_ok, post_any
+FROM classified
+UNION ALL
+SELECT 'SEQUENCE', 'ordered migration chain', state, NULL, NULL, NULL
+FROM sequence_gate
 ORDER BY migration;
