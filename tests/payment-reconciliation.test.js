@@ -84,3 +84,45 @@ test("reconciliation rejects provider mismatch before verification", async () =>
     verify: async () => ({ verified: true })
   }), /payment_provider_mismatch/);
 });
+
+test("concurrent duplicate webhook is treated as duplicate after another request commits", async () => {
+  let reads = 0;
+  const result = await reconcilePayment({
+    repository: {
+      findByProviderReference: async () => {
+        reads++;
+        return reads === 1
+          ? attempt
+          : { ...attempt, paymentStatus: "successful", providerTransactionId: "987654" };
+      },
+      markPaymentSuccessful: async () => null
+    },
+    provider: "flutterwave",
+    reference: "nxf-12345678",
+    transactionId: "987654",
+    verify: async () => ({ verified: true, providerTransactionId: "987654" })
+  });
+  assert.equal(result.verified, true);
+  assert.equal(result.duplicate, true);
+  assert.equal(result.orderId, "order-1");
+  assert.equal(reads, 2);
+});
+
+test("concurrent transition with a different transaction ID remains a conflict", async () => {
+  let reads = 0;
+  await assert.rejects(reconcilePayment({
+    repository: {
+      findByProviderReference: async () => {
+        reads++;
+        return reads === 1
+          ? attempt
+          : { ...attempt, paymentStatus: "successful", providerTransactionId: "different-tx" };
+      },
+      markPaymentSuccessful: async () => null
+    },
+    provider: "flutterwave",
+    reference: "nxf-12345678",
+    transactionId: "987654",
+    verify: async () => ({ verified: true, providerTransactionId: "987654" })
+  }), /payment_state_transition_conflict/);
+});
