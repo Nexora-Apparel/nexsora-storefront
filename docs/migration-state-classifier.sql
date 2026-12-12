@@ -154,17 +154,13 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN EXISTS (
-        SELECT 1 FROM classified later
-        WHERE later.state = 'applied_and_verified'
-          AND EXISTS (
-            SELECT 1 FROM classified earlier
-            WHERE earlier.migration < later.migration
-              AND earlier.state <> 'applied_and_verified'
-          )
-      ) THEN 'partial_or_unknown'
-      ELSE 'applied_and_verified'
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 10
+        THEN 'applied_and_verified'
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 10
+        THEN 'not_started'
+      ELSE 'partial_or_unknown'
     END AS state
+  FROM classified
 )
 SELECT migration, name, state, precondition_ok, postcondition_ok, post_any
 FROM classified
