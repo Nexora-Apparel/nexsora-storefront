@@ -1432,3 +1432,21 @@ Updated: 2026-12-11
 - PR #5 remains draft and scoped to Preview-only Paystack sandbox checkout. It is not approved for merge.
 - No Production deployment, domain/DNS change, Production database migration/import, Live payment activation, checkout release switch, email sending, or PR merge occurred.
 - Next: reconcile PR #4's stale description and compare the PR head/base commits against the verified engineering Preview branch; inspect all release gates before any merge or Production action. Keep Production fail-closed.
+
+
+## 2026-12-13 — Development integration and database isolation verified
+
+- Reconciled PR #4 description with current Preview evidence; PR #4 was squash-merged into `development/storefront-build` only. Merge commit: `cc1d3ddbe49c14bdc75e9a19b3250d41a2facad1`. Production branch `main` was not modified.
+- Development branch now contains 104 tracked source files, including the monolithic storefront, existing Store Manager, API handlers, migrations 0001–0014, and regression tests.
+- GitHub Actions source validation run `49104317606` for the merge commit completed SUCCESS. API/browser syntax, relative CommonJS imports, and the complete Node.js test suite passed.
+- Vercel Preview deployment `dpl_EaDhS825Hdc5CyDskWv3LiDezfzm` is READY at `https://nexsora-storefront-22q5up4zo-nexora-apparel.vercel.app`.
+- Preview homepage, `/admin/`, `/api/config`, `/api/checkout-status`, `/api/products`, `/api/homepage-content`, and `/api/policies` returned HTTP 200. Admin setup status returned `initialized=true`; unauthenticated session correctly returned HTTP 401.
+- Checkout remains fail-closed: `enabled=false`, `orderCreationReady=false`, `checkoutReady=false`, `canSubmitOrder=false`; Paystack and Flutterwave providers are disabled. Preview and Production release flags `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, and `PAYSTACK_NGN_ENABLED` are explicitly `false`.
+- Added Preview-only branch-scoped `DATABASE_URL` and `NEXSORA_DATABASE_URL` for `development/storefront-build`, pointing to isolated Neon branch `br-wandering-heart-aw72hnsu` / endpoint `ep-mute-voice-awo0sv7g`. No Production environment values or scopes were changed.
+- The development Neon branch had 3 products, 1 admin, 0 orders, and 0 payment attempts before migration. Applied only additive migrations 0013 (customer phone column) and 0014 (transactional email outbox table and retry index) to this isolated Preview branch. No rows were inserted, updated, or deleted.
+- Post-migration read-only checks confirmed the customer phone column, email outbox table, and retry index exist; product/admin/order/payment counts remain 3/1/0/0.
+- Runtime database identity cross-check: the Preview `/api/products` endpoint returned the same two published product IDs, slugs, and names as a direct read-only query against `br-wandering-heart-aw72hnsu`. The third product in the database is unpublished. This proves the development Preview is reading its isolated branch, not Neon `main`.
+- Neon `main` remains the designated Production branch. Its endpoint is reachable through Neon read-only SQL tooling, but a live Production Vercel runtime identity check remains blocked because the configured Production branch currently has only README source and no working storefront runtime.
+- PR #5 remains draft and separate; its Preview-only sandbox changes and migration audit work were not merged into development.
+- No Production migration, data write, deployment promotion, checkout activation, domain alias change, or Cloudflare DNS change occurred.
+- Next: prepare a draft development-to-main Production source restoration PR, review its complete diff and migration plan, and keep it unmerged until Production schema/runtime gates are satisfied.
