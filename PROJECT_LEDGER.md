@@ -1742,3 +1742,13 @@ Updated: 2026-12-12
 - Vercel Neon integration resource linkage to this project is confirmed for Preview and Production, but the effective Production PGHOST-to-branch mapping is still not independently proven because the integration secret remains hidden in non-decrypting metadata.
 - **Migration execution remains NO-GO.** No migration, DDL/DML, SQL data write, branch mutation, snapshot creation, credential decryption, Vercel environment change, Production deployment, DNS change, or payment change occurred.
 - Next gate: obtain a disposable rehearsal target, verify Production endpoint mapping without exposing credentials, rehearse all ten migrations and exact postconditions, then obtain separate Production release authorization.
+
+
+## 2026-12-13 — Neon branch-capacity verification
+
+- Re-read the live Neon project metadata and full active-branch inventory for project `purple-band-73189338` using read-only operations.
+- Confirmed the owning Neon organization is on the Free `free_v3` subscription with a branch allowance of 10. The project currently has exactly 10 active branches, all reporting state `ready`; no spare branch slot is available.
+- Confirmed snapshot inventory is empty (0 snapshots). Project history retention is 21,600 seconds (6 hours); branch logical-size limit is 1 GiB. These settings do not provide an existing disposable migration target.
+- Confirmed project region `aws-us-east-1` and default branch `main`. This metadata does not establish that Vercel Production's hidden `PGHOST` points to `main`; no credential was decrypted or connection string retrieved.
+- No branch was deleted, reset, renamed, unprotected, or repurposed. No snapshot, SQL write, migration, Vercel environment change, Production deployment, or DNS change occurred.
+- **Migration execution remains NO-GO.** Next safe path is additional Neon branch capacity (plan/limit increase) or explicit owner selection of a branch for disposal/repurposing, followed by a disposable migration rehearsal and independent Production endpoint verification.
