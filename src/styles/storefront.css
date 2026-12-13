@@ -133,3 +133,9 @@
 body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
 
 .footer-socials[hidden]{display:none}
+
+/* Icon-only social links: preserve the footer palette and provide generous tap targets. */
+.footer-socials a{width:36px;height:36px;justify-content:center;border-radius:50%;transition:color .18s ease,background .18s ease}
+.footer-socials a:hover{background:rgba(163,177,168,.14);color:#F5F2EB}
+.footer-socials svg{width:19px;height:19px;flex:none}
+.footer-socials a:focus-visible{outline:2px solid #F5F2EB;outline-offset:3px}
