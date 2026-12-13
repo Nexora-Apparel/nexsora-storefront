@@ -8,6 +8,7 @@ on:
       - feat/resend-transactional-email
       - integration/release-reconciliation
       - engineering/preview-sandbox-checkout
+      - diagnostics/shared-db-identity
   pull_request:
     branches:
       - development/storefront-build
