@@ -6,8 +6,10 @@ on:
       - development/storefront-build
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
+      - engineering/preview-sandbox-checkout
       - integration/release-reconciliation
       - engineering/preview-sandbox-checkout
+      - feature/preview-social-links-port
   pull_request:
     branches:
       - development/storefront-build
