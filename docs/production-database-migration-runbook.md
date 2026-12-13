@@ -106,3 +106,28 @@ The existing monolithic Store Manager bootstrap route is `POST /api/admin/auth/s
 - Returns `owner_already_initialized` if an admin already exists.
 
 The public setup-status endpoint reports only whether an admin is initialized. Do not expose, print, or send the setup token in chat. Before Production activation, provision the owner only after the exact Production database endpoint is verified and the owner has securely set the token in the correct Production environment. Use the Production domain after the approved deployment; immediately verify the owner session and then remove the one-time setup token from the environment and redeploy. No owner was created and no token was read or changed during this review.
+
+## 9. Updated Production connection identity investigation — 2026-12-13
+
+Status: **Still unverified; migration remains NO-GO.**
+
+A fresh Vercel environment-variable metadata read was performed with decryption disabled. Only names, target scopes, branch scopes, IDs, and comments were inspected; no secret values were requested or displayed.
+
+Observed connection-variable scopes:
+
+- `DATABASE_URL` (ID `CWxsDBPgkxVkFsgM`) targets **Preview and Production**, with no Git-branch scope or descriptive comment.
+- `PGHOST` (ID `FA4c0vv5HxHPjBSa`), `PGDATABASE` (ID `XejoaS4vmHP1FMpl`), and `PGUSER` (ID `bqH3V5VNN6xNLhG3`) also target **Preview and Production**, with no Git-branch scope.
+- Engineering sandbox overrides `DATABASE_URL` and `NEXSORA_DATABASE_URL` are scoped only to Preview branch `engineering/preview-sandbox-checkout`; their comments explicitly identify the isolated sandbox database.
+- Therefore the previous assumption that `PGHOST` was Production-only is incorrect. It is shared by Preview and Production.
+- The Neon default branch remains `main` (`br-sparkling-scene-aw9rrrrt`), but default-branch status alone does not prove that it is the active Vercel Production connection.
+- Latest Vercel Production deployment record is `dpl_4VWJATntDYWyNrpd5hPqVZw6TmwC`, built from repository `main` at commit `8d93508c20dd87a1a643206d1c9c55ea727e22df` (initial repository commit). It is not the current engineering monolith.
+- Production runtime-log retrieval was unavailable on the Hobby plan because the requested window exceeded its retention. No runtime log evidence identifies the DB host.
+- No Production diagnostic endpoint exists in the current deployed initial-commit application. Adding one to Preview alone would not prove the Production target; deploying diagnostic code to Production is a separate release action and has not been authorized.
+
+### Safe next action
+
+Use a one-time, tightly scoped Production diagnostic in a controlled release: server-side code reads the effective database host and returns only a sanitized Neon endpoint identifier/branch match plus database name, never the URL, username, password, query parameters, or customer data. The route must be owner-authenticated or protected by a one-time diagnostic secret, disabled by default, and removed after verification. First deploy and test the diagnostic on Preview; Production deployment and execution require a separate explicit release approval. Until then, do not run any Neon migration or owner bootstrap.
+
+### No changes made during this investigation
+
+No environment variables were decrypted, edited, or redeployed. No database queries, DDL, DML, branch mutations, domain changes, or Production deployment were performed.
