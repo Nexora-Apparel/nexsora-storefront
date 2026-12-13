@@ -464,7 +464,7 @@ orderList.addEventListener("click",async event=>{
  const next=card.querySelector("[data-next-status]");if(next&&next.value)payload.status=next.value;
  button.disabled=true;button.textContent="Saving…";
  try{await request("/api/admin/orders",{method:"PATCH",body:JSON.stringify(payload)});showOrdersMessage("Fulfilment details saved.");await loadOrders();}
- catch(error){showOrdersMessage(error.status===409?"Order update blocked. Confirm payment verification and the permitted next status.":"Could not save fulfilment details. Refresh and try again.",true);button.disabled=false;button.textContent="Save fulfilment details";}
+ catch(error){const detail=error.status?(String(error.status)+" · "+String(error.message||"request_failed")):"Network error · "+String(error.message||"request_failed");showOrdersMessage(error.status===409?"Order update blocked: "+detail:"Could not save fulfilment details: "+detail,true);button.disabled=false;button.textContent="Save fulfilment details";}
 });
 
 
