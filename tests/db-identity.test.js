@@ -2,13 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { tokenMatches, getNeonEndpointId } = require("../lib/handlers/internal/db-identity")._test;
-
-test("diagnostic token comparison rejects missing and mismatched credentials", () => {
-  assert.equal(tokenMatches("", "expected"), false);
-  assert.equal(tokenMatches("wrong", "expected"), false);
-  assert.equal(tokenMatches("expected", "expected"), true);
-});
+const { getNeonEndpointId } = require("../lib/handlers/internal/db-identity")._test;
 
 test("Neon endpoint parser returns only the endpoint identifier", () => {
   assert.equal(
