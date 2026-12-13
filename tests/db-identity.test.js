@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { tokenMatches, getNeonEndpointId } = require("../lib/handlers/internal/db-identity");
+const { _test: { tokenMatches, getNeonEndpointId } } = require("../lib/handlers/internal/db-identity");
 
 test("diagnostic token comparison accepts only an exact match", () => {
   assert.equal(tokenMatches("one-time-secret", "one-time-secret"), true);
