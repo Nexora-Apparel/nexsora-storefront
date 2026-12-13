@@ -6,7 +6,7 @@ const {
   getNeonEndpointId,
   isDiagnosticEnabled,
   hasValidBearerToken
-} = require("../lib/handlers/internal/production-db-identity");
+} = require("../lib/handlers/internal/production-db-identity")._test;
 
 const enabledEnvironment = {
   VERCEL_ENV: "production",
