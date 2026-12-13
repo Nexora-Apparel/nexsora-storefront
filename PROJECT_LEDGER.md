@@ -1476,3 +1476,14 @@ Updated: 2026-12-11
 - This is a no-cost migration-chain rehearsal on ephemeral PostgreSQL 18. It does not mutate Neon and does not substitute for verifying the actual Vercel Production database endpoint or taking a restorable Neon backup before a live migration.
 - Production remains NO-GO: Neon main still classifies 0005–0014 as not started; no Production DDL/DML, environment changes, deployment promotion, checkout activation, or domain changes occurred.
 - PR #6 remains draft and unmerged. Its source branch now includes the repeatable migration rehearsal job.
+
+
+## 2026-12-13 — Production identity probe prepared, safely disabled
+
+- Added monolithic API route `GET /api/internal/production-db-identity` and regression tests.
+- The route requires all gates simultaneously: `VERCEL_ENV=production`, `VERCEL_GIT_COMMIT_REF=main`, `NEXSORA_PRODUCTION_DB_IDENTITY_DIAGNOSTIC_ENABLED=true`, a configured 32+ character bearer token, and an expected Neon endpoint ID.
+- It compares the supplied bearer token using constant-time comparison, executes only `SELECT 1`, and returns only the sanitized Neon endpoint ID and expected-endpoint match result. It never returns connection strings, credentials, database rows, or PII.
+- The latest Preview deployment returned HTTP 404 from this route, confirming it remains disabled outside Production.
+- Source validation and the PostgreSQL 18 migration rehearsal both passed on the latest route commit: push run `49106126507`, PR #6 run `49106131218`.
+- No Production diagnostic token or enable flag was created. No Production environment variables, domain aliases, database schema, or data were changed.
+- Remaining action: execute the one-time probe only in a controlled Production deployment after explicit release approval; until then, Production runtime identity remains unproven.

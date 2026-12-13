@@ -101,3 +101,13 @@ Do not blindly replay 0008, 0010, or 0011 after an interrupted run. Inspect ever
 - Migrations 0001–0014 applied in order, one transaction per file. Synthetic legacy USD order backfill and CHECK-constraint rejection tests passed.
 - The read-only classifier returned the complete sequence as `applied_and_verified`.
 - This proves the ordered migration chain works on clean PostgreSQL 18. It does not prove the effective Vercel Production endpoint or replace a Neon backup/target-specific preflight. No Neon Production writes occurred.
+
+
+## Production identity probe implementation
+
+A Production-only, disabled-by-default route is now included in the source:
+`GET /api/internal/production-db-identity`.
+
+It is gated by Production runtime, Git branch `main`, an explicit enable flag, a 32+ character bearer token, and a configured expected Neon endpoint ID. It runs only `SELECT 1` and returns only the endpoint identifier and match result. The Preview deployment was checked and returned 404. No Production token or enable flag was configured, and no Production deployment was made.
+
+This prepares the safe verification mechanism but does not itself prove Production runtime identity. That proof still requires a controlled Production deployment and one-time invocation.
