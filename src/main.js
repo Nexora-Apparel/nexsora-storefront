@@ -55,41 +55,11 @@ if (siteFooter && whatsappFloat) {
 }
 
 
-const SOCIAL_LABELS = {
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  facebook: "Facebook",
-  youtube: "YouTube",
-  x: "X",
-  linkedin: "LinkedIn",
-  pinterest: "Pinterest"
-};
-function renderFooterSocialLinks(links) {
-  const nav = document.querySelector("#footer-socials");
-  if (!nav) return;
-  nav.replaceChildren();
-  for (const [platform, label] of Object.entries(SOCIAL_LABELS)) {
-    const raw = links && typeof links[platform] === "string" ? links[platform] : "";
-    if (!raw) continue;
-    let url;
-    try { url = new URL(raw); } catch { continue; }
-    if (url.protocol !== "https:") continue;
-    const link = document.createElement("a");
-    link.href = url.toString();
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = label;
-    nav.append(link);
-  }
-  nav.hidden = nav.children.length === 0;
-}
-
 async function loadHomepageMedia() {
   try {
     const response = await fetch("/api/homepage-content", { headers: { Accept: "application/json" } });
     if (!response.ok) return;
     const { content = {} } = await response.json();
-    renderFooterSocialLinks(content.social_links || {});
     const slots = [
       ["homepage-hero-photo", content.hero_image_url, content.hero_image_alt, ".hero-art"],
       ["collection-home-photo", content.home_collection_image_url, content.home_collection_image_alt, ".home-visual"],
