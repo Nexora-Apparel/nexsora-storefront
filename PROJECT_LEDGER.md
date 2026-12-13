@@ -1717,3 +1717,15 @@ Updated: 2026-12-12
 - CI run #658 on ledger commit `ffc6e0a1d6c5a48655d8e79b0bda2f93c838fa14` completed successfully; the new runbook append is queued for CI.
 - Branch comparison now reports engineering 80 commits ahead and 1 behind integration; PR #5 remains draft/open/unmergeable, PR #4 remains open/unmerged. No branch integration performed.
 - Production DB endpoint identity remains unverified. Neon has 10 active branches and branch capacity blocks a new temporary rehearsal. No existing branch was deleted or repurposed. No migration, Production write, owner creation, environment mutation, DNS change, or Production deployment occurred.
+
+
+## 2026-12-13 — Preview redeploy and Store Manager smoke audit
+
+- Redeployed the latest engineering revision after the prior rate-limited build. Deployment `dpl_FAKaY8sfpfGJSaBghu6sY7jMMfUq` reached READY for source commit `cba5ca16cde2252e1ad4bc6086f31e72205a9c29`.
+- Performed read-only HTTP smoke checks against that Preview: storefront and `/admin/` returned HTTP 200; `/api/products`, `/api/homepage-content`, `/api/policies`, `/api/admin/auth/setup-status`, `/api/admin/auth/session`, `/api/config`, and `/api/checkout-status` returned JSON responses. Setup status is initialized; no login or setup credentials were submitted.
+- Preview checkout status reports available in Test Mode, with Paystack NGN and Flutterwave USD enabled and Flutterwave recommended. No new order or payment was created. Production checkout/order/email flags remain false.
+- Corrected stale Store Manager static payment notices that incorrectly described Preview checkout as disabled pending Paystack USD. New wording distinguishes Preview Test Mode from Production release gates. Commit: `0ad137a14bc2679cfe3d1091e26f64dcf07b42ef`.
+- Vercel automatically built the correction as deployment `dpl_5Ah9caxKAb94vXdatDF3BfCJ4RnT`, state READY. Verified the deployed admin HTML contains the corrected Preview Test Mode notice and no longer contains the obsolete Paystack-USD-disabled wording. Vercel commit status is success.
+- GitHub Actions returned no workflow run associated with the correction commit for either push or pull_request events; this is not reported as a CI pass. The previous classifier commit's source-validation run had passed.
+- Rechecked Vercel environment-variable metadata with decryption disabled. The shared integration-managed `PGHOST` is marked sensitive and its hostname is not exposed by the metadata API; retrieving it would require accessing a sensitive integration value. Therefore the Production DATABASE_URL/PGHOST cannot yet be matched safely to a Neon endpoint/branch from available non-secret metadata. No database URL, password, API key or webhook secret was decrypted or printed.
+- Neon still lists 10 active branches. No branch was deleted, reset, renamed or repurposed; no migration or SQL write was run. Production DB mapping, migration rehearsal capacity, and Production release authorization remain blockers. No Production deployment, domain reassignment, DNS change or Production environment change occurred.
