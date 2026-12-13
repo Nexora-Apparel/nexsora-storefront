@@ -97,7 +97,19 @@ BEGIN
   ) THEN RAISE EXCEPTION '0008 failed: supplier stock CHECK missing or unvalidated'; END IF;
 
   SELECT count(*) INTO v_count FROM public.homepage_content;
-  IF v_count <> 1 THEN RAISE EXCEPTION '0009 failed: expected one homepage singleton row, got %', v_count; END IF;\n\n  IF NOT EXISTS (\n    SELECT 1 FROM information_schema.columns\n    WHERE table_schema='public' AND table_name='homepage_content'\n      AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO'\n      AND column_default LIKE '%{}%'\n  ) THEN RAISE EXCEPTION '0015 failed: homepage social_links JSONB column/default incorrect'; END IF;\n  IF NOT EXISTS (\n    SELECT 1 FROM pg_constraint\n    WHERE conrelid='public.homepage_content'::regclass\n      AND conname='homepage_content_social_links_object' AND convalidated\n  ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
+  IF v_count <> 1 THEN RAISE EXCEPTION '0009 failed: expected one homepage singleton row, got %', v_count; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='homepage_content'
+      AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO'
+      AND column_default LIKE '%{}%'
+  ) THEN RAISE EXCEPTION '0015 failed: homepage social_links JSONB column/default incorrect'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.homepage_content'::regclass
+      AND conname='homepage_content_social_links_object' AND convalidated
+  ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
