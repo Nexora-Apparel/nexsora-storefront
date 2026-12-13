@@ -161,9 +161,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 10
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 11
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 10
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 11
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
