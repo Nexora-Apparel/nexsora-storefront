@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema, migrations 0005-0014.
+-- Scope: public schema, migrations 0005-0015.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -58,6 +58,7 @@ cols AS (
     )) AS payment_snapshot_columns_ok,
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name='customer_phone' AND data_type='text' AND is_nullable='YES') AS customer_phone_ok,
     (SELECT count(*) = 11 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
+    (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content' AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO') AS homepage_social_links_column_ok,
     (SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='checkout_attempt_limits') AS checkout_column_count_ok,
     (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
     (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok
@@ -69,6 +70,7 @@ constraints AS (
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_variants_array_check' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(variants) = ''array''::text)') AS variants_check_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_id_check') AS homepage_singleton_check_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_updated_by_fkey') AS homepage_admin_fk_exists,
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_social_links_object' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(social_links) = ''object''::text)') AS homepage_social_links_check_ok,
     (SELECT count(*) = 6 FROM pg_constraint WHERE conrelid=to_regclass('public.orders') AND conname IN (
       'orders_payment_currency_check','orders_payment_subtotal_minor_check','orders_payment_shipping_minor_check',
       'orders_payment_tax_minor_check','orders_payment_total_minor_check','orders_fx_snapshot_check'
@@ -140,6 +142,11 @@ checks AS (
     o.email_outbox_exists AND c.email_outbox_column_count_ok AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
     o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0015','owner-managed social profile links',o.homepage_content_exists,
+    c.homepage_social_links_column_ok AND k.homepage_social_links_check_ok,
+    c.homepage_social_links_column_ok OR k.homepage_social_links_check_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
 ),
 classified AS (
   SELECT migration, name,
