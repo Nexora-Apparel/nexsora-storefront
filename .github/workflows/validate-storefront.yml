@@ -12,6 +12,7 @@ on:
       - development/storefront-build
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
+      - main
 
 jobs:
   syntax:
@@ -81,3 +82,33 @@ jobs:
         run: npm test
 
 # Release integration branch CI validation enabled.
+
+
+  migration-postgres:
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/development/storefront-build') ||
+      (github.event_name == 'pull_request' && (github.base_ref == 'development/storefront-build' || github.base_ref == 'main'))
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: nexsora_migration_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nexsora_migration_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout complete migration history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rehearse migrations 0001–0014 on ephemeral PostgreSQL 18
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexsora_migration_test
+        run: bash scripts/test-migrations-postgres.sh
