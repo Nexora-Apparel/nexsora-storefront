@@ -131,3 +131,21 @@ Use a one-time, tightly scoped Production diagnostic in a controlled release: se
 ### No changes made during this investigation
 
 No environment variables were decrypted, edited, or redeployed. No database queries, DDL, DML, branch mutations, domain changes, or Production deployment were performed.
+
+## 10. Protected shared-connection diagnostic implementation — 2026-12-13
+
+Implementation branch: `diagnostics/shared-db-identity`.
+
+- Added dispatcher route `/api/internal/db-identity` and handler `lib/handlers/internal/db-identity.js`.
+- It requires a sensitive, branch-scoped Preview bearer token and is disabled (404) if that token is absent.
+- It deliberately reads `DATABASE_URL`, not `NEXSORA_DATABASE_URL`. The diagnostic branch has no branch-scoped database override, while the shared `DATABASE_URL` environment record targets both Preview and Production.
+- It executes only `SELECT 1 AS connected` and returns only the sanitized Neon endpoint ID and a connection-verified boolean. It never returns a URL, hostname, username, password, database name, query parameters, or customer data.
+- The temporary bearer secret is stored as a sensitive Vercel environment variable scoped only to Preview branch `diagnostics/shared-db-identity`; it is not present in Production.
+- Tests cover constant-time token comparison and endpoint-ID sanitization. GitHub Actions run #49075548035 passed both syntax/tests and the PostgreSQL migration job.
+- Vercel repeatedly failed to provision this diagnostic Preview deployment with `Resource provisioning failed` before build execution. The retry via Vercel's Git deployment API failed identically. Team plan metadata confirms Hobby. No diagnostic HTTP request could be executed.
+- Therefore the code-level verification mechanism and CI tests are complete, but the actual shared database endpoint has **not** yet been observed. Production migration remains NO-GO.
+- No Production environment values were decrypted or edited. No Production deployment, database query, DDL, DML, branch mutation, payment change, or DNS change occurred.
+
+### Remaining operational gate
+
+Retry the diagnostic Preview deployment when Vercel build-resource provisioning is available again. Once READY, invoke the protected route using the branch-scoped token, map its returned endpoint ID to Neon `list_postgres_endpoints`, and confirm the corresponding branch ID. Remove the temporary diagnostic route and Preview-only token after recording the mapping. Do not deploy this diagnostic to Production.
