@@ -11,15 +11,15 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 14 ]]; then
-  echo "Expected exactly 14 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 15 ]]; then
+  echo "Expected exactly 15 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
 git cat-file -e "$PINNED_COMMIT^{commit}" || { echo "Pinned migration source commit is unavailable." >&2; exit 1; }
 
 echo "Verifying migration source against pinned commit $PINNED_COMMIT"
-for name in "${MIGRATIONS[@]}"; do
+for name in "${MIGRATIONS[@]:0:14}"; do
   relative="database/migrations/$name"
   expected="$(git rev-parse "$PINNED_COMMIT:$relative")"
   actual="$(git hash-object "$relative")"
@@ -31,7 +31,7 @@ for name in "${MIGRATIONS[@]}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 14 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 15 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -97,7 +97,7 @@ BEGIN
   ) THEN RAISE EXCEPTION '0008 failed: supplier stock CHECK missing or unvalidated'; END IF;
 
   SELECT count(*) INTO v_count FROM public.homepage_content;
-  IF v_count <> 1 THEN RAISE EXCEPTION '0009 failed: expected one homepage singleton row, got %', v_count; END IF;
+  IF v_count <> 1 THEN RAISE EXCEPTION '0009 failed: expected one homepage singleton row, got %', v_count; END IF;\n\n  IF NOT EXISTS (\n    SELECT 1 FROM information_schema.columns\n    WHERE table_schema='public' AND table_name='homepage_content'\n      AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO'\n      AND column_default LIKE '%{}%'\n  ) THEN RAISE EXCEPTION '0015 failed: homepage social_links JSONB column/default incorrect'; END IF;\n  IF NOT EXISTS (\n    SELECT 1 FROM pg_constraint\n    WHERE conrelid='public.homepage_content'::regclass\n      AND conname='homepage_content_social_links_object' AND convalidated\n  ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -183,4 +183,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 14 migrations and their integration postconditions passed."
+echo "All 15 migrations and their integration postconditions passed."
