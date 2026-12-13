@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeSocialLinks } = require("../lib/handlers/homepage");
+const { normalizeSocialLinks } = require("../lib/social-links");
 
 test("social links accept supported HTTPS profile URLs and omit blanks", () => {
   assert.deepEqual(normalizeSocialLinks({
