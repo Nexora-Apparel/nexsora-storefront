@@ -1,4 +1,5 @@
 const routes = {
+  "internal/db-identity": require("../lib/handlers/internal/db-identity"),
   "admin/auth/login": require("../lib/handlers/admin/auth/login"),
   "admin/auth/logout": require("../lib/handlers/admin/auth/logout"),
   "admin/auth/session": require("../lib/handlers/admin/auth/session"),
