@@ -1463,3 +1463,16 @@ Updated: 2026-12-11
 - The Production endpoint-to-runtime mapping is still not independently proven from a live Vercel Production request. Integration configuration metadata proves resource linkage but does not expose the effective Production connection target without decrypting secrets. Secrets were not decrypted.
 - PR #6 is open, draft, mergeable, and unmerged; it proposes restoring the complete source tree to `main`. Do not merge until migration rehearsal, Production runtime identity, and release gates are resolved.
 - Decision: **NO-GO for Production migration execution.** Do not run migrations 0005–0014 on Neon `main`, do not enable payments/order creation, and do not change the `shopnexsora.store` alias.
+
+
+## 2026-12-13 — Ordered migration rehearsal passed on ephemeral PostgreSQL 18
+
+- Added `scripts/test-migrations-postgres.sh` and the read-only `docs/migration-state-classifier.sql` to the development branch.
+- Extended `.github/workflows/validate-storefront.yml` with a disposable PostgreSQL 18 service job for pushes to `development/storefront-build` and pull requests targeting `development/storefront-build` or `main`.
+- The script pins source commit `32638a9c12957b2fe2454a94632051f4da37b1f8` and verified the Git blob IDs of all 14 migration files against the development branch before applying them.
+- CI run `49105430534` (push) and run `49105433537` (PR #6) both completed SUCCESS. The ephemeral database applied migrations 0001–0014 in order, one transaction per migration.
+- Synthetic legacy USD order verified migration 0011 backfill for subtotal, shipping, tax, total, and currency. Synthetic invalid supplier stock and non-array variants were rejected by their CHECK constraints.
+- Read-only classifier returned `SEQUENCE|ordered migration chain|applied_and_verified`. CI output ended with `All 14 migrations and their integration postconditions passed.`
+- This is a no-cost migration-chain rehearsal on ephemeral PostgreSQL 18. It does not mutate Neon and does not substitute for verifying the actual Vercel Production database endpoint or taking a restorable Neon backup before a live migration.
+- Production remains NO-GO: Neon main still classifies 0005–0014 as not started; no Production DDL/DML, environment changes, deployment promotion, checkout activation, or domain changes occurred.
+- PR #6 remains draft and unmerged. Its source branch now includes the repeatable migration rehearsal job.

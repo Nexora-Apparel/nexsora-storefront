@@ -91,3 +91,13 @@ Do not blindly replay 0008, 0010, or 0011 after an interrupted run. Inspect ever
 - No payment or checkout activation.
 - No Vercel alias, custom-domain, or Cloudflare DNS changes.
 - No Neon branch or snapshot deletion.
+
+
+## Ephemeral migration rehearsal added after the read-only audit
+
+- CI now runs the exact 14-file migration sequence against a disposable PostgreSQL 18 service, not Neon.
+- Both push run `49105430534` and PR #6 run `49105433537` passed.
+- All 14 migration Git blob IDs matched the pinned migration source manifest.
+- Migrations 0001–0014 applied in order, one transaction per file. Synthetic legacy USD order backfill and CHECK-constraint rejection tests passed.
+- The read-only classifier returned the complete sequence as `applied_and_verified`.
+- This proves the ordered migration chain works on clean PostgreSQL 18. It does not prove the effective Vercel Production endpoint or replace a Neon backup/target-specific preflight. No Neon Production writes occurred.
