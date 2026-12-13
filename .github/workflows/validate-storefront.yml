@@ -7,11 +7,13 @@ on:
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
       - integration/release-reconciliation
+      - diagnostics/shared-db-identity-clean
   pull_request:
     branches:
       - development/storefront-build
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
+      - diagnostics/shared-db-identity-clean
 
 jobs:
   syntax:
