@@ -1771,3 +1771,14 @@ Updated: 2026-12-12
 - The checklist is documentation only: no application code, SQL, schema, data, Neon branch, Vercel environment, DNS, payment configuration, or Production deployment was changed.
 - Commit `44860b869cb4f170836a3d0966ff0e1097cc304c` passed GitHub Actions run #680 (all seven substantive validation steps succeeded). Its Vercel Preview deployment is `READY`: `https://nexsora-storefront-6xn3res9n-nexora-apparel.vercel.app`.
 - Migration execution remains **NO-GO**: no free branch slot or approved disposable target exists, and the Production database endpoint-to-branch mapping remains unverified.
+
+
+## 2026-12-13 — Free-plan migration rehearsal workaround
+
+- Confirmed the Neon organization is Free and managed by Vercel. A new Neon project creation attempt was rejected with `action restricted; reason: organization is managed by Vercel`; no project was created. The Neon temporary-migration workflow also rejected its temporary branch with `branches limit exceeded`.
+- Implemented `scripts/test-migrations-postgres.sh` and added the `migration-postgres` job to `.github/workflows/validate-storefront.yml`. The job provisions an ephemeral PostgreSQL 18 service inside GitHub Actions; it does not use Neon, Vercel runtime credentials, or any persistent database branch.
+- The script requires exactly 14 ordered migration files, verifies every Git blob against pinned source commit `32638a9c12957b2fe2454a94632051f4da37b1f8`, applies each migration in its own transaction, inserts one synthetic legacy USD order before migration 0011, and asserts key schema constraints plus the payment backfill result.
+- GitHub Actions run #683 passed both jobs: `syntax` and `migration-postgres`. The migration job confirmed all 14 migrations applied in order, all 14 source blobs matched the pinned commit, the 0011 backfill copied the synthetic USD total correctly, supplier-stock and variants CHECK constraints rejected invalid values, and 17 expected tables existed. The PostgreSQL service was ephemeral and removed at job cleanup.
+- Vercel Preview deployment for commit `66324ac4d09e6d70d3c5fcf26877cb52ea14d4b5` is `READY`: `https://nexsora-storefront-4wajurihw-nexora-apparel.vercel.app`.
+- This removes the need for a Neon branch to perform repeatable clean-baseline migration integration tests at PostgreSQL 18. It does **not** prove behavior against Neon-specific integration settings or the existing populated Preview dataset, and it does not resolve the hidden Production endpoint-to-branch mapping. No Neon branch, database, Production environment, DNS, payment setting, or customer data was changed.
+- Release decision remains **NO-GO for Production migration** until the actual Production database identity is independently proven, a restorable backup/recovery path is verified, and separate release authorization is given.
