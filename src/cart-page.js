@@ -197,7 +197,7 @@ function formatNgnMinor(amountMinor) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: hasKobo ? 2 : 0, maximumFractionDigits: 2 }).format(amountMinor / 100);
 }
 function convertMinorWithRate(amountMinor, rate) {
-  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || typeof rate !== "string" || !/^\\d{1,8}(?:\\.\\d{1,10})?$/.test(rate)) return null;
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || typeof rate !== "string" || !/^\d{1,8}(?:\\.\d{1,10})?$/.test(rate)) return null;
   const [whole, fraction = ""] = rate.split(".");
   const scale = 10n ** BigInt(fraction.length);
   const numerator = BigInt(whole + fraction) * BigInt(amountMinor);
