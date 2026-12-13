@@ -177,6 +177,20 @@
           <p class="inline-status" id="homepage-media-message" role="status" hidden></p>
           <div class="editor-actions"><button class="primary" id="save-homepage-media" type="submit">Save homepage images</button></div>
         </form>
+        <div class="section-heading"><div><p class="eyebrow">PUBLIC PROFILES</p><h2>Social links</h2><p>Manage the social profile URLs shown in the public website footer. Leave a field empty to hide that social link.</p></div></div>
+        <form class="product-editor" id="social-links-form">
+          <div class="editor-grid">
+            <label>Instagram profile URL<input name="instagram" type="url" inputmode="url" maxlength="2048" placeholder="https://www.instagram.com/your-account/"></label>
+            <label>TikTok profile URL<input name="tiktok" type="url" inputmode="url" maxlength="2048" placeholder="https://www.tiktok.com/@your-account"></label>
+            <label>Facebook page URL<input name="facebook" type="url" inputmode="url" maxlength="2048" placeholder="https://www.facebook.com/your-page"></label>
+            <label>YouTube channel URL<input name="youtube" type="url" inputmode="url" maxlength="2048" placeholder="https://www.youtube.com/@your-channel"></label>
+            <label>X profile URL<input name="x" type="url" inputmode="url" maxlength="2048" placeholder="https://x.com/your-account"></label>
+            <label>LinkedIn page URL<input name="linkedin" type="url" inputmode="url" maxlength="2048" placeholder="https://www.linkedin.com/company/your-page"></label>
+            <label>Pinterest profile URL<input name="pinterest" type="url" inputmode="url" maxlength="2048" placeholder="https://www.pinterest.com/your-account/"></label>
+          </div>
+          <p class="inline-status" id="social-links-message" role="status" hidden></p>
+          <div class="editor-actions"><button class="primary" id="save-social-links" type="submit">Save social links</button></div>
+        </form>
         <div class="section-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>Store settings</h2><p>Core store configuration and owner access.</p></div></div>
         <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Active · protected server-side sessions</span></div><div><strong>Payment status</strong><span>Checkout disabled pending Paystack USD verification</span></div></div>
       </section>

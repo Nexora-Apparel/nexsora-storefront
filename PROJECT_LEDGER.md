@@ -1487,3 +1487,17 @@ Updated: 2026-12-11
 - Source validation and the PostgreSQL 18 migration rehearsal both passed on the latest route commit: push run `49106126507`, PR #6 run `49106131218`.
 - No Production diagnostic token or enable flag was created. No Production environment variables, domain aliases, database schema, or data were changed.
 - Remaining action: execute the one-time probe only in a controlled Production deployment after explicit release approval; until then, Production runtime identity remains unproven.
+
+
+## 2026-12-13 — Store-managed social links and Preview UX reconciliation
+
+- Work branch: `feature/store-manager-social-links`, based on Production `main`; the user's existing Preview branch and deployment are untouched.
+- Added migration `0015_homepage_social_links.sql` to store social profile URLs as a validated JSONB object on the existing `homepage_content` singleton.
+- Extended the existing authenticated `/api/admin/homepage` handler. Only supported HTTPS profile domains are accepted; credentials, non-HTTPS links, unrelated hosts, and oversized values are rejected. Admin changes are audit logged.
+- Added Instagram, TikTok, Facebook, YouTube, X, LinkedIn, and Pinterest URL fields to Store Manager > Store settings. Empty fields hide the corresponding public footer links. No placeholder account URLs are published.
+- Public homepage loads social links from the existing homepage-content endpoint and safely creates external links with `noopener noreferrer`.
+- Ported the Preview's 4:5 product image cards, aligned card actions, and compact mobile WhatsApp control/footer clearance. Kept Preview-only checkout sandbox/Test Mode behavior out of Production.
+- Added server-verified daily USD/NGN quote exposure for Paystack and an NGN estimate in the cart UI. Final order pricing remains server-authoritative; existing order/payment readiness gates are unchanged.
+- Extended PostgreSQL 18 migration rehearsal and the read-only migration classifier through migration 0015. The original 0001–0014 migration integrity pin remains intact; migration 0015 is separately verified by postconditions.
+- Validation status at this ledger update: source changes committed to the feature branch; CI and PR review still required. No Production migration, environment-variable change, payment activation, domain change, or deployment promotion has occurred.
+- Next step: open the focused PR to `main`, run source validation, Node tests, and the PostgreSQL 18 migration rehearsal; fix any CI findings before merging. Then continue with the Production DB identity diagnostic and release gates in the established order.

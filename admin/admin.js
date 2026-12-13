@@ -470,6 +470,9 @@ orderList.addEventListener("click",async event=>{
 
 // Homepage media manager: uploads remain owner-authenticated and public URLs expose no private inventory.
 const homepageMediaForm=document.querySelector("#homepage-media-form");
+const socialLinksForm=document.querySelector("#social-links-form");
+const socialLinksMessage=document.querySelector("#social-links-message");
+const saveSocialLinksButton=document.querySelector("#save-social-links");
 const homepageMediaMessage=document.querySelector("#homepage-media-message");
 const homepageMediaButton=document.querySelector("#save-homepage-media");
 const homepageSlots=[
@@ -489,6 +492,7 @@ async function loadHomepageMedia(){
   try{
     const data=await request("/api/admin/homepage");
     const c=data.content||{};
+    loadSocialLinks(c.social_links || {});
     const fields={
       hero:["hero_image_url","hero_image_alt"],
       home:["home_collection_image_url","home_collection_image_alt"],
@@ -506,6 +510,38 @@ async function loadHomepageMedia(){
     homepageMediaNotice("");
   }catch(error){homepageMediaNotice("Homepage images could not be loaded. Check your owner session and database connection.",true);}
 }
+const socialPlatforms=["instagram","tiktok","facebook","youtube","x","linkedin","pinterest"];
+function showSocialLinksMessage(message,isError=false){
+  socialLinksMessage.textContent=message;
+  socialLinksMessage.hidden=!message;
+  socialLinksMessage.classList.toggle("error",isError);
+}
+function loadSocialLinks(links){
+  for(const platform of socialPlatforms){
+    socialLinksForm.elements[platform].value=typeof links?.[platform]==="string"?links[platform]:"";
+  }
+  showSocialLinksMessage("");
+}
+socialLinksForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  saveSocialLinksButton.disabled=true;
+  saveSocialLinksButton.textContent="Saving social links…";
+  const socialLinks={};
+  for(const platform of socialPlatforms){
+    socialLinks[platform]=String(socialLinksForm.elements[platform].value||"").trim();
+  }
+  try{
+    await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({action:"save_social_links",socialLinks})});
+    showSocialLinksMessage("Social links saved. Refresh the public homepage to view the changes.");
+  }catch(error){
+    const messages={400:"One or more URLs are invalid. Use the matching platform's official HTTPS profile URL.",401:"Your owner session has expired. Sign in again."};
+    showSocialLinksMessage(messages[error.status]||"Could not save social links. Check your connection and try again.",true);
+  }finally{
+    saveSocialLinksButton.disabled=false;
+    saveSocialLinksButton.textContent="Save social links";
+  }
+});
+
 function readImageAsBase64(file){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
