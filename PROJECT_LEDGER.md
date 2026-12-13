@@ -1786,3 +1786,13 @@ Updated: 2026-12-12
 
 - Follow-up hardening: the migration integration script now also runs the repository's read-only `docs/migration-state-classifier.sql` after applying the chain and requires the sequence result `applied_and_verified`. GitHub Actions run #685 passed both `syntax` and `migration-postgres`; the classifier reported migrations 0005–0014 individually as `applied_and_verified` and the ordered sequence as `applied_and_verified`.
 - Follow-up commit: `3f44f22c8c63674fe88957ac077a38a0d7788361`. Its Vercel Preview deployment is `READY`: `https://nexsora-storefront-1wzf6pd0e-nexora-apparel.vercel.app`.
+
+## Stage: Neon migration rehearsal and Production DB identity gate — 2026-12-13
+
+- Added ephemeral PostgreSQL 18 migration rehearsal to GitHub Actions because Neon temporary migration branches are blocked by the Free-plan branch cap and Vercel-managed Neon prevents creating a separate Neon project.
+- CI applies all 14 pinned migration files in order, tests migration-specific constraints/backfills, and runs the read-only migration-state classifier. Workflow run #685 passed the migration rehearsal and classifier; follow-up ledger-only run #686 completed successfully.
+- This permanently removes the Neon branch slot requirement for clean-baseline migration rehearsal. It does **not** increase Neon branch capacity or migrate any Neon database.
+- Fresh Vercel environment metadata inspection was performed with decryption disabled. Shared `DATABASE_URL`, `PGHOST`, `PGDATABASE`, and `PGUSER` target both Preview and Production; engineering sandbox DB overrides are branch-scoped to Preview only. The earlier assumption that `PGHOST` was Production-only is corrected.
+- Latest Production deployment remains the initial repository commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`. Hobby runtime-log retention prevented obtaining historical runtime identity evidence.
+- Production Neon branch mapping remains unverified. No secret values were read, no DB query or schema change was made, and no Production deployment was performed.
+- Release remains NO-GO for migrations and owner setup until a disabled-by-default, sanitized, protected DB identity diagnostic is tested in Preview and then separately authorized for Production.
