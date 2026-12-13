@@ -1762,3 +1762,12 @@ Updated: 2026-12-12
 - Reconfirmed the NEXSORA Neon project remains at 10/10 active branches with no snapshots. No cost-free spare branch or matching isolated project was identified.
 - No SQL was executed, including no transactional DDL/rollback test. No branch, endpoint, project, snapshot, data, secret, environment variable, deployment, or DNS record was changed.
 - **Result:** migration source integrity is now independently verified, but database execution remains blocked. Safe work can continue through source-level migration hardening and automated dry-run checks; actual database rehearsal still requires an isolated target with matching baseline.
+
+
+## 2026-12-13 — Partial migration recovery checklist
+
+- Added `docs/migration-partial-state-recovery-checklist.md` on the engineering branch. It documents read-only inspection queries and conservative classification rules for migrations 0008, 0010, and 0011, including the payment backfill invariants and explicit no-auto-repair rules.
+- Re-fetched the three canonical SQL files from pinned source commit `32638a9c12957b2fe2454a94632051f4da37b1f8`; all three Git blob IDs match the integrity manifest exactly.
+- The checklist is documentation only: no application code, SQL, schema, data, Neon branch, Vercel environment, DNS, payment configuration, or Production deployment was changed.
+- Commit `44860b869cb4f170836a3d0966ff0e1097cc304c` passed GitHub Actions run #680 (all seven substantive validation steps succeeded). Its Vercel Preview deployment is `READY`: `https://nexsora-storefront-6xn3res9n-nexora-apparel.vercel.app`.
+- Migration execution remains **NO-GO**: no free branch slot or approved disposable target exists, and the Production database endpoint-to-branch mapping remains unverified.
