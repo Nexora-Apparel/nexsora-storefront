@@ -20,8 +20,41 @@
 <div class="cart-heading"><p class="eyebrow">YOUR SELECTION</p><h1>Your shopping bag.</h1></div>
 <div id="cart-lines" class="cart-lines"></div>
 <section id="cart-empty" class="catalogue-empty" hidden><span class="empty-mark">N.</span><p class="eyebrow">A LITTLE SPACE FOR SOMETHING USEFUL</p><h2>Your bag is<br><em>currently empty.</em></h2><p>Explore the collection to find something that makes everyday living a little better.</p><a class="primary-link" href="/shop/">Explore the collection <span aria-hidden="true">↗</span></a></section>
-<aside id="cart-summary" class="cart-summary" hidden><div><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div><p>Shipping and applicable taxes are calculated after delivery details are available.</p><button id="checkout-button" class="primary-link" type="button" disabled>Checkout — Coming Soon</button><p id="checkout-note" class="checkout-note" aria-live="polite">USD checkout is not yet available. Payment will remain disabled until product, delivery, tax, and settlement checks are complete.</p></aside>
+<aside id="cart-summary" class="cart-summary" hidden><div><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div><p>Shipping and applicable taxes are calculated after delivery details are available.</p><button id="checkout-button" class="primary-link" type="button">Choose payment method</button><p id="checkout-note" class="checkout-note" aria-live="polite">Payment options can be reviewed here. Payments are not yet enabled.</p></aside>
 </main>
+<dialog id="payment-method-dialog" class="payment-dialog" aria-labelledby="payment-dialog-title">
+  <form method="dialog" class="payment-dialog-panel">
+    <button class="payment-dialog-close" type="submit" aria-label="Close">×</button>
+    <p class="eyebrow">SECURE CHECKOUT</p>
+    <h2 id="payment-dialog-title">Choose your payment method</h2>
+    <p class="payment-dialog-intro">Choose either available provider. The recommendation is guidance only; it does not restrict your choice.</p>
+    <section class="checkout-customer-details" aria-labelledby="customer-details-title">
+      <p class="eyebrow">DELIVERY DETAILS</p>
+      <h3 id="customer-details-title">Where should we send your order?</h3>
+      <div class="checkout-form-grid">
+        <label>Full name<input id="customer-name" name="name" autocomplete="name" maxlength="120" required></label>
+        <label>Email address<input id="customer-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Phone number<input id="customer-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" required></label>
+        <label class="checkout-form-wide">Street address<input id="customer-address-line1" name="line1" autocomplete="address-line1" maxlength="180" required></label>
+        <label class="checkout-form-wide">Apartment, suite or unit (optional)<input id="customer-address-line2" name="line2" autocomplete="address-line2" maxlength="180"></label>
+        <label>City<input id="customer-city" name="city" autocomplete="address-level2" maxlength="100" required></label>
+        <label>State / region<input id="customer-region" name="region" autocomplete="address-level1" maxlength="100"></label>
+        <label>Postal code<input id="customer-postal-code" name="postalCode" autocomplete="postal-code" maxlength="24"></label>
+      </div>
+      <p class="checkout-form-hint">Enter your delivery country and address. Delivery is free worldwide.</p>
+    </section>
+    <label class="payment-country-label" for="payment-country">Delivery country</label>
+    <select id="payment-country" required><option value="NG">Nigeria</option></select>
+    <div id="payment-provider-options" class="payment-provider-options" aria-live="polite">
+      <p>Checking available payment methods…</p>
+    </div>
+    <label class="payment-currency-label" for="payment-currency">Payment currency</label>
+    <select id="payment-currency" disabled><option value="">Select a provider first</option></select>
+    <p id="payment-final-amount" class="payment-final-amount">Final amount will be confirmed before payment.</p>
+    <p id="payment-dialog-status" class="payment-dialog-status" role="status">Payments are disabled while checkout integration is being completed.</p>
+    <button id="payment-continue" class="primary-link payment-continue" type="button" disabled>Continue — Coming Soon</button>
+  </form>
+</dialog>
 <footer class="site-footer">
   <div class="footer-main">
     <section class="footer-brand" aria-label="NEXSORA">
@@ -38,6 +71,7 @@
     </nav>
     <nav class="footer-column" aria-label="Customer Care">
       <h2>Customer Care</h2>
+      <a href="/track-order/">Track your order</a>
       <a href="/policies/#shipping">Shipping &amp; Delivery</a>
       <a href="/policies/#returns">Returns &amp; Refunds</a>
       <a href="/policies/#privacy">Privacy Policy</a>

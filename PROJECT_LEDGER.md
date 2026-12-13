@@ -1,9 +1,9 @@
 # NEXSORA Storefront — Project Ledger
 
-Updated: 2026-12-09
+Updated: 2026-12-11
 Repository: `Nexora-Apparel/nexsora-storefront`
-Active branch: `development/storefront-build`
-Production domain: `https://nexsora-storefront.vercel.app`
+Active branch: `integration/release-reconciliation`
+Production domain: `https://shopnexsora.store`
 
 ## Stage: Customer support, live catalogue and monolithic API
 
@@ -1005,3 +1005,430 @@ These URLs point to the same existing Preview deployment. The Store Manager rema
 - Vercel commit statuses for these source commits report the deployment rate-limit failure target `upgradeToPro=build-rate-limit`; no Production deployment was attempted.
 - Next: reconcile the feature histories onto a fresh integration branch based on the latest development head, preserve all 18 development-only commits and the existing Store Manager/monolith, resolve file-level conflicts, run the full integrated test suite, and record exact CI evidence before Production release.
 - Release safeguards remain: do not merge PRs or deploy Production without explicit authorization; keep `NEXSORA_EMAIL_ENABLED=false`; do not send customer/test email; keep checkout release gates closed until provider/policy E2E requirements pass.
+
+
+### Integrated release reconciliation — 2026-12-11
+
+- Reconciled checkout/payment and customer tracking work onto `integration/release-reconciliation`, based on the current `development/storefront-build` snapshot. Existing development-only storefront/mobile-navigation work was preserved; page-level changes were applied as targeted patches rather than replacing full page files.
+- The existing monolithic dispatcher remains authoritative at `api/index.js`. Registered routes include checkout, checkout status, order tracking, payment return, Paystack/Flutterwave webhooks, and the protected email retry worker.
+- Integrated current provider adapters, checkout orchestration/repository, pricing/customer validation, checkout policy, payment reconciliation, customer order tracking, order reporting and the current fail-closed Resend email implementation.
+- Updated the existing Store Manager Orders view with date filtering, pagination, order value/status metrics and fulfilment exception reporting. Removed the duplicate Store settings markup; the existing authentication/login and manager route were retained.
+- Supplier references remain optional. Fulfilment exceptions are based on missing shipment tracking data or missing delivery timestamps, not missing supplier references.
+- Customer tracking route and stylesheet are present at `/track-order/`; tracking backend is `POST /api/order-tracking`. Tracking links were added to the existing storefront pages.
+- Updated `.github/workflows/validate-storefront.yml`: added the integration branch to push validation and corrected the relative CommonJS import regular expression so the scan checks actual `require(...)` statements.
+- An initial integration CI run `48750083549` (run #439) exposed duplicated payment-event handler content from an overlapping patch. Replaced that file with the complete validated checkout-plus-email handler from the feature branch; no duplicate declaration remains.
+- Final integration CI run `48750262859` (run #444), head `c1b69de2f100e216879f5f0521af85ccb61a9f5c`: all seven workflow steps passed, including server syntax, browser module syntax, relative import validation, and the full test suite. Test summary: **72 passed, 0 failed**.
+- Draft integration PR #4 was created and then marked ready for review to trigger pull-request CI. It is open and GitHub currently reports it mergeable; it has not been merged. PR: https://github.com/Nexora-Apparel/nexsora-storefront/pull/4
+- Latest CI-verified integration head before this ledger update: `c1b69de2f100e216879f5f0521af85ccb61a9f5c`.
+- Payment activation remains fail-closed; no provider credentials were configured, no live or sandbox payment was initiated, and no order can be accepted until the existing release gates and provider sandbox E2E checks pass.
+- Transactional email remains fail-closed. `NEXSORA_EMAIL_ENABLED=false`; no test or customer email was sent. The retry worker and outbox are present but are not considered operationally verified until the final Preview deployment and protected scheduler invocation are checked.
+- No Production database migration, Production deployment, DNS change, billing change, or Vercel plan/security change was made.
+
+### Current Preview deployment blocker — 2026-12-11
+
+- Requested a Preview deployment of the CI-verified integration head `c1b69de2f100e216879f5f0521af85ccb61a9f5c` to project `nexsora-storefront`.
+- Vercel rejected the deployment with HTTP 402 `api-deployments-free-per-day`, retry window 86,400 seconds. No quota bypass, plan upgrade, billing change, or alternative deployment target was attempted.
+- A READY deployment exists for the integration branch at `https://nexsora-storefront-2jj17la5y-nexora-apparel.vercel.app`, but it was built from earlier commit `890aeb21f10c6eb02a3725cc8c2f6d63b383794d` (workflow-only branch commit) and is **not** the current integrated storefront. Do not give it to the owner as the updated store URL.
+- Latest fully integrated code is committed and CI-verified in GitHub, but a fresh Preview URL cannot be produced until Vercel's deployment quota resets. Production remains on the old scaffold and was intentionally not changed.
+- Next: after the quota window resets, deploy the latest `integration/release-reconciliation` head to Preview, run live HTTP/browser smoke tests for homepage, Shop, Product, Cart, Store Manager, tracking and API gates, then update this ledger with the exact READY deployment URL and verification results. Production promotion remains the later release step.
+
+
+### Fresh integrated Preview redeployment — 2026-12-11
+
+- Retried deployment against the exact integrated source commit `5ed662af673d4441e0c4a2a008cde5bcec315b60` on `integration/release-reconciliation`, project `prj_8eGjTuUfOBQ91s7Czl5IaSOlTGq8`.
+- Vercel accepted the request; deployment `dpl_YG7fhaXUCrMCQBGE1AYt3xAtAzSc` reached **READY**.
+- Verified Preview URL: https://nexsora-storefront-dgaays5o8-nexora-apparel.vercel.app/
+- HTTP smoke checks returned 200 for homepage, Shop, Product, Cart, existing Store Manager and order-tracking pages.
+- API guard checks: `GET /api/order-tracking` returned expected 405 (route is POST-only); unauthenticated `GET /api/email-retries` returned expected 401. No customer records, payments or email sends were created.
+- Checkout remains fail-closed and `NEXSORA_EMAIL_ENABLED=false`. Production domain, DNS, Production database, billing and Vercel plan/security settings were not changed.
+- Browser interaction tests, authenticated Store Manager login, checkout sandbox E2E, protected email retry execution and Production release checks remain outstanding. This READY Preview is the current updated storefront link for review; it is not the Production domain.
+
+
+## Stage: Integration Preview database reconciliation — 2026-12-11
+
+- Audited READY Preview deployment `dpl_J7JpRJhGNujVWGaDArLkncZTudva` (`df6cc836b758d6425048ed942f1a84e849b8be66`). Static routes returned HTTP 200, but the live product and homepage-content APIs initially returned HTTP 503.
+- Root cause: Vercel-created Neon branch `br-empty-glitter-awejm12e` (`preview/integration/release-reconciliation`) was forked from the empty Neon main branch, while the development Preview branch `br-wandering-heart-aw72hnsu` contained the existing Store Manager account, product catalogue, policies and homepage media.
+- Applied additive Preview-only schema reconciliation to `br-empty-glitter-awejm12e`: homepage media table, optional product variants, supplier inventory and fulfilment metadata, optional image-rights source, dual-provider payment schema, checkout attempt limits, customer phone and transactional email outbox. No Production/main branch migrations were run.
+- Copied public catalogue records, product images, published policies and homepage media settings from the development Preview branch. Result: 3 product records, 9 product images, 5 policy records and 1 homepage-content row copied.
+- Product publication safety: source records lacked supplier, shipping and image-rights verification timestamps. They were imported as drafts rather than bypassing the target database publication constraint. No products are currently publicly published on the integration Preview.
+- Live verification after migration: `GET /api/products` returned HTTP 200 (empty published catalogue); `GET /api/homepage-content` returned HTTP 200 with the existing collection media URLs; `GET /api/policies` returned HTTP 200; checkout status remains fail-closed (both providers disabled); `GET /api/email-retries` without authorization returned HTTP 401 as expected.
+- **Outstanding Preview data-binding blocker:** integration Preview branch still has zero `admin_users`; the development Preview branch has the existing owner account. No new Store Manager account was created and no password credential was copied. Do not claim existing manager login is available on this Preview until the Preview database is correctly bound to the existing manager data or the owner approves a secure account migration.
+- Production domain, Production database, DNS, billing and email activation were not changed. Checkout and email remain disabled.
+
+
+### Integration Preview database binding — resolved 2026-12-11
+
+- Preserved the original empty integration Preview branch as `preview/integration/release-reconciliation-empty-backup-20261211` (`br-empty-glitter-awejm12e`); it was not deleted.
+- Created replacement branch `preview/integration/release-reconciliation` (`br-orange-breeze-awq3191t`) from the populated development Preview branch `br-wandering-heart-aw72hnsu`. This preserves the existing owner account, catalogue, policies and homepage media without creating a second Store Manager account or copying password credentials.
+- Applied only the missing additive integration migration pieces on the replacement Preview branch: `orders.customer_phone` and `order_email_notifications` plus retry index. Existing payment-attempt and checkout-limit tables were already present on the development branch snapshot.
+- Replacement Preview branch read-only audit: 1 existing admin user, 3 products, 9 product images, 5 policies; homepage media record retained. Existing account was not recreated.
+- Fresh Vercel Preview deployment: `dpl_FC3GmxhqzJWuQEupp9MoXxBCHMkH`, URL `https://nexsora-storefront-z76g5ft58-nexora-apparel.vercel.app`, commit `daef75d18d538cfb08a248eb9488c0d854144626`, state READY.
+- Live smoke checks on this deployment: homepage, Shop, Product, Cart, Store Manager, order tracking, products API, homepage-content API, policies API and checkout-status all returned HTTP 200; admin setup-status returned `initialized:true`; order-tracking wrong-method guard returned 405; unauthenticated email-retry guard returned 401.
+- Checkout remains fail-closed for Paystack and Flutterwave; transactional email remains disabled. No customer emails sent.
+- Store Manager login form and initialized account are present on the correct database branch; interactive credential submission was not performed in this automated smoke test.
+- Production domain and Production database remain unchanged. Do not promote until remaining payment, email and product verification gates are completed.
+
+
+## Stage: Checkout country and FX presentation refinement
+
+Updated: 2026-12-11
+
+- Removed the customer-facing two-letter ISO country-code text field. The delivery-country selector is now the single source for the internal ISO alpha-2 value and country name; customers do not type or see the technical ISO code.
+- Removed the duplicate country-name text field and unsupported free-text country entry. The delivery-country selector is populated with ISO alpha-2 country choices and localized English display names via `Intl.DisplayNames`; the selected option supplies the internal ISO code and country name.
+- Phone number remains a plain telephone input; no country calling-code prefix is added by the checkout UI.
+- Removed the visible FX-conversion attribution paragraph from the payment dialog. The server-side daily USD/NGN quote remains sourced from ExchangeRate-API Open Access at `https://open.er-api.com/v6/latest/USD`, validated for freshness (maximum 36 hours), and used for NGN payment totals. No FX fee or markup is applied.
+- Existing provider recommendation logic remains country-based: Paystack for Nigeria and Flutterwave outside Nigeria, with fallback only when the preferred provider is unavailable. The popup continues to show available provider options and marks the recommendation.
+- Payment release gates remain closed; no payment provider was activated and no production configuration was changed.
+- Implementation commits: `fb52c768a14a26a7f827278abc999310ebc98309`, `ed17b31c8872fc7fcc8641e831dcd4f10859231d`, `245b0655efb56420f501f41bec4d8d7bfaa1b739`, `b4aba73c0acb7bfbe09264aea341901fdb446955`, `4f0d92fb791c62a7c3d8c78de250e57e964f8527`, and `ba4c06967d834276232cd958e293b48fdfe89e04`.
+- GitHub Actions validation run `48773847827` (run #463) completed successfully for source commit `ba4c06967d834276232cd958e293b48fdfe89e04`. Preview deployment remains blocked by Vercel's `api-deployments-free-per-day` quota; no plan or billing settings were changed.
+
+
+## Stage: Dedicated public store policies page
+
+Updated: 2026-12-11
+
+- Confirmed the existing public route is `/policies/`; it now functions as a standalone Store Policies page, separate from the FAQ and general support content.
+- Removed the standalone contact panel from the policy page so the page is focused on published policy sections. Customer support remains available through the existing footer/contact routes and the published Contact & Customer Support policy.
+- Retained the existing policy API and Trust Centre publishing workflow. Only published policy records are rendered; no policy content was invented or duplicated.
+- Added stable in-page section anchors for Shipping & Delivery (`#shipping`), Returns & Refunds (`#returns`), Privacy (`#privacy`), Terms (`#terms`), and Contact & Support (`#contact`), matching existing footer links.
+- Preserved the existing storefront styling and monolithic API architecture. No new API function or database migration was added.
+- Implementation commits: `df87cc3480bcf990a7dbb6a3ab8908c93a84f9f6`, `5de15e10ad4425270967b197cff682fb70b387c4`.
+- CI validation and Preview deployment are pending. Production remains unchanged.
+
+
+## Stage 1: Release integration audit and correction — 2026-12-11
+
+**Status: COMPLETE — source integration, CI, and updated Preview runtime smoke checks passed.**
+
+- Audited PR #4 and integration branch. PR remains open and mergeable; no unresolved inline review threads were returned.
+- Final Stage 1 source head at audit: `63c3bf7f5b98f6285bb0ce1808dcbec6dd373849` (ledger update included).
+- Corrected Flutterwave callback transaction-ID validation. The prior escaped regular expression rejected numeric IDs; a strict reusable validator now accepts only 1–30 decimal digits. Added regression coverage.
+- Corrected transactional sender identity from the mistyped `notifications.shopnexsora.store` to the configured authenticated `notifications.nexsora.store`. Updated the sender-domain test.
+- Strengthened paid-order reconciliation. The repository now locks the matching pending order and payment attempt, updates the order to paid first, and only then marks the attempt successful. Added a SQL-shape regression test for the paired transition.
+- Expanded `.github/workflows/validate-storefront.yml` to run the complete Node.js test suite via `npm test`, rather than only the DSers CSV tests.
+- CI push run #488, ID `48804328614`, for source SHA `63c3bf7f5b98f6285bb0ce1808dcbec6dd373849`: syntax checks passed, relative CommonJS import checks passed, **74 tests passed, 0 failed**. Run URL: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48804328614.
+- Vercel Preview deployment `dpl_5jivaUrXinEzFhuQBV4C1opj2JWj` is **READY** for the same source SHA. URL: https://nexsora-storefront-l2hqufrm3-nexora-apparel.vercel.app/.
+- Preview smoke checks on the latest deployment returned HTTP 200 for homepage, Shop, Cart, existing Store Manager login page, order tracking, dedicated Store Policies page, `/api/products`, `/api/homepage-content`, and `/api/policies`.
+- `/api/products` returned the existing published catalogue. `/api/checkout-status?country=NG` returned HTTP 200 with Paystack, Flutterwave, and order creation all disabled, as intended. The latest deployment returned HTTP 200 on all 10 smoke-test routes; `/api/products` returned 2 published products. No order, payment, or email was created or sent. Existing Store Manager credential login was not submitted.
+- Investigated the historical failed Vercel deployment `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x`: it failed on obsolete source SHA `267a9528b46da22ac02399a15dfadb8542b612bf` because that old deployment contained more than the Hobby 12-function limit. It is not appropriate to redeploy that obsolete source. The corrected monolithic integration branch now deploys successfully with the current source SHA above.
+- Existing Vercel project configuration, Production environment, Production database, DNS, billing, and plan were not changed.
+
+### Remaining release work (outside Stage 1)
+
+1. Complete sandbox provider account, currency, callback, webhook, and end-to-end tests before enabling either payment provider.
+2. Verify the actual Resend sender domain and run controlled transactional-email tests before enabling email.
+3. Configure and verify an automatic email retry schedule only after confirming the supported Vercel Schedules capability and Production execution controls. The retry handler exists, but no schedule is currently registered; email remains disabled.
+4. Review and approve Production database migrations, prepare a recoverable backup, and complete Production security checks.
+5. Complete the remaining Preview browser interaction checks, then merge and promote only after all release gates pass.
+
+**Release gates remain closed:** `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, and `NEXSORA_EMAIL_ENABLED` were not enabled by this stage.
+
+
+## Stage 2: Preview, payment, email and Production database readiness — 2026-12-11
+
+**Status: PARTIAL — source fixes and migration rehearsal completed; live provider credentials, Production data provisioning, and a fresh Preview deployment remain blocked.**
+
+### Source changes
+- Added support for Paystack's current `Paystack-Signature` header, preferring it over legacy `x-paystack-signature`; timestamped raw-body HMAC-SHA512 verification remains enforced by the adapter. Legacy signature support remains for integrations not yet migrated.
+- Updated the cart payment dialog to always display both Paystack and Flutterwave, with Paystack recommended for NG and Flutterwave for non-NG countries. Both remain visibly disabled until server-side release gates and provider credentials are verified.
+- Corrected the transactional sender to `orders@notifications.shopnexsora.store`, matching the Resend domain actually verified for the `shopnexsora.store` domain. The similarly named unverified typo domain `notifications.shopnexora.store` remains untouched.
+- Added a Vercel Schedules static path schedule named `nexsora-order-email-retries`, every 15 minutes, GET `/api/email-retries`, jitter 15 minutes. The route continues to require a bearer `CRON_SECRET`; email sending remains disabled unless `NEXSORA_EMAIL_ENABLED=true`.
+- Added a production-only sensitive `CRON_SECRET` in Vercel. This does not enable email delivery. The Preview `RESEND_API_KEY` value cannot be retrieved by the connected Vercel environment-variable API, so no Production Resend key was copied or created.
+- Latest Stage 2 application/config source SHA: `5bec0c724517e20b9df03c1282ed3cce23722ece`. Latest ledger head after this audit: `24906de14e6aa60bbf7fdf0f16d42b72e0b1c24f`.
+- GitHub CI push run #502, ID `48807503422`, and PR run #503, ID `48807518861`, passed on application/config source SHA `5bec0c724517e20b9df03c1282ed3cce23722ece`. The subsequent ledger-only commit `24906de14e6aa60bbf7fdf0f16d42b72e0b1c24f` also passed push run #504, ID `48808148860`, and PR run #505, ID `48808158375`. Syntax checks and relative-import validation passed; **75 tests passed, 0 failed** on both runs. Push run #504: https://github.com/Nexora-Apparel/nexsora-storefront/actions/runs/48808148860.
+
+### Preview deployment limitation
+- Latest deployed Preview remains `dpl_3bsvrweVVqmoeGkH9Tzr62bx6Q6C` at https://nexsora-storefront-b4f93ekb9-nexora-apparel.vercel.app/, source SHA `43020bd29493f4173155325b5f78f209fcd684f2`. It does not contain the later cart UI, corrected email sender or Schedules changes.
+- A new Preview deployment for source SHA `5bec0c724517e20b9df03c1282ed3cce23722ece` was requested but Vercel rejected it with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400` (more than 100 deployments in the 24-hour window). The later ledger-only commit did not change application code and does not need a separate Preview build. No quota bypass, CLI workaround, billing or plan change was attempted. A fresh Preview build and browser interaction check must wait until the quota resets.
+
+### Provider environment audit (names and targets only; secret values were not retrieved)
+- `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` exist only in Production environment metadata. Their values were not inspected; do not assume they are test keys.
+- No Preview Paystack sandbox keys or Paystack webhook signing secret are configured.
+- No `FLW_SECRET_KEY` or `FLW_WEBHOOK_SECRET_HASH` variables are configured.
+- No checkout release flags or `NEXSORA_CHECKOUT_CALLBACK_URL` are configured. No payment/order release gates were opened.
+- Provider sandbox E2E testing is therefore blocked until the user configures test credentials and webhook secrets in Preview. Required tests include successful, failed, cancelled, duplicate webhook, reference/amount/currency mismatch, and reconciliation idempotency.
+- Flutterwave's official v3 docs require verifying the provider transaction by ID and checking tx_ref, successful status, currency and amount before granting value; the code does this with exact amount matching. Account-specific USD acceptance and settlement currency still require verification in the merchant dashboard/provider account. References: https://developer.flutterwave.com/docs/transaction-verification and https://developer.flutterwave.com/docs/webhooks.
+- Paystack current webhook docs require the raw body, timestamp tolerance, HMAC-SHA512 with the webhook signing secret and the `Paystack-Signature` header; the handler now reads this header. Reference: https://paystack.com/docs/payments/webhooks/.
+
+### Production database audit and safe rehearsal
+- Production/default Neon branch: `br-sparkling-scene-aw9rrrrt`. Read-only audit found 0 products, 0 admin users and 0 orders; the current Preview branch has 3 products, 9 product images, 5 store policies, one homepage-content row and 1 existing admin user.
+- Production schema was missing migration additions from `0007` through `0014`, including fulfilment fields, private supplier stock fields, homepage content, product variants, payment attempts, checkout rate limits, customer phone and the email outbox.
+- Created a point-in-time, no-compute Production snapshot branch: `backup/pre-production-release-20261211`, ID `br-falling-term-awn0m8fz`, parent `br-sparkling-scene-aw9rrrrt`, state READY.
+- Created a separate migration rehearsal branch: `staging/release-migration-rehearsal-20261211`, ID `br-small-art-awox8h70`, parent `br-sparkling-scene-aw9rrrrt`.
+- Applied migrations `0007` through `0014` to the rehearsal branch only. All eight migration scripts executed successfully. Verified expected order, product, order-item, payment-attempt, checkout-limit, email-outbox and homepage-content columns, constraints and indexes.
+- No schema migration, product/policy/admin data copy, or other write was made to the Production/default branch.
+- Production data provisioning remains a release blocker: the published catalogue, images, policies, homepage content and existing Store Manager account must be migrated/created safely before promotion. Existing admin password hashes/sessions must not be copied without explicit approval; no account was copied.
+
+### Email configuration
+- Resend domain `notifications.shopnexsora.store` is verified and sending-enabled. Sender code now matches it.
+- Preview has `RESEND_API_KEY`, `CRON_SECRET`, and `NEXSORA_EMAIL_ENABLED=false` in environment metadata. Production has a new `CRON_SECRET`, but no `RESEND_API_KEY` and no explicit enable flag; sending therefore remains off.
+- No test or customer emails have been sent.
+- Before enabling email, configure a sending-only Resend key for Production, verify the schedule after a Production release, and run a controlled transactional delivery test with approval.
+
+### Remaining release blockers
+1. Vercel daily deployment quota: wait for reset, then deploy latest SHA `5bec0c724517e20b9df03c1282ed3cce23722ece` to Preview and verify payment popup, admin, tracking and policies.
+2. Add Paystack test public/secret keys and webhook signing secret to Preview; add Flutterwave test secret and webhook hash; set Preview callback URL. Keep all release flags false until sandbox tests pass.
+3. Verify Flutterwave account-specific USD charging and settlement details; do not equate USD display/charge with USD settlement.
+4. Add Production Resend sending-only API key; keep email disabled until a controlled delivery test is approved.
+5. Review the migration rehearsal results and prepare an explicit, reversible Production migration plan for `0007`–`0014`.
+6. Safely provision the Production catalogue, images, policies, homepage content and first Store Manager owner account. Production currently has no products or admin users.
+7. Complete Production backup/rollback review, then open payment/email gates only after all tests pass.
+
+**Release gates remain closed. Production branch remains unchanged.**
+
+
+- Existing Preview smoke check on the last available deployment: `/api/email-retries` returned 401 without a bearer token (expected protected-route behaviour); `/api/checkout-status?country=NG` returned 200 with checkout/order creation false and both providers disabled; `/api/products` returned 200 with 2 published products.
+- Production-only `CRON_SECRET` environment variable was created as a sensitive value (ID `ZX0XOezVaEluuVQN`); its secret value is not recorded. Preview retains its own secret. Production email remains disabled because no Production Resend key or enable flag is configured.
+
+
+### Stage 2 payment verification regression coverage follow-up
+- Added a positive Flutterwave verification test plus reference, currency and amount mismatch cases.
+- Latest Stage 2 functional source SHA: `d51a5135775754a0239e94a21571a54b417fcef4`.
+- CI push run #508, ID `48808442953`: syntax checks, browser-module checks, relative-import validation and **76 tests passed, 0 failed**. The application code still has not been redeployed to Preview because the Vercel daily deployment quota remains exhausted.
+
+
+### Production fail-closed configuration hardening — 2026-12-11
+- Added a Production-only sensitive `CRON_SECRET` (generated, value not recorded) for the authenticated 15-minute order-email retry schedule.
+- Added explicit Production `false` values for `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, `NEXSORA_EMAIL_ENABLED`, `PAYSTACK_NGN_ENABLED`, `FLUTTERWAVE_USD_ENABLED` and `FLUTTERWAVE_NGN_ENABLED`. This prevents accidental activation if provider keys are later configured. No Production payment or email capability was enabled.
+- Confirmed by Vercel environment metadata that Production has the new fail-closed flags and CRON secret. Production still has no `RESEND_API_KEY`, Flutterwave secret/hash or Paystack webhook signing secret. Preview's Resend key and cron secret remain Preview-only.
+- Production database migrations `0007`–`0014` remain rehearsed only on `br-small-art-awox8h70`; the Production default branch was not changed. The backup branch remains `br-falling-term-awn0m8fz`.
+- Current tested functional source SHA remains `d51a5135775754a0239e94a21571a54b417fcef4`, CI run #508 `48808442953`: **76 passed, 0 failed**. Preview redeployment remains blocked by the Vercel 24-hour deployment quota.
+
+
+### Flutterwave webhook Preview endpoint — 2026-12-11
+- Vercel Preview deployment created successfully after the previous daily quota rejection cleared.
+- Deployment ID: `dpl_DTFVfZbF1LCMGaZmxj5SXartuUhM`; state **READY**.
+- Preview URL: https://nexsora-storefront-c5umh9z4b-nexora-apparel.vercel.app
+- Source branch: `integration/release-reconciliation`; source SHA: `d51a5135775754a0239e94a21571a54b417fcef4`.
+- Flutterwave webhook URL for the dashboard: https://nexsora-storefront-c5umh9z4b-nexora-apparel.vercel.app/api/webhooks/flutterwave
+- Live route probe returned HTTP 405 with `Allow: POST` and JSON `method_not_allowed` for GET. This confirms the deployed route is reachable and enforces POST; it does not yet prove valid Flutterwave signature verification or webhook event processing.
+- No Production deployment, database migration, payment activation, or email activation was performed. Keep payment gates closed pending sandbox webhook/E2E validation.
+
+
+### Preview redeployment after quota reset — 2026-12-11
+- User confirmed `FLW_WEBHOOK_SECRET_HASH` was added to the Vercel Preview environment. A fresh Preview build was required because environment changes do not update an already-built deployment.
+- Vercel deployment history was inspected for project `nexsora-storefront`. One historical ERROR record was found: `dpl_53sgVLxsqZyh9E3AUyRcGjeRAB8x`, branch `development/storefront-build`, SHA `267a9528b46da22ac02399a15dfadb8542b612bf`. It is not the active integration branch and was not blindly redeployed. Quota-rejected create attempts do not necessarily create deployment records, so no further quota-failed IDs were visible in deployment history.
+- Created a fresh Preview deployment from `integration/release-reconciliation`, SHA `8aa666b815e6b763effe2678b0fa2dabe1e2bf37`, with force-new build/no cache so it reads current Preview environment variables.
+- New deployment ID: `dpl_8sesHoSmdd8HuysRu61GBWG2QEZ8`; state **READY**.
+- New Preview URL: https://nexsora-storefront-1oh3hxwj4-nexora-apparel.vercel.app
+- Flutterwave webhook endpoint for the new Preview deployment: https://nexsora-storefront-1oh3hxwj4-nexora-apparel.vercel.app/api/webhooks/flutterwave
+- Live GET route probe returned HTTP 405 with `Allow: POST` and JSON `method_not_allowed`, confirming the new deployment serves the route. This is not a substitute for a signed POST delivery from Flutterwave.
+- No Production deployment, environment changes, DB migration, DNS change, payment activation, or email activation was performed. All Production release gates remain closed.
+
+
+## Stage: Preview sandbox checkout gate audit — 2026-12-11
+
+- Created Preview-only flags for `NEXSORA_CHECKOUT_READY`, `NEXSORA_ORDER_CREATION_READY`, `PAYSTACK_NGN_ENABLED`, and `FLUTTERWAVE_USD_ENABLED`; no Production targets were added.
+- Initial fresh redeployment `dpl_HS9Yc1p3xB2AWv5zYJ3QJC2a8fAq` reached READY on source SHA `8aa666b815e6b763effe2678b0fa2dabe1e2bf37`.
+- Release gate review found Preview `PAYSTACK_WEBHOOK_SECRET` absent and Flutterwave webhook signature protocol / signed delivery not yet confirmed. Presence of masked provider keys does not prove they are valid Test Mode credentials.
+- To preserve fail-closed payment handling, reset all four Preview flags to `false`. Production variables remain unchanged; `NEXSORA_EMAIL_ENABLED` remains false.
+- Started fresh Preview redeployment `dpl_AC6kv91DBvpMfStSMnj9wYqSCDud` at URL `https://nexsora-storefront-709f2azxt-nexora-apparel.vercel.app` to load the fail-closed Preview settings. Deployment status at ledger update: INITIALIZING.
+- No test charge, customer order, email, Production migration, or Production deployment was performed.
+- Next gates: configure Paystack Test Mode signing secret; confirm Flutterwave dashboard signature protocol and handler compatibility; validate provider Test Mode credentials without charging; run signed webhook and payment reconciliation E2E tests; only then enable Preview checkout and order creation.
+
+
+## Stage: Flutterwave v4 migration assessment — 2026-12-11
+
+- Added `docs/flutterwave-v4-migration-plan.md` in commit `e95ebc4d7bb2b172f83e61178cf355c4a6090483`.
+- Official v4 documentation confirms this is a broader API migration, not only a webhook change: OAuth 2.0 client-credentials authentication; separate sandbox and production hosts; v4 customer/payment-method/charge resources; charge IDs such as `chg_...`; and v4 webhook envelope fields `type`, top-level `id`/ `timestamp`, `data.reference`, and `data.status=succeeded`.
+- v4 webhook authentication uses HMAC-SHA256 over the exact raw request body, Base64 digest, and the `flutterwave-signature` header using the configured webhook secret hash.
+- Current NEXSORA adapter is v3 end-to-end: `/v3/payments` initialization, `/v3/transactions/{id}/verify` verification, `verif-hash` webhook validation, numeric transaction IDs and v3 payload parsing. Do not change only the webhook handler or switch the dashboard before the charge and verification path is migrated.
+- Migration plan requires a version-explicit v4 adapter, OAuth token lifecycle, v4 checkout/customer/payment-method/charge flow, v4 charge retrieval and strict reference/amount/currency/status checks, dual-version webhook parser, idempotency, and regression tests.
+- **Owner action deferred:** do not switch Flutterwave credentials/API version yet. Once v4 code is complete, owner should switch Test Mode only and supply v4 sandbox client ID/secret into Preview-only Vercel variables. Production credentials and settings must remain untouched.
+- All Preview payment flags remain false. No charge, order, email, Production deployment, or Production configuration change was performed.
+- Official references reviewed: https://developer.flutterwave.com/v4/docs/authentication ; https://developer.flutterwave.com/v4/docs/environments ; https://developer.flutterwave.com/v4/docs/webhooks ; https://developer.flutterwave.com/v4/api/charges/charges_post ; https://developer.flutterwave.com/v4/api/charges/charges_get .
+
+
+
+## Stage: Flutterwave v4 webhook primitive — 2026-12-11
+
+- Implemented isolated helper `verifyFlutterwaveV4Webhook(rawBody, signature, env)` in `lib/payments/provider-adapters.js`. It computes HMAC-SHA256 over the exact Buffer bytes, encodes Base64, and compares signatures with `timingSafeEqual`; missing raw bytes/signature/secret fail closed.
+- Added `isValidFlutterwaveV4ChargeId` for v4 `chg_...` identifiers without changing the existing v3 numeric transaction-ID validator.
+- Added unit coverage for valid signatures, tampered raw body, invalid signature, missing secret, non-Buffer body, and v3/v4 ID separation in `tests/provider-adapters.test.js`.
+- Code commits: adapter `82dedd3f51dda329917850c14fdc17d1e9ee38b2`; tests `5c3388759f82d2fcd4fe7d6b6d07b1249d73812b`; v4 flow documentation correction `f92fdcc9f51bb347ead1bfc940248fb563ae4592`.
+- Test status: not yet executed in GitHub Actions; the CI workflow run query returned no run for the test commit. Do not describe tests as passing until a run is observed.
+- These helpers are not wired into the active handler; v3 checkout/webhook behavior is unchanged. No v4 payment initialization, charge verification, Preview deployment, dashboard switch, or payment activation has occurred.
+- Corrected v4 integration architecture: OAuth 2.0 client credentials, 600-second access tokens, and the Orchestrator direct-charge flow requiring customer and payment_method objects. This is not a drop-in hosted-link equivalent to the existing v3 checkout. A compatible customer payment UX must be designed and tested before switching the dashboard.
+- Owner action remains deferred: do not switch Flutterwave to v4 yet. Preview payment flags remain false; Production untouched.
+
+
+
+### Flutterwave v4 OAuth and charge verification implementation — 2026-12-11
+- Added Preview-oriented v4 OAuth client-credentials token acquisition with 600-second token caching and a 60-second refresh buffer; credentials are read only from `FLW_V4_CLIENT_ID` and `FLW_V4_CLIENT_SECRET`. No credential values are logged.
+- Added v4 sandbox charge retrieval at `GET https://developersandbox-api.flutterwave.com/charges/{id}` and strict verification of `chg_...` ID, reference, succeeded status, amount and currency. Existing v3 verification path remains the default unless `FLW_API_VERSION=v4` is explicitly set.
+- Wired the webhook handler to choose v4 raw-body signature verification and v4 event fields only when `FLW_API_VERSION=v4`; otherwise existing v3 `verif-hash` behavior remains unchanged.
+- Added OAuth/charge verification tests and v4 webhook tests. First CI run exposed 3 failing v4 tests: the v4 branch was placed after the v3 numeric-ID guard, v4 still required the v3 secret key, and one test expected an unsupported underscore in the charge ID. These defects were corrected in commits `2c926d820be622687b9d24e50d02d06478faf48a` and `ec081805f7603e6adc13932ec4833a0829dac72a`.
+- Latest CI rerun for the corrected commits is pending/not yet observed. No passing claim until run completion.
+- Important remaining blocker: v4 checkout initiation is not implemented. Flutterwave's documented v4 Orchestrator is a direct-charge flow requiring customer and payment-method data, and its response may require further authorization or a redirect. Existing NEXSORA checkout creates a v3 hosted payment link; do not switch the dashboard or enable checkout until a compatible v4 customer payment UX and full sandbox E2E are implemented.
+- No Preview deployment, dashboard switch, payment activation, Production config change, live charge, order or email occurred.
+
+
+
+### Flutterwave v4 CI verification — 2026-12-11
+- Corrected v4 verification routing and charge-ID test expectations. The latest source commit containing the fixes is `ec081805f7603e6adc13932ec4833a0829dac72a`.
+- GitHub Actions workflow run #539? exact run ID `48877100419`, source validation: **SUCCESS**. Syntax checks passed; relative import validation passed; complete Node test suite: **80 passed, 0 failed**.
+- The prior failed run `48876988789` reported 77 passed / 3 failed; all three failures were addressed and the subsequent full run passed.
+- Latest ledger-only commit will follow this entry. No Preview deployment or payment switch yet.
+
+
+## 2026-12-11 — Paystack webhook secret confirmation and Flutterwave v4 checkout decision
+
+- User confirmed the Paystack webhook signing secret has been generated and added to Vercel Preview. A masked Vercel environment audit independently confirmed `PAYSTACK_WEBHOOK_SECRET` exists in Preview (sensitive value not retrieved). Preview Paystack public/secret keys and Flutterwave v3 secret/webhook hash also exist; values were not decrypted or inspected.
+- Preview release switches remain fail-closed: `NEXSORA_CHECKOUT_READY=false`, `NEXSORA_ORDER_CREATION_READY=false`, `PAYSTACK_NGN_ENABLED=false`, `FLUTTERWAVE_USD_ENABLED=false`. Production checkout/order/payment flags remain false. No deployment or payment test was triggered by this audit.
+- Dispatcher audit: `api/index.js` sets `bodyParser:false`, captures request bytes into `req.rawBody = Buffer.concat(chunks)`, then parses JSON. The Flutterwave v4 webhook handler can receive exact raw bytes for HMAC verification.
+- Flutterwave documentation review (11 Dec 2026): hosted Checkout/Standard is documented under the v3 API and creates a hosted link through `POST https://api.flutterwave.com/v3/payments`; v4 documentation currently lists Charges, Customers, Payment Methods and Orchestration, while Direct Charge requires payment details to be collected in the merchant UI. No v4 hosted-checkout endpoint was found in the official v4 API reference. Sources: https://developer.flutterwave.com/docs/collections-inflow/flutterwave-standard ; https://developer.flutterwave.com/v4/api ; https://developer.flutterwave.com/docs/collections-inflow/direct-charge .
+- Engineering decision: do not invent a v4 hosted checkout endpoint or send card data through NEXSORA. Existing v4 OAuth, charge verification and signed webhook groundwork is not sufficient to launch checkout. Before implementation, resolve whether the merchant's dashboard “Switch to v4” changes the hosted-checkout product/API version or only the API credential mode. Preserve v3 Standard hosted checkout unless Flutterwave confirms a supported v4 hosted flow; if v4 direct-charge is required, implement only an approved secure payment-method flow with documented customer authorization and never store/log raw card data.
+- Latest known source head at audit start: `81becd3d65717d6c1200aa12dc2bc0c58218e2c5`; PR #4 remains open and unmerged. No code deployment, Production change, order, charge, or email was performed.
+
+
+## 2026-12-11 — Paystack signature protocol and Preview deployment freshness check
+
+- Official Paystack webhook documentation confirms the new `Paystack-Signature` protocol: `t=<unix>,v1=<key-id>:<HMAC-SHA512>`; HMAC input is timestamp + `.` + exact raw body, keyed by the full `whsec_` secret; timestamp tolerance is 300 seconds; multiple `v1` signatures must be considered during rotation. Legacy `x-paystack-signature` remains HMAC-SHA512 over raw body using the API secret while present. Source: https://paystack.com/docs/payments/webhooks/ .
+- Existing `verifyPaystackWebhook` implementation matches the documented timestamped SHA-512 protocol, checks all `v1` entries, enforces ±300 seconds, uses constant-time hex comparison, and retains legacy API-secret verification fallback. Existing unit coverage includes valid and stale timestamped signatures plus legacy signatures.
+- Current safe Preview deployment rechecked: `dpl_AC6kv91DBvpMfStSMnj9wYqSCDud`, READY, source SHA `8aa666b815e6b763effe2678b0fa2dabe1e2bf37`. The Paystack signing secret was added later (Vercel env updatedAt `1797023238828`), so this deployment predates the secret and is not suitable for signed-webhook E2E. New ledger head after the prior entry is `ef4194e71506720ec9028bdda029eca82c97c00d`; no deployment triggered or attempted because of the existing Preview deployment quota restriction.
+- Next gate: after Preview deployment quota permits, deploy current integration branch, confirm deployed source SHA includes the Paystack verifier and secret configuration, configure the exact Test Mode webhook endpoint, then test genuine signed event delivery and invalid-signature rejection. Keep all payment switches false until this passes.
+
+
+## 2026-12-11 — Preview deployment quota blocker and CI verification
+
+- User confirmed Flutterwave dashboard has NOT been switched to v4. Maintain the existing v3 Standard hosted-checkout configuration; do not instruct a dashboard switch unless a documented v4 hosted flow is confirmed and implemented.
+- Attempted fresh Preview deployment from integration branch commit `4f57ffafe1289af51e07b825237b1a5578141aca` to the existing Vercel project. First request was rejected for malformed target placement (corrected by omitting target so the deployment defaults to Preview). Corrected request then returned HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, message “more than 100” and `retryAfter=86400`. No deployment was created. This is a Vercel team deployment quota restriction, not a source/build error. No CLI deployment fallback is available in the connected tool environment. Do not bypass by changing billing/plan/team security. Retry after the 24-hour window or after user resolves the quota in Vercel.
+- GitHub Actions validation on commit `4f57ffafe1289af51e07b825237b1a5578141aca` succeeded for both push run `48877705684` and pull_request run `48877713360`. Both ran syntax validation for monolith API/handlers and browser modules, relative CommonJS import validation, and the complete Node test suite: **80 passed, 0 failed, 0 skipped** (job `150310692586`; test duration ~707 ms). PR #4 remains open; no merge.
+- Paystack webhook signing secret remains confirmed present in Preview but cannot be validated by a newly deployed Vercel function until deployment quota is cleared. Existing safe Preview deployment `dpl_AC6kv91DBvpMfStSMnj9wYqSCDud` is older than the secret update; do not treat it as signed-webhook verification evidence.
+- Release flags remain false in Preview and Production. No payment test, order, email, Production deploy, schema migration, or dashboard version switch was performed.
+- Next sequence after quota clearance: deploy Preview from the then-current integration head; confirm deployed SHA; verify Paystack Test Mode endpoint and signed-event acceptance plus invalid-signature rejection; then test Flutterwave v3 Standard hosted-checkout initialization and signed v3 webhook. Only revisit v4 if Flutterwave confirms a supported hosted checkout path compatible with NEXSORA's customer experience.
+
+
+## 2026-12-11 — Flutterwave v4 checkout fail-closed guard
+
+- Added an explicit guard in `initializePayment`: when `FLW_API_VERSION=v4`, Flutterwave checkout initiation now fails before any network request with a clear unsupported-flow error. This prevents the dangerous mixed state where charge verification/webhook handling use v4 while checkout creation still posts to the v3 Standard endpoint.
+- Added regression test proving v4 mode rejects initialization and performs zero network calls. Existing v3 Standard hosted checkout test remains intact.
+- Source commits: guard `204349d704a604c57781ccb46deec8b5fa43b7f3`; regression test `c1e212f45ae64f046b51657b2b02baf0f0e056ac`.
+- GitHub Actions push run `48878582375` completed successfully: syntax checks, browser module syntax, relative CommonJS import checks and full test suite **81 passed, 0 failed, 0 skipped** (job `150313777536`, ~906 ms). PR #4 remains open/unmerged.
+- Vercel Preview deployment remains blocked by the 100/day API deployment quota (402, retryAfter 86400). No workaround or plan change attempted. The Paystack webhook secret remains present in Preview but has not yet been exercised by a newly deployed function. All checkout/payment flags remain false.
+
+
+## 2026-12-12 — Preview deployment restored and release smoke checks
+
+- Vercel's earlier API deployment quota rejection (api-deployments-free-per-day, HTTP 402) is no longer blocking deployment creation. A single fresh Preview deployment was created from the exact integration branch head 089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1.
+- Deployment: dpl_CJFf5gwW7GWMYFEqPnaU3sjSkzeH; URL: https://nexsora-storefront-jt895atdy-nexora-apparel.vercel.app; final state READY. Vercel build completed successfully; no Production target or Production deployment was requested.
+- GitHub Actions push validation run 48878665044, job 150314067767: server/API syntax, browser module syntax, relative CommonJS import validation across 36 server files, and complete Node suite all passed; 81 passed, 0 failed.
+- Preview HTTP smoke checks: storefront /, /shop/, /cart/, and /admin returned 200; /api/products returned 200; /api/admin/auth/setup-status returned initialized:true (existing owner setup already exists); unauthenticated admin session returned expected 401. Both webhook endpoints return 405 for GET and advertise POST-only behavior.
+- Preview /api/checkout-status returns enabled:false, orderCreationReady:false, checkoutReady:false; Paystack and Flutterwave both remain preparing. Preview release switches remain false. /api/config exposed a pk_test_ Paystack public key; Preview Paystack secret/signing secret, Flutterwave v3 secret/webhook hash, and Resend key are present as masked environment variables. No secret was decrypted. Presence alone does not prove Flutterwave key mode or successful provider authentication.
+- Production custom domain shopnexsora.store is verified and attached to this Vercel project, but live HTTP check still serves the old Coming Soon page; https://shopnexsora.store/admin returns 404. The new Store Manager route works on the Preview URL. No domain reassignment, Production deployment, DNS change, Production database migration, or data import was performed.
+- Remaining release gates: configure/confirm Test Mode webhook URLs in both provider dashboards; deliver a genuine signed test event from each provider and verify acceptance/rejection; run sandbox checkout and payment reconciliation; verify Resend delivery under a controlled recipient; resolve old Production custom-domain deployment; obtain explicit approval before Production migrations and Preview data/owner-account import. Keep all payment/email gates closed until evidence is complete.
+
+## 2026-12-12 — Resend sender-domain verification audit
+
+- Resend confirms the intended sender domain notifications.shopnexsora.store is VERIFIED with sending enabled; DKIM, SPF MX, SPF TXT and SPF CNAME records all report verified.
+- A second Resend domain record exists for the misspelled notifications.shopnexora.store (missing the 's' in shopnexsora); it remains not_started. It was not deleted or modified because deletion requires owner confirmation.
+- Preview RESEND_API_KEY is present as a masked environment variable. No email was sent; transactional email remains disabled pending controlled delivery verification and Production configuration.
+
+## 2026-12-12 — Paystack dual-signature verification fix
+
+- Paystack resend against Preview deployment `dpl_F8AX69vbcBrKMiG8T4G7ZtUW5Vyk` continued returning HTTP 401 after the Preview signing-secret environment variable was updated. The deployed runtime still used source SHA `089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1`; no runtime logs were available for the event window.
+- Updated Paystack webhook verification to independently try the timestamped `Paystack-Signature` and legacy `x-paystack-signature` headers against their respective configured secrets. A valid legacy signature is no longer rejected solely because modern signing-secret verification fails. The exact raw request body remains the signed input.
+- Added regression coverage for valid legacy fallback when modern verification fails.
+- Source commits: adapter `ca43de63c9cb75b120d8dd00eede1d956b2d6059`; handler `5e5e24dacd039027d518d018299ab9334a95b073`; tests `72119e22482ca161e98ef73bc4d76dcb503c4337`.
+- GitHub Actions run `48904814069`, job `150404869316`: syntax checks, browser module syntax, relative CommonJS import validation across 36 server files, full Node suite **82 passed, 0 failed, 0 skipped**. Run completed SUCCESS.
+- Next: deploy exact tested source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` to Preview only, smoke-check, then resend existing Paystack Test Mode event. A 200 response establishes signature acceptance; the unrelated test transaction may still fail NEXSORA payment-attempt matching because it was not initiated by NEXSORA.
+- Checkout, order creation, provider activation, email sending and Production deployment remain disabled. PR #4 remains open/unmerged.
+
+
+## 2026-12-12 — Paystack dual-signature Preview deployment
+
+- Deployed the CI-passing Paystack fix to Preview: deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy`, URL `https://nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app`, READY.
+- Vercel metadata confirms exact source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` on `integration/release-reconciliation`.
+- Smoke checks: storefront / HTTP 200; Store Manager /admin HTTP 200; Paystack webhook GET returns expected 405 with Allow: POST; checkout-status HTTP 200 with enabled=false, orderCreationReady=false, checkoutReady=false, canSubmitOrder=false; both providers remain preparing.
+- This Preview deployment has the updated dual-signature verifier. Paystack dashboard destination must now be updated to `https://nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app/api/webhooks/paystack` before resending the existing Test Mode event.
+- No Production domain or DB changes; no checkout activation, order creation, email sending or PR merge.
+
+
+## 2026-12-12 — Paystack 401 root-cause audit: stale event destination
+
+- Audited the active Preview webhook deployment and both historical destinations using Vercel deployment metadata.
+- Current intended destination `nexsora-storefront-dg06mb4ad-nexora-apparel.vercel.app` is deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy`, READY, source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` (the CI-tested dual-signature verifier).
+- The original destination `nexsora-storefront-jt895atdy-nexora-apparel.vercel.app` is deployment `dpl_CJFf5gwW7GWMYFEqPnaU3sjSkzeH`, source SHA `089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1` (pre-fix source).
+- The intermediate destination `nexsora-storefront-bssdh0pow-nexora-apparel.vercel.app` is deployment `dpl_F8AX69vbcBrKMiG8T4G7ZtUW5Vyk`, also source SHA `089c9b6cb406c9f2341d819ae89c1ad6cfe4dbd1` (pre-fix source).
+- Vercel metadata shows Preview `PAYSTACK_WEBHOOK_SECRET` updated at 2026-12-12T00:10:43Z, before the tested deployment was created at 2026-12-12T00:20:23Z. The current Preview deployment therefore post-dates the secret update. No secret values were decrypted or inspected.
+- User confirmed Paystack's current Test Mode dashboard URL is the dg06mb4ad endpoint, but the pending event's displayed webhook destination remains the original jt895atdy endpoint; the latest reported 401 is therefore not evidence against the current fix because the event is still targeting pre-fix code. Its retry attempts have reached the provider's attempt limit (6).
+- Source audit confirms current verifier follows Paystack's documented protocols: raw-body HMAC-SHA512; timestamp + dot + raw body keyed with the full whsec_ secret for Paystack-Signature; raw-body HMAC keyed with the Test Mode API secret for legacy x-paystack-signature; constant-time comparison and support for multiple v1 signatures. Official docs: https://paystack.com/docs/payments/webhooks/.
+- Root cause of the observed 401 test result: stale event delivery destination points to a pre-fix deployment, not the currently configured Preview endpoint. No further verifier code change is justified from this evidence.
+- Next validation must use a newly generated Paystack Test Mode event after confirming the dashboard's active Test Mode URL remains dg06mb4ad. Verify the new delivery attempt's actual destination is dg06mb4ad before interpreting its response. Do not reactivate the exhausted event or enable checkout. A non-NEXSORA test payment can prove signature acceptance only; full order reconciliation still requires a NEXSORA-generated payment reference.
+- All Preview/Production checkout and order-creation gates remain false; PR #4 remains open and unmerged.
+
+
+## 2026-12-12 — Paystack Legacy webhook follow-up: Preview environment and verifier audit
+
+- User reported that the Paystack dashboard webhook configuration is labelled **Legacy**, and a newly generated Test Mode `charge.success` event still received HTTP 401 `webhook_signature_invalid`.
+- Read-only Vercel Preview environment metadata confirms both `PAYSTACK_SECRET_KEY` and `PAYSTACK_WEBHOOK_SECRET` are configured as sensitive Preview variables. Metadata only; neither secret was decrypted or inspected. The API secret variable was last updated 2026-12-11T15:26:42.699Z; the signing secret was last updated 2026-12-12T00:10:43.235Z. Presence does not prove the API secret is the matching Test Mode secret.
+- The corrected deployment remains READY: `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy`, source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337`.
+- Audited `lib/handlers/payment-events.js`, `api/index.js`, and `lib/payments/provider-adapters.js` on `integration/release-reconciliation`. Handler requires the raw request body and calls `verifyPaystackWebhookHeaders`. The adapter independently checks `paystack-signature` (modern timestamped format) and `x-paystack-signature` (legacy HMAC-SHA512 over exact raw body keyed by `PAYSTACK_SECRET_KEY`). The code has a valid legacy fallback; no additional code defect is established by the supplied event payload.
+- The event JSON alone cannot identify the HTTP signature header, its timestamp, the exact raw bytes received, or the destination URL. Therefore it cannot establish whether the 401 is caused by a mismatched Test Mode API secret, stale modern signature timestamp, wrong endpoint, or a payload/body alteration.
+- Next diagnostic: inspect the specific new delivery attempt's destination hostname and attempt timestamp, and identify which signature header was sent (header names only; do not expose signature values). If Legacy `x-paystack-signature` was sent to the current `dg06mb4ad` deployment, confirm in Vercel's Preview environment that `PAYSTACK_SECRET_KEY` is the Test Mode API secret from the same Paystack account/mode that generated the event. Do not rotate either secret or patch code without this evidence.
+- Checkout/order creation flags remain false; no Production changes; PR #4 remains open/unmerged.
+
+
+## 2026-12-12 — Paystack API secret update and redeployment target mismatch
+
+- User confirmed the Preview `PAYSTACK_SECRET_KEY` was edited and a redeployment was triggered.
+- Read-only Vercel environment metadata confirms Preview `PAYSTACK_SECRET_KEY` `updatedAt=1797036565630`; no secret value was decrypted or inspected. `PAYSTACK_WEBHOOK_SECRET` was not changed.
+- The newest deployment after the edit is `dpl_9mJqYfZgcRYuMCHkCVaWzoHB9xFX`, READY, but its source metadata identifies branch `main`, SHA `8d93508c20dd87a1a643206d1c9c55ea727e22df` (initial repository commit), not the Paystack-tested integration source `72119e22482ca161e98ef73bc4d76dcb503c4337`. This deployment is not accepted as the current webhook verifier deployment.
+- Attempted to create a fresh Preview deployment from `integration/release-reconciliation` at exact tested SHA `72119e22482ca161e98ef73bc4d76dcb503c4337`. Vercel rejected the deployment with HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No new deployment was created; no quota, billing, or plan setting was changed.
+- Current tested Preview deployment `dpl_H33DWKm7awrFXp9WJsaCxM2HyTKy` remains READY but predates the API-secret edit. A new deployment from the correct tested SHA is required before the next Paystack Legacy event test.
+- Payment/order flags remain false; no test event was sent, no checkout/order/email was created, and no Production deployment or database change occurred.
+
+
+## 2026-12-12 — Paystack fix redeployed after quota clearance
+
+- Created fresh Preview deployment `dpl_DuffZ4cjAoF4Y8oEMK7dvo8VDnJb`, URL `https://nexsora-storefront-f6xdte11u-nexora-apparel.vercel.app`.
+- Deployment reached **READY** with exact tested source SHA `72119e22482ca161e98ef73bc4d76dcb503c4337` from `integration/release-reconciliation`. Vercel metadata confirms the Paystack dual-header verifier commit.
+- HTTP smoke checks: storefront `/` = 200; Store Manager `/admin` = 200; Paystack webhook GET = expected 405 with `Allow: POST`; `/api/checkout-status` = 200 with `enabled=false`, `orderCreationReady=false`, `checkoutReady=false`, `canSubmitOrder=false`; Paystack and Flutterwave both remain preparing.
+- This deployment was created after the Preview environment secret update, so it inherits the updated Preview configuration. Secret values were not retrieved.
+- New Paystack webhook destination for Test Mode: `https://nexsora-storefront-f6xdte11u-nexora-apparel.vercel.app/api/webhooks/paystack`.
+- Next: generate a fresh Paystack Test Mode event and verify the delivery attempt targets the new hostname. Do not resend exhausted events. A standalone payment-link event tests signature acceptance only, not NEXSORA order reconciliation.
+- No Production deployment/domain change, database migration/import, checkout activation, order creation, email send, or PR merge occurred. PR #4 remains open/unmerged.
+
+
+## 2026-12-12 — Paystack webhook rejection diagnostics
+
+- Added a non-sensitive diagnostic helper that reports raw-body presence/byte count, presence of modern and legacy signature headers, configured-secret presence, and independent cryptographic validity results. It never logs request bodies, signature values, secret values, customer details, or payment identifiers.
+- Updated the Paystack webhook handler to emit the diagnostic object only when signature verification fails; the public response remains the generic HTTP 401.
+- Commits: adapter `774c5ce1f0d486b24fb0b08bde18d84176ec356a`; handler `be1223a98d9e079fd34f532e43037a69df56a51e`.
+- GitHub Actions validation: PR run `48949533474` and push run `48949530364`, both successful; full Node test suite **82 passed, 0 failed, 0 skipped**, syntax checks and relative imports across 36 server files passed.
+- Preview deployment `dpl_CKVNhXfRcwCy2ac8n1JE8AndtEV2` READY from exact integration SHA `be1223a98d9e079fd34f532e43037a69df56a51e`; URL `https://nexsora-storefront-2qc5jkofn-nexora-apparel.vercel.app`. Preview only; no Production deployment or domain change.
+- Next diagnostic: deliver one fresh Paystack Test Mode event to this exact Preview endpoint, then inspect Vercel runtime logs for `paystack_webhook_signature_rejected`. Interpret only the boolean fields; do not retrieve or share secrets, signatures, or customer payloads.
+- Checkout/order-creation flags remain disabled. This instrumentation is not a signature acceptance pass; the payment gate remains closed until a fresh signed event is accepted and reconciliation tests pass.
+
+## 2026-12-12 — Paystack raw-body failure isolated and parser correction deployed to Preview
+- Runtime evidence from diagnostic deployment `dpl_CKVNhXfRcwCy2ac8n1JE8AndtEV2` showed `POST /api/webhooks/paystack` rejected because `rawBodyPresent=false` and `rawBodyBytes=0`, while both signature headers and both Preview secret configuration-presence checks were true. Both signature checks consequently failed. This establishes a raw-body capture defect as the immediate rejection cause; it does not establish that either configured key matches the originating Paystack Test Mode account.
+- Corrected `api/index.js` parser behavior: it no longer returns early solely because `req.body` is populated; it preserves Buffer/string bodies, otherwise attempts to consume the request stream, and only serializes an already-parsed object if the stream yields no bytes.
+- Source commit: `d9fd7927c4952177f91e5dc6ee0f8f8249a39ed4`.
+- Preview deployment initiated: `dpl_9gZ9mXS5hbrJMHsWUHZxt4PKBiLP`, URL `nexsora-storefront-6p7x681ut-nexora-apparel.vercel.app`. Initial deployment state was INITIALIZING; final readiness and webhook acceptance remain unverified.
+- No Production deployment, Production environment, custom domain, DNS, checkout flag, or database state changed.
+- Release gate remains closed until the new Preview deployment is READY, a fresh signed Paystack Test Mode event records `rawBodyPresent=true` and one signature validator returns true, and reconciliation returns HTTP 200.
+
+
+## 2026-12-12 — Paystack 404 reconciliation diagnosis and checkout gate audit
+
+- User supplied a Paystack webhook response: HTTP 404 `payment_attempt_not_found`. This is distinct from the earlier signature rejection. The webhook handler reached reference lookup/reconciliation; the 404 means the supplied provider reference has no matching NEXSORA payment attempt.
+- The supplied successful Paystack Test Mode event was generated from a standalone Paystack payment link, not from NEXSORA checkout. It therefore did not create an NEXSORA order or payment_attempt row and is not a valid order-reconciliation test.
+- Read-only Neon Preview audit on branch `br-orange-breeze-awq3191t`: `orders=0`, `payment_attempts=0`; the payment_attempts schema and provider-reference lookup columns are present. Catalogue currently has 7 products, 6 published.
+- Preview deployment `dpl_9gZ9mXS5hbrJMHsWUHZxt4PKBiLP` is READY at source SHA `d9fd7927c4952177f91e5dc6ee0f8f8249a39ed4`. GET `/api/checkout-status` returns HTTP 200 with `enabled=false`, `orderCreationReady=false`, `checkoutReady=false`, `canSubmitOrder=false`; Paystack and Flutterwave remain disabled.
+- Vercel Preview environment metadata confirms `NEXSORA_ORDER_CREATION_READY=false`, `NEXSORA_CHECKOUT_READY=false`, and `PAYSTACK_NGN_ENABLED=false`. Secret values were not decrypted. No flags were changed.
+- Audited checkout sequence: server prices catalogue lines, persists order + line snapshots + payment_attempt atomically, initializes provider checkout with the persisted `nxp-` Paystack reference, then stores the checkout URL. Reconciliation queries `payment_attempts.provider_reference`, verifies provider/amount/currency against provider API, and only then marks order paid.
+- Current integration branch head `9b016b56cf8fcc5c9799887484f670511fc09347`; PR #4 remains open, mergeable, and unmerged. CI run `48949993530`, job `150554644260`: syntax/import checks and complete Node suite **82 passed, 0 failed, 0 skipped**.
+- No new order/payment attempt, provider charge, email, Preview environment change, Production migration, Production deployment, or domain change was performed.
+- Next gate: a genuine NEXSORA-originated Preview checkout must create an `nxp-` payment reference and matching pending order/payment_attempt before Paystack test payment. The current Preview release flags intentionally block that flow. Do not enable checkout/provider flags or Production gates without explicit release approval; standalone Paystack payment-link events may only test webhook signature handling and must not be used as reconciliation tests.
+
+## 2026-12-12 — Paystack and Flutterwave webhook reconciliation verified
+
+- Owner supplied the actual Paystack Preview webhook response for an existing NEXSORA order: `{"ok":true,"payment":"verified","duplicate":true,"orderId":"417d5ee6-62e8-4735-945a-3abc6c372a0b"}`. This confirms signature/handler acceptance, provider payment verification, and idempotent duplicate handling for the existing order. No second payment or new order was required.
+- Flutterwave's existing Test Mode order `NX-20261212-7931A6B0F0` was already confirmed paid, with one successful payment attempt; a repeat webhook was observed in Preview runtime logs as `duplicate:true`. The concurrency regression fix distinguishes same-transaction duplicate delivery from a conflicting transaction ID.
+- Paystack and Flutterwave sandbox checkout and webhook reconciliation scenarios are therefore verified on Preview for the tested cases. This does not certify Live Mode, settlement, refunds, chargebacks, or Production readiness.
+- Latest engineering Preview deployment: `dpl_BMxHVPu8S2YhCN365uqmZzZnHVc7`, READY, branch `engineering/preview-sandbox-checkout`, source SHA `a5e3930472e90aeb512b938712753ea9c059aec3`; URL: https://nexsora-storefront-hpaede1t0-nexora-apparel.vercel.app.
+- GitHub Actions push validation run `49022769901` (run #645) for the same source SHA completed SUCCESS. Pull-request-event lookup returned no run; the successful push run is the recorded CI evidence.
+- PR #4 remains open/unmerged. Its description contains obsolete earlier webhook instructions and deployment details and must be reconciled with the current Preview evidence before release review.
+- PR #5 remains draft and scoped to Preview-only Paystack sandbox checkout. It is not approved for merge.
+- No Production deployment, domain/DNS change, Production database migration/import, Live payment activation, checkout release switch, email sending, or PR merge occurred.
+- Next: reconcile PR #4's stale description and compare the PR head/base commits against the verified engineering Preview branch; inspect all release gates before any merge or Production action. Keep Production fail-closed.
