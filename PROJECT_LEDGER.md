@@ -1782,3 +1782,7 @@ Updated: 2026-12-12
 - Vercel Preview deployment for commit `66324ac4d09e6d70d3c5fcf26877cb52ea14d4b5` is `READY`: `https://nexsora-storefront-4wajurihw-nexora-apparel.vercel.app`.
 - This removes the need for a Neon branch to perform repeatable clean-baseline migration integration tests at PostgreSQL 18. It does **not** prove behavior against Neon-specific integration settings or the existing populated Preview dataset, and it does not resolve the hidden Production endpoint-to-branch mapping. No Neon branch, database, Production environment, DNS, payment setting, or customer data was changed.
 - Release decision remains **NO-GO for Production migration** until the actual Production database identity is independently proven, a restorable backup/recovery path is verified, and separate release authorization is given.
+
+
+- Follow-up hardening: the migration integration script now also runs the repository's read-only `docs/migration-state-classifier.sql` after applying the chain and requires the sequence result `applied_and_verified`. GitHub Actions run #685 passed both `syntax` and `migration-postgres`; the classifier reported migrations 0005–0014 individually as `applied_and_verified` and the ordered sequence as `applied_and_verified`.
+- Follow-up commit: `3f44f22c8c63674fe88957ac077a38a0d7788361`. Its Vercel Preview deployment is `READY`: `https://nexsora-storefront-1wzf6pd0e-nexora-apparel.vercel.app`.
