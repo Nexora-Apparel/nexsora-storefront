@@ -170,4 +170,13 @@ WHERE table_schema='public'
   );
 SQL
 
+
+echo "Running the read-only migration-state classifier against the migrated CI database."
+classifier_output="$(psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -f "$ROOT/docs/migration-state-classifier.sql")"
+printf '%s\n' "$classifier_output"
+if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$classifier_output"; then
+  echo "Migration-state classifier did not confirm the complete ordered chain." >&2
+  exit 1
+fi
+
 echo "All 14 migrations and their integration postconditions passed."
