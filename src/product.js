@@ -1,0 +1,304 @@
+import { mountWhatsAppContact } from "./lib/whatsapp.js";
+
+import { loadActiveProducts, getProductBySlug, formatUsd } from "./data/products.js";
+import { addToCart } from "./lib/cart.js";
+import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
+
+const content = document.querySelector("#product-detail-content");
+const unavailable = document.querySelector("#product-unavailable");
+const year = document.querySelector("#year");
+if (year) year.textContent = String(new Date().getFullYear());
+
+let cart = readCart();
+const updateCartCount = () => {
+  document.querySelectorAll(".cart-count").forEach((node) => {
+    node.textContent = String(getCartItemCount(cart));
+  });
+};
+updateCartCount();
+subscribeToCart((next) => { cart = next; updateCartCount(); });
+
+loadActiveProducts().then(() => {
+const slug = new URLSearchParams(location.search).get("slug");
+  const product = slug ? getProductBySlug(slug) : null;
+  
+  if (!product) {
+    unavailable.hidden = false;
+  } else {
+    document.title = `${product.name} — NEXSORA`;
+    const layout = document.createElement("div");
+    layout.className = "product-detail-grid";
+  
+    const visual = document.createElement("div");
+    visual.className = "product-detail-image";
+    const galleryImages = Array.isArray(product.images) && product.images.length
+      ? product.images.filter((item) => item && typeof item.url === "string" && /^https:\/\//i.test(item.url))
+      : [{ url: product.image, alt: product.imageAlt }];
+    const image = document.createElement("img");
+    image.src = galleryImages[0]?.url || product.image;
+    image.alt = galleryImages[0]?.alt || product.imageAlt || product.name;
+    image.fetchPriority = "high";
+    image.loading = "eager";
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      visual.classList.add("product-image-fallback");
+    }, { once: true });
+    visual.append(image);
+    if (galleryImages.length > 1) {
+      const thumbnails = document.createElement("div");
+      thumbnails.className = "product-gallery-thumbnails";
+      thumbnails.setAttribute("aria-label", "Product images");
+      galleryImages.forEach((item, index) => {
+        const thumbnail = document.createElement("button");
+        thumbnail.type = "button";
+        thumbnail.className = "product-gallery-thumbnail";
+        thumbnail.setAttribute("aria-label", `Show product image ${index + 1}`);
+        thumbnail.setAttribute("aria-pressed", String(index === 0));
+        const thumbImage = document.createElement("img");
+        thumbImage.src = item.url;
+        thumbImage.alt = "";
+        thumbImage.loading = "lazy";
+        thumbImage.addEventListener("error", () => { thumbnail.hidden = true; }, { once: true });
+        thumbnail.append(thumbImage);
+        thumbnail.addEventListener("click", () => {
+          image.hidden = false;
+          visual.classList.remove("product-image-fallback");
+          image.src = item.url;
+          image.alt = item.alt || product.name;
+          thumbnails.querySelectorAll("button").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button === thumbnail));
+          });
+        });
+        thumbnails.append(thumbnail);
+      });
+      visual.append(thumbnails);
+    }
+  
+    const info = document.createElement("div");
+    info.className = "product-detail-info";
+    const category = document.createElement("p");
+    category.className = "eyebrow";
+    category.textContent = product.category.replace("-", " ");
+    const name = document.createElement("h1");
+    name.textContent = product.name;
+    const price = document.createElement("p");
+    price.className = "product-detail-price";
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    let selectedVariant = variants[0] || null;
+    const optionLabel = document.createElement("label");
+    optionLabel.className = "product-variant-label";
+    optionLabel.textContent = "Choose an option";
+    const optionSelect = document.createElement("select");
+    optionSelect.className = "product-variant-select";
+    optionSelect.setAttribute("aria-label", "Choose a product option");
+    for (const variant of variants) {
+      const option = document.createElement("option");
+      option.value = variant.id; option.textContent = variant.label; optionSelect.append(option);
+    }
+    if (variants.length) { optionSelect.value = selectedVariant.id; optionLabel.append(optionSelect); }
+    const renderPrice = () => {
+      const currentPrice = selectedVariant ? selectedVariant.priceUsdCents : product.priceUsdCents;
+      const compareAt = selectedVariant ? selectedVariant.compareAtUsdCents : product.compareAtUsdCents;
+      price.replaceChildren(document.createTextNode(formatUsd(currentPrice)));
+      if (Number.isInteger(compareAt) && compareAt > currentPrice) {
+        const comparePrice = document.createElement("del");
+        comparePrice.className = "product-detail-compare-price";
+        comparePrice.textContent = formatUsd(compareAt);
+        comparePrice.style.cssText = "display:inline-block;margin-left:10px;color:#85877f;font-size:13px;font-weight:400";
+        price.append(comparePrice);
+      }
+      const status = selectedVariant ? selectedVariant.stockStatus : product.stockStatus;
+      stock.textContent = status === "in-stock" ? "In stock" : status === "out-of-stock" ? "Out of stock" : "Available for preorder";
+      add.disabled = status !== "in-stock";
+      add.textContent = status === "in-stock" ? "Add to bag" : status === "out-of-stock" ? "Out of stock" : "Pre-order unavailable";
+    };
+    const description = document.createElement("div");
+    description.className = "product-detail-description";
+    const descriptionText = String(product.description || "").trim();
+    const descriptionLines = descriptionText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const introParts = [];
+    const bulletItems = [];
+    let hasFeaturesHeading = false;
+
+    for (const line of descriptionLines.length ? descriptionLines : [descriptionText]) {
+      const segments = line.split(/\s+-\s+/).map((part) => part.trim()).filter(Boolean);
+      const lineStartsWithBullet = /^[-–—]\s*/.test(line);
+      const parts = lineStartsWithBullet
+        ? [line.replace(/^[-–—]\s*/, "")]
+        : segments;
+
+      for (const rawPart of parts) {
+        const part = rawPart.replace(/^[-–—]\s*/, "").trim();
+        if (!part) continue;
+        if (/^features\s*:?$/i.test(part)) {
+          hasFeaturesHeading = true;
+        } else if (lineStartsWithBullet || segments.length > 1) {
+          bulletItems.push(part);
+        } else {
+          introParts.push(part);
+        }
+      }
+    }
+
+    if (introParts.length) {
+      const intro = document.createElement("p");
+      intro.textContent = introParts.join(" ");
+      description.append(intro);
+    }
+    if (hasFeaturesHeading) {
+      const heading = document.createElement("p");
+      heading.className = "product-description-features-heading";
+      const strong = document.createElement("strong");
+      strong.textContent = "Features";
+      heading.append(strong);
+      description.append(heading);
+    }
+    if (bulletItems.length) {
+      const list = document.createElement("ul");
+      bulletItems.forEach((item) => {
+        const entry = document.createElement("li");
+        entry.textContent = item.replace(/^[-–—]\s*/, "").trim();
+        list.append(entry);
+      });
+      description.append(list);
+    }
+    const stock = document.createElement("p");
+    stock.className = "product-stock";
+    stock.textContent = product.stockStatus === "in-stock" ? "In stock" : product.stockStatus === "out-of-stock" ? "Out of stock" : "Available for preorder";
+    const add = document.createElement("button");
+    add.className = "primary-link product-detail-add";
+    add.type = "button";
+    add.addEventListener("click", () => {
+      cart = writeCart(addToCart(cart, product.id, 1, selectedVariant?.id || null));
+      updateCartCount();
+      add.textContent = "Added to bag";
+    });
+    if (variants.length) {
+      optionSelect.addEventListener("change", () => {
+        selectedVariant = variants.find(variant => variant.id === optionSelect.value) || null;
+        renderPrice();
+      });
+    }
+    info.append(category, name, price);
+    if (variants.length) info.append(optionLabel);
+    const trust = document.createElement("ul");
+    trust.className = "product-trust-badges";
+    trust.setAttribute("aria-label", "Shopping information");
+    ["International shipping options", "Thoughtfully selected", "USD checkout coming soon"].forEach((label) => {
+      const badge = document.createElement("li");
+      badge.textContent = label;
+      trust.append(badge);
+    });
+    info.append(description, stock, add, trust);
+    renderPrice();
+    layout.append(visual, info);
+    content.append(layout);
+    loadProductReviews(product);
+  }
+});
+
+mountWhatsAppContact();
+
+
+// Public product reviews: only owner-approved submissions are rendered.
+const reviewsSection=document.querySelector("#product-reviews");
+const reviewsSummary=document.querySelector("#reviews-summary");
+const reviewsList=document.querySelector("#reviews-list");
+const reviewForm=document.querySelector("#review-form");
+const reviewFormMessage=document.querySelector("#review-form-message");
+const reviewSubmit=document.querySelector("#review-submit");
+
+function reviewNode(tag,className,text){
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ if(text!==undefined)node.textContent=text;
+ return node;
+}
+function renderPublicReviews(data){
+ reviewsSummary.replaceChildren();
+ const average=Number(data.average_rating||0);
+ const count=Number(data.review_count||0);
+ const score=reviewNode("strong","reviews-average",count?average.toFixed(1):"—");
+ const stars=reviewNode("span","review-stars",count?"★".repeat(Math.round(average))+"☆".repeat(5-Math.round(average)):"No ratings yet");
+ const total=reviewNode("small","reviews-total",count+" "+(count===1?"review":"reviews"));
+ reviewsSummary.append(score,stars,total);
+ reviewsList.replaceChildren();
+ if(!data.reviews?.length){
+  reviewsList.append(reviewNode("p","reviews-empty","No published reviews yet. Be the first to share your experience."));
+  return;
+ }
+ for(const review of data.reviews){
+  const card=reviewNode("article","public-review");
+  const head=reviewNode("div","public-review-head");
+  const customer=reviewNode("strong","",review.customer_name);
+  const date=reviewNode("time","",new Date(review.created_at).toLocaleDateString());
+  const rating=reviewNode("span","review-stars","★".repeat(review.rating)+"☆".repeat(5-review.rating));
+  const text=reviewNode("p","public-review-copy",review.review_text);
+  head.append(customer,date);
+  card.append(head,rating,text);
+  if(review.verified_purchase)card.append(reviewNode("span","verified-review","Verified purchase"));
+  if(review.owner_reply){
+   const reply=reviewNode("div","owner-review-reply");
+   reply.append(reviewNode("strong","","NEXSORA response"),reviewNode("p","",review.owner_reply));
+   card.append(reply);
+  }
+  reviewsList.append(card);
+ }
+}
+async function loadProductReviews(product){
+ reviewsSection.hidden=false;
+ try{
+  const response=await fetch("/api/reviews?slug="+encodeURIComponent(product.slug),{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("reviews_unavailable");
+  const data=await response.json();
+  if(!data.ok)throw new Error("reviews_unavailable");
+  renderPublicReviews(data);
+  reviewForm.dataset.productId=data.productId;
+ }catch(_error){
+  reviewsSummary.textContent="Ratings temporarily unavailable";
+  reviewsList.textContent="Published reviews could not be loaded right now.";
+  reviewForm.hidden=true;
+ }
+}
+reviewForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const productId=reviewForm.dataset.productId;
+ if(!productId)return;
+ const formData=new FormData(reviewForm);
+ const payload={
+  productId,
+  name:String(formData.get("name")||""),
+  email:String(formData.get("email")||""),
+  rating:Number(formData.get("rating")),
+  reviewText:String(formData.get("reviewText")||""),
+  website:String(formData.get("website")||"")
+ };
+ reviewSubmit.disabled=true;
+ reviewSubmit.textContent="Submitting…";
+ reviewFormMessage.textContent="";
+ try{
+  const response=await fetch("/api/reviews",{
+   method:"POST",credentials:"same-origin",
+   headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify(payload)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   const messages={
+    400:"Check the form. Reviews must contain at least 20 characters.",
+    403:"Please reload this page and submit your review again.",
+    404:"This product is no longer available for reviews.",
+    409:"A review from this email address was already submitted for this product recently.",
+    429:"Too many submissions. Please try again in about an hour."
+   };
+   throw new Error(messages[response.status]||"Your review could not be submitted. Try again later.");
+  }
+  reviewForm.reset();
+  reviewFormMessage.textContent="Review received. It is pending moderation and will appear if approved.";
+ }catch(error){
+  reviewFormMessage.textContent=error.message||"Your review could not be submitted. Try again later.";
+ }finally{
+  reviewSubmit.disabled=false;
+  reviewSubmit.innerHTML='Submit review <span aria-hidden="true">↗</span>';
+ }
+});

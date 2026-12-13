@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <meta name="description" content="Explore the NEXSORA collection of thoughtfully selected everyday essentials.">
+  <title>Shop the collection — NEXSORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/storefront.css">
+  <link rel="stylesheet" href="/src/styles/catalogue.css">
+  <script type="module" src="/src/shop.js"></script>
+  <script type="module" src="/src/navigation.js"></script>
+</head>
+<body class="catalogue-page">
+  <div class="announcement">Thoughtful finds for everyday living <span aria-hidden="true">✳</span> Made for your everyday</div>
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="NEXSORA home">NEXSORA<span>.</span></a>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="/shop/">Shop</a><a href="/#our-approach">Our approach</a><a href="/#newsletter">Stay in the loop</a>
+    </nav>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag <span class="cart-count">0</span></a><button class="menu-trigger" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div>
+  </header>
+  <main>
+    <section class="catalogue-intro section-wrap">
+      <p class="eyebrow">THE NEXSORA EDIT</p>
+      <h1>Useful things.<br><em>Considered choices.</em></h1>
+      <p>Thoughtfully selected essentials for the spaces, routines, and moments that make up everyday life.</p>
+    </section>
+    <section class="catalogue section-wrap" aria-labelledby="catalogue-title">
+      <div class="catalogue-toolbar">
+        <h2 id="catalogue-title">The collection</h2>
+        <label class="filter-label" for="category-filter">Filter by
+          <select id="category-filter">
+            <option value="all">All collections</option>
+            <option value="home">Home essentials</option>
+            <option value="lifestyle">Lifestyle finds</option>
+            <option value="personal-care">Personal care</option>
+          </select>
+        </label>
+      </div>
+      <p class="catalogue-count" id="catalogue-count" aria-live="polite"></p>
+      <div class="product-grid" id="product-grid"></div>
+      <div class="catalogue-empty" id="catalogue-empty" hidden>
+        <span class="empty-mark">N.</span>
+        <p class="eyebrow">THE FIRST EDIT IS IN PROGRESS</p>
+        <h2>Good things take<br><em>a little consideration.</em></h2>
+        <p>We’re preparing the first NEXSORA collection. Products will appear here once their details, pricing, imagery, and availability have been verified.</p>
+        <a class="primary-link" href="/#newsletter">Follow the launch <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+  <div class="footer-main">
+    <section class="footer-brand" aria-label="NEXSORA">
+      <a class="footer-wordmark" href="/" aria-label="NEXSORA home">NEXSORA<span>.</span></a>
+      <p>Thoughtful everyday essentials designed for calmer, better living.</p>
+      <a class="footer-email" href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>
+    </section>
+    <nav class="footer-column" aria-label="Shop">
+      <h2>Shop</h2>
+      <a href="/shop/">Shop All</a>
+      <a href="/shop/?category=home">Home Essentials</a>
+      <a href="/shop/?category=lifestyle">Lifestyle Finds</a>
+      <a href="/shop/?category=personal-care">Personal Care</a>
+    </nav>
+    <nav class="footer-column" aria-label="Customer Care">
+      <h2>Customer Care</h2>
+      <a href="/track-order/">Track your order</a>
+      <a href="/policies/#shipping">Shipping &amp; Delivery</a>
+      <a href="/policies/#returns">Returns &amp; Refunds</a>
+      <a href="/policies/#privacy">Privacy Policy</a>
+      <a href="/policies/#terms">Terms of Service</a>
+      <a href="/faq/">FAQs</a>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <p class="footer-payments">USD ($) pricing <span aria-hidden="true">•</span> International checkout coming soon</p>
+    <p class="footer-copyright">© 2026 NEXSORA. All rights reserved.</p>
+  </div>
+</footer>
+  <div class="mobile-menu" hidden>
+    <a href="/shop/">Shop</a><a href="/#our-approach">Our approach</a><a href="/#newsletter">Stay in the loop</a>
+  </div>
+</body>
+</html>

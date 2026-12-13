@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Product details — NEXSORA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/storefront.css">
+  <link rel="stylesheet" href="/src/styles/catalogue.css">
+  <script type="module" src="/src/product.js"></script>
+  <script type="module" src="/src/navigation.js"></script>
+</head>
+<body>
+  <div class="announcement">Thoughtful finds for everyday living <span aria-hidden="true">✳</span> Made for your everyday</div>
+  <header class="site-header">
+    <a class="wordmark" href="/">NEXSORA<span>.</span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/#our-approach">Our approach</a></nav>
+    <div class="header-actions"><span class="currency-label">USD $</span><a class="cart-trigger" href="/cart/">Bag <span class="cart-count">0</span></a><button class="menu-trigger" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div>
+  </header>
+  <div class="mobile-menu" hidden>
+    <a href="/shop/">Shop</a><a href="/">Home</a><a href="/policies/">Policies</a><a href="/faq/">FAQs</a>
+  </div>
+  <main class="product-detail section-wrap">
+    <a class="back-link" href="/shop/">← Back to the collection</a>
+    <div id="product-detail-content" aria-live="polite"></div>
+    <section class="product-reviews" id="product-reviews" hidden aria-labelledby="reviews-heading">
+      <div class="reviews-heading"><div><p class="eyebrow">CUSTOMER EXPERIENCES</p><h2 id="reviews-heading">Reviews & ratings</h2></div><div class="reviews-summary" id="reviews-summary"></div></div>
+      <div class="reviews-list" id="reviews-list" aria-live="polite"></div>
+      <form class="review-form" id="review-form">
+        <div><p class="eyebrow">SHARE YOUR EXPERIENCE</p><h3>Write a product review</h3><p>Your review will be checked by our team before it appears publicly.</p></div>
+        <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Star rating<select name="rating" required><option value="">Choose a rating</option><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label>
+        <label>Your review<textarea name="reviewText" rows="5" minlength="20" maxlength="2000" placeholder="Tell other customers about your experience (20–2,000 characters)." required></textarea></label>
+        <label class="review-honeypot" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="review-form-message" id="review-form-message" role="status" aria-live="polite"></p>
+        <button class="primary-link" type="submit" id="review-submit">Submit review <span aria-hidden="true">↗</span></button>
+        <small>Submissions remain private until approved. Your email is used for moderation and is never displayed publicly. Your name and review may be displayed if approved. Verified-purchase status requires a separate verification check.</small>
+      </form>
+    </section>
+    <section class="catalogue-empty product-unavailable" id="product-unavailable" hidden>
+      <span class="empty-mark">N.</span><p class="eyebrow">PRODUCT NOT AVAILABLE</p>
+      <h1>This item isn’t<br><em>in the collection.</em></h1>
+      <p>It may have been removed or the product link may be incorrect.</p>
+      <a class="primary-link" href="/shop/">Return to the collection <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="site-footer">
+  <div class="footer-main">
+    <section class="footer-brand" aria-label="NEXSORA">
+      <a class="footer-wordmark" href="/" aria-label="NEXSORA home">NEXSORA<span>.</span></a>
+      <p>Thoughtful everyday essentials designed for calmer, better living.</p>
+      <a class="footer-email" href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>
+    </section>
+    <nav class="footer-column" aria-label="Shop">
+      <h2>Shop</h2>
+      <a href="/shop/">Shop All</a>
+      <a href="/shop/?category=home">Home Essentials</a>
+      <a href="/shop/?category=lifestyle">Lifestyle Finds</a>
+      <a href="/shop/?category=personal-care">Personal Care</a>
+    </nav>
+    <nav class="footer-column" aria-label="Customer Care">
+      <h2>Customer Care</h2>
+      <a href="/track-order/">Track your order</a>
+      <a href="/policies/#shipping">Shipping &amp; Delivery</a>
+      <a href="/policies/#returns">Returns &amp; Refunds</a>
+      <a href="/policies/#privacy">Privacy Policy</a>
+      <a href="/policies/#terms">Terms of Service</a>
+      <a href="/faq/">FAQs</a>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <p class="footer-payments">USD ($) pricing <span aria-hidden="true">•</span> International checkout coming soon</p>
+    <p class="footer-copyright">© 2026 NEXSORA. All rights reserved.</p>
+  </div>
+</footer>
+</body>
+</html>

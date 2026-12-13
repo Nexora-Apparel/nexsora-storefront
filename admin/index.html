@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#171714">
+  <title>Store Manager — NEXSORA</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+    <form class="auth-card" id="login-form">
+      <a class="brand auth-brand" href="/"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
+      <p class="eyebrow">PRIVATE OWNER ACCESS</p><h1 id="auth-title">Sign in to your store</h1>
+      <p class="auth-copy">Use the owner account created during secure setup.</p>
+      <label for="admin-email">Email address</label><input id="admin-email" name="email" type="email" autocomplete="username" required maxlength="254">
+      <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" required minlength="14">
+      <button class="primary auth-submit" type="submit">Sign in</button><p class="auth-error" id="auth-error" role="alert" hidden></p>
+      <p class="auth-footnote">Protected owner workspace · Sessions expire after 12 hours</p>
+    </form>
+    <form class="auth-card setup-card" id="setup-form" hidden>
+      <a class="brand auth-brand" href="/"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
+      <p class="eyebrow">FIRST-TIME OWNER REGISTRATION</p><h1 id="setup-title">Create your owner account</h1>
+      <p class="auth-copy">This one-time setup creates the store owner login. Keep your password private and use at least 14 characters.</p>
+      <label for="setup-token">One-time setup token</label><input id="setup-token" name="setupToken" type="password" autocomplete="off" required>
+      <label for="setup-email">Owner email address</label><input id="setup-email" name="email" type="email" autocomplete="email" required maxlength="254">
+      <label for="setup-password">Create password</label><input id="setup-password" name="password" type="password" autocomplete="new-password" required minlength="14" maxlength="200">
+      <label for="setup-confirm">Confirm password</label><input id="setup-confirm" name="confirmPassword" type="password" autocomplete="new-password" required minlength="14" maxlength="200">
+      <button class="primary auth-submit" type="submit">Create owner account</button><p class="auth-error" id="setup-error" role="alert" hidden></p>
+      <p class="auth-footnote">One-time registration · Password is stored as a secure hash</p>
+    </form>
+  </section>
+  <div class="admin-shell" id="admin-shell" hidden>
+    <aside class="sidebar" aria-label="Store manager navigation">
+      <a class="brand" href="/" aria-label="NEXSORA storefront"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav>
+        <a class="nav-item active" href="#overview" data-view="overview">Overview</a>
+        <a class="nav-item" href="#products" data-view="products">Products</a>
+        <a class="nav-item" href="#orders" data-view="orders">Orders & fulfilment</a>
+        <a class="nav-item" href="#reviews" data-view="reviews">Reviews & ratings</a>
+        <a class="nav-item" href="#messages" data-view="messages">Customer messages</a>
+        <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
+        <a class="nav-item" href="#settings" data-view="settings">Store settings</a>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Owner session <a href="/">View website ↗</a></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">NEXSORA / CONTROL CENTRE</span><h1 id="page-title">Store overview</h1></div><div class="top-actions"><span class="account-chip" id="owner-email">Owner workspace</span><button class="signout-button" id="signout-button" type="button">Sign out</button></div></header>
+      <section class="connection-alert" role="status"><span class="alert-icon">!</span><div><strong>Owner access and catalogue management are connected</strong><p>Product records, USD pricing, stock status, image uploads and publication controls are connected. Customer review submissions, moderation and owner replies are connected. Verified-purchase confirmation remains a separate check. Store policies can be managed in the Trust Centre.</p></div></section>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
+        <div class="metric-grid">
+          <article class="metric"><span>Live products</span><strong>—</strong><small>Awaiting database connection</small></article>
+          <article class="metric"><span>Orders</span><strong>—</strong><small>Verified orders awaiting fulfilment</small></article>
+          <article class="metric"><span>Reviews to answer</span><strong>—</strong><small>Customer review feed not connected</small></article>
+          <article class="metric"><span>Customer messages</span><strong>—</strong><small>Inbox not connected</small></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Store management</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick-card" data-go="products"><span class="quick-icon">＋</span><strong>Manage products</strong><small>Names, descriptions, prices, images and availability</small></button>
+          <button class="quick-card" data-go="orders"><span class="quick-icon">↗</span><strong>Orders & fulfilment</strong><small>Record supplier orders and shipment tracking</small></button>
+          <button class="quick-card" data-go="reviews"><span class="quick-icon">★</span><strong>Reviews & ratings</strong><small>Moderate genuine reviews and publish owner replies</small></button>
+          <button class="quick-card" data-go="messages"><span class="quick-icon">✉</span><strong>Customer inbox</strong><small>Handle product, delivery and order enquiries</small></button>
+          <button class="quick-card" data-go="trust"><span class="quick-icon">✓</span><strong>Trust centre</strong><small>Shipping, returns, contact and payment information</small></button>
+        </div>
+      </section>
+
+      <section class="view" id="view-products">
+        <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2><p>Create and maintain product records, USD prices, stock and publication status.</p></div><button class="primary" id="add-product-button" type="button">＋ Add product</button></div>
+        <div class="toolbar"><input id="product-search" type="search" placeholder="Search products"><select id="product-category"><option value="">All categories</option><option value="home">Home</option><option value="lifestyle">Lifestyle</option><option value="personal-care">Personal care</option></select><select id="product-status"><option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
+        <div class="verification-panel dsers-panel"><strong>DSers sourcing & fulfilment</strong><p>Export your catalogue to DSers, map each product SKU to its supplier and warehouse, then export eligible paid orders for manual review and fulfilment in DSers.</p><div class="editor-actions"><a class="secondary" href="/api/admin/dsers/export?type=products">Download product CSV</a><a class="secondary" href="/api/admin/dsers/export?type=orders">Download paid-order CSV</a></div><small>Order exports include only payment-verified orders with complete delivery details. Review shipping method, warehouse and address in DSers before placing supplier orders.</small></div>
+        <p class="inline-status" id="product-status-message" role="status" hidden></p>
+        <div class="product-table-wrap"><table class="product-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead><tbody id="product-rows"><tr><td colspan="6">Loading catalogue…</td></tr></tbody></table></div>
+        <form class="product-editor" id="product-form" hidden>
+          <div class="editor-heading"><div><p class="eyebrow">PRODUCT RECORD</p><h3 id="product-form-title">Add product</h3></div><button class="icon-close" id="close-product-form" type="button" aria-label="Close">×</button></div>
+          <input type="hidden" name="id">
+          <div class="editor-grid">
+            <label>Product name<input name="name" required maxlength="180"></label>
+            <label>URL slug<input name="slug" maxlength="160" placeholder="Generated from product name"></label>
+            <label>Category<select name="category" required><option value="home">Home</option><option value="lifestyle">Lifestyle</option><option value="personal-care">Personal care</option></select></label>
+            <label>Price (USD)<input name="price" type="number" min="0.01" step="0.01" required></label>
+            <label>Compare-at price (USD)<input name="compareAt" type="number" min="0.01" step="0.01"></label>
+            <label>Stock status<select name="stockStatus"><option value="out-of-stock">Out of stock</option><option value="in-stock">In stock</option><option value="preorder">Pre-order</option></select></label>
+            <label>Publication status<select name="publishStatus"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+            <label>Supplier reference<input name="supplierReference" maxlength="180"></label>
+            <label>Supplier cost (USD)<input name="supplierCost" type="number" min="0" step="0.01"></label>
+            <label>Supplier stock quantity (private)<input name="supplierStockQuantity" type="number" min="0" step="1" inputmode="numeric" placeholder="Only visible to you"></label>
+          </div>
+          <section class="variant-editor-panel" aria-labelledby="variant-editor-title">
+            <label class="check-line"><input type="checkbox" name="variantsEnabled" id="variants-enabled"> This product has variants (optional)</label>
+            <div id="variant-editor" hidden>
+              <div class="variant-editor-heading"><strong id="variant-editor-title">Variant options and prices</strong><p>Add each selectable option with its own price, stock status and optional SKU. Customers will choose one option before adding the product to their bag.</p></div>
+              <div id="variant-rows" class="variant-rows"></div>
+              <button class="secondary" id="add-variant-button" type="button">+ Add variant</button>
+            </div>
+          </section>
+          <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
+          <div class="image-upload-panel">
+            <strong>Product image</strong>
+            <p>Upload a JPEG, PNG or WebP image up to 3 MB. Only upload images you own or are authorised to use.</p>
+            <label class="full-label">Choose image<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <div class="editor-grid">
+              <label>Image description (alt text)<input name="imageAlt" maxlength="240" placeholder="Describe the product shown"></label>
+            </div>
+          </div>
+          <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
+          <p class="policy-editor-note">Supplier stock quantity is private and never shown to customers. Keep it updated from the supplier; it is not a reservation. Confirm variant, destination shipping and image usage rights before publishing. A product needs an image and descriptive alt text to publish.</p>
+          <p class="inline-status" id="product-form-error" role="alert" hidden></p>
+          <div class="editor-actions"><button class="secondary" id="cancel-product-form" type="button">Cancel</button><button class="primary" type="submit" id="save-product-button">Save product</button></div>
+        </form>
+      </section>
+
+      <section class="view" id="view-orders">
+        <div class="section-heading"><div><p class="eyebrow">MANUAL OPERATIONS</p><h2>Orders & fulfilment</h2><p>Manage payment-verified orders and shipment tracking. Supplier orders are placed manually outside NEXSORA; supplier references are optional.</p></div></div>
+        <div class="toolbar order-report-toolbar"><input id="order-search" type="search" placeholder="Search order number, customer or email"><select id="order-status"><option value="">All fulfilment stages</option><option value="paid">Awaiting processing</option><option value="processing">Supplier order placed</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option></select><label>From<input id="order-date-from" type="date"></label><label>To<input id="order-date-to" type="date"></label><label class="order-attention-toggle"><input id="order-attention-only" type="checkbox"> Needs attention only</label><button class="secondary" id="refresh-orders" type="button">Refresh orders</button></div>
+        <div class="metric-grid order-report-metrics" id="order-report-summary" aria-live="polite"><article class="metric"><span>Verified orders</span><strong>—</strong></article><article class="metric"><span>Order value (USD)</span><strong>—</strong></article><article class="metric"><span>Awaiting processing</span><strong>—</strong></article><article class="metric"><span>Processing / shipped / delivered</span><strong>—</strong></article></div>
+        <p class="policy-editor-note order-attention-summary" id="order-attention-summary" aria-live="polite">Fulfilment exceptions will appear here.</p>
+        <p class="inline-status" id="orders-message" role="status" hidden></p>
+        <div id="order-list"><div class="empty-state"><h3>Loading orders…</h3></div></div>
+        <div class="order-pagination"><span id="order-page-status" aria-live="polite">Page 1</span><div><button class="secondary" id="order-prev-page" type="button" disabled>Previous</button><button class="secondary" id="order-next-page" type="button" disabled>Next</button></div></div>
+        <p class="policy-editor-note">Only orders with verified payment appear here. Supplier references are optional and are never required to process, ship or complete an order. Saving fulfilment details does not send emails or place supplier orders. Never enter card details or passwords in fulfilment notes.</p>
+      </section>
+
+      <section class="view" id="view-reviews">
+        <div class="section-heading"><div><p class="eyebrow">CUSTOMER VOICE</p><h2>Reviews & ratings</h2><p>Review moderation, star ratings and public owner responses.</p></div></div>
+        <div class="review-policy"><strong>Review integrity is built in</strong><p>Only real customer submissions will count toward ratings. Verified-purchase labels will be shown only when an order can be matched. Reviews cannot be fabricated, silently rewritten or selectively inflated.</p></div>
+        <div class="toolbar review-toolbar">
+          <input id="review-search" type="search" placeholder="Search customer or product">
+          <select id="review-status"><option value="">All statuses</option><option value="pending">Pending</option><option value="flagged">Flagged</option><option value="published">Published</option><option value="rejected">Rejected</option></select>
+          <select id="review-rating"><option value="0">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+        </div>
+        <p class="inline-status" id="review-message" role="status" hidden></p>
+        <div class="review-list" id="review-list"><div class="empty-state"><span>☆</span><h3>Loading reviews</h3><p>Retrieving customer submissions from the store database.</p></div></div>
+      </section>
+
+      <section class="view" id="view-messages">
+        <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>A shared inbox for customer enquiries and order support.</p></div></div>
+        <div class="empty-state"><span>✉</span><h3>Customer inbox awaiting connection</h3><p>The inbox will support customer identity and order context, message history, status, internal notes and replies. Email or WhatsApp replies will be sent only after the relevant channel is configured and verified.</p></div>
+      </section>
+
+      <section class="view" id="view-trust">
+        <div class="section-heading"><div><p class="eyebrow">BUYER CONFIDENCE</p><h2>Trust centre</h2><p>Write and publish the store information customers need before ordering. Unpublished drafts stay private.</p></div></div>
+        <div class="trust-status-grid" id="trust-policy-status" aria-live="polite"><p>Loading policy status…</p></div>
+        <form class="policy-editor" id="policy-form">
+          <div class="editor-heading"><div><p class="eyebrow">POLICY EDITOR</p><h3>Edit store information</h3></div></div>
+          <label>Policy section<select id="policy-key" name="policyKey">
+            <option value="shipping">Shipping & delivery</option><option value="returns">Returns & refunds</option>
+            <option value="contact">Contact & customer support</option><option value="privacy">Privacy notice</option><option value="terms">Terms of service</option>
+          </select></label>
+          <label>Customer-facing title<input id="policy-title" name="title" required maxlength="120"></label>
+          <label>Policy content<textarea id="policy-body" name="body" rows="12" maxlength="15000" placeholder="Write only confirmed store rules, fees, timeframes and contact details. Do not publish estimates or promises that have not been verified."></textarea></label>
+          <label class="check-line"><input id="policy-published" name="isPublished" type="checkbox"> Publish this policy on the public website</label>
+          <p class="policy-editor-note">Publishing requires at least 40 characters. Drafts are private. You are responsible for confirming that policy wording is accurate and legally appropriate.</p>
+          <p class="inline-status" id="policy-message" role="status" hidden></p>
+          <div class="editor-actions"><button class="primary" id="save-policy-button" type="submit">Save policy</button></div>
+        </form>
+        <div class="trust-grid">
+          <article><span>01</span><h3>Payment transparency</h3><p>Checkout remains disabled until Paystack USD acceptance and settlement are verified.</p><em>Verification pending</em></article>
+          <article><span>02</span><h3>Genuine customer ratings</h3><p>Only authentic customer submissions can contribute to public product ratings.</p><em>Review system not connected</em></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="section-heading"><div><p class="eyebrow">HOMEPAGE CONTENT</p><h2>Homepage images</h2><p>Upload and replace the main homepage hero image and the three collection-card images. Changes appear on the public homepage after saving.</p></div></div>
+        <form class="product-editor homepage-media-editor" id="homepage-media-form">
+          <div class="image-upload-panel" data-homepage-slot="hero"><strong>Homepage hero image</strong><p>Wide landscape image recommended (16:9). JPEG, PNG or WebP, up to 3 MB.</p><label class="full-label">Choose hero image<input name="heroImage" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="full-label">Image description<input name="heroAlt" maxlength="240" value="NEXSORA everyday essentials" required></label><img id="hero-image-preview" class="homepage-image-preview" alt="Current homepage hero preview" hidden><button class="table-action danger homepage-remove-image" type="button" data-remove-homepage-image="hero" hidden>Remove saved image</button></div>
+          <div class="editor-grid">
+            <div class="image-upload-panel" data-homepage-slot="home"><strong>Home essentials card</strong><p>Collection card image.</p><label class="full-label">Choose image<input name="homeImage" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="full-label">Image description<input name="homeAlt" maxlength="240" value="Home essentials collection" required></label><img id="home-image-preview" class="homepage-image-preview" alt="Current home collection preview" hidden><button class="table-action danger homepage-remove-image" type="button" data-remove-homepage-image="home" hidden>Remove saved image</button></div>
+            <div class="image-upload-panel" data-homepage-slot="lifestyle"><strong>Lifestyle finds card</strong><p>Collection card image.</p><label class="full-label">Choose image<input name="lifestyleImage" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="full-label">Image description<input name="lifestyleAlt" maxlength="240" value="Lifestyle finds collection" required></label><img id="lifestyle-image-preview" class="homepage-image-preview" alt="Current lifestyle collection preview" hidden><button class="table-action danger homepage-remove-image" type="button" data-remove-homepage-image="lifestyle" hidden>Remove saved image</button></div>
+            <div class="image-upload-panel" data-homepage-slot="care"><strong>Personal care card</strong><p>Collection card image.</p><label class="full-label">Choose image<input name="careImage" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="full-label">Image description<input name="careAlt" maxlength="240" value="Personal care collection" required></label><img id="care-image-preview" class="homepage-image-preview" alt="Current personal care preview" hidden><button class="table-action danger homepage-remove-image" type="button" data-remove-homepage-image="care" hidden>Remove saved image</button></div>
+          </div>
+          <p class="inline-status" id="homepage-media-message" role="status" hidden></p>
+          <div class="editor-actions"><button class="primary" id="save-homepage-media" type="submit">Save homepage images</button></div>
+        </form>
+        <div class="section-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>Store settings</h2><p>Core store configuration and owner access.</p></div></div>
+        <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Active · protected server-side sessions</span></div><div><strong>Payment status</strong><span>Checkout disabled pending Paystack USD verification</span></div></div>
+      </section>
+      <footer> NEXSORA STORE MANAGER <span>Private owner tools · Never share admin credentials</span></footer>
+    </main>
+  </div>
+</body>
+</html>
