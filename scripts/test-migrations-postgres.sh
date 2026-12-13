@@ -11,13 +11,15 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 14 ]]; then
-  echo "Expected exactly 14 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 15 ]]; then
+  echo "Expected exactly 15 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
+git cat-file -e "$PINNED_COMMIT^{commit}" || { echo "Pinned migration source commit is unavailable." >&2; exit 1; }
+
 echo "Verifying migration source against pinned commit $PINNED_COMMIT"
-for name in "${MIGRATIONS[@]}"; do
+for name in "${MIGRATIONS[@]:0:14}"; do
   relative="database/migrations/$name"
   expected="$(git rev-parse "$PINNED_COMMIT:$relative")"
   actual="$(git hash-object "$relative")"
@@ -29,7 +31,7 @@ for name in "${MIGRATIONS[@]}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 14 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 15 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -63,6 +65,8 @@ DECLARE
   v_count integer;
   v_total integer;
   v_subtotal integer;
+  v_shipping integer;
+  v_tax integer;
   v_currency character(3);
 BEGIN
   IF NOT EXISTS (
@@ -97,6 +101,18 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='homepage_content'
+      AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO'
+      AND column_default LIKE '%{}%'
+  ) THEN RAISE EXCEPTION '0015 failed: homepage social_links JSONB column/default incorrect'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.homepage_content'::regclass
+      AND conname='homepage_content_social_links_object' AND convalidated
+  ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='products'
       AND column_name='variants' AND data_type='jsonb'
       AND is_nullable='NO' AND column_default LIKE '%[]%'
@@ -107,12 +123,12 @@ BEGIN
       AND conname='products_variants_array_check' AND convalidated
   ) THEN RAISE EXCEPTION '0010 failed: variants array CHECK missing or unvalidated'; END IF;
 
-  SELECT payment_total_minor, payment_subtotal_minor, payment_currency
-    INTO v_total, v_subtotal, v_currency
+  SELECT payment_total_minor, payment_subtotal_minor, payment_shipping_minor, payment_tax_minor, payment_currency
+    INTO v_total, v_subtotal, v_shipping, v_tax, v_currency
   FROM public.orders
   WHERE order_number='NXS-CI-MIGRATION-BACKFILL';
-  IF v_total IS DISTINCT FROM 1200 OR v_subtotal IS DISTINCT FROM 1200 OR v_currency IS DISTINCT FROM 'USD'
-    THEN RAISE EXCEPTION '0011 failed: legacy payment backfill mismatch (total %, subtotal %, currency %)', v_total, v_subtotal, v_currency;
+  IF v_total IS DISTINCT FROM 1200 OR v_subtotal IS DISTINCT FROM 1200 OR v_shipping IS DISTINCT FROM 0 OR v_tax IS DISTINCT FROM 0 OR v_currency IS DISTINCT FROM 'USD'
+    THEN RAISE EXCEPTION '0011 failed: legacy payment backfill mismatch (total %, subtotal %, shipping %, tax %, currency %)', v_total, v_subtotal, v_shipping, v_tax, v_currency;
   END IF;
 
   SELECT count(*) INTO v_count FROM information_schema.columns
@@ -179,4 +195,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 14 migrations and their integration postconditions passed."
+echo "All 15 migrations and their integration postconditions passed."
