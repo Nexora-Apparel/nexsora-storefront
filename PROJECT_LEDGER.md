@@ -1450,3 +1450,16 @@ Updated: 2026-12-11
 - PR #5 remains draft and separate; its Preview-only sandbox changes and migration audit work were not merged into development.
 - No Production migration, data write, deployment promotion, checkout activation, domain alias change, or Cloudflare DNS change occurred.
 - Next: prepare a draft development-to-main Production source restoration PR, review its complete diff and migration plan, and keep it unmerged until Production schema/runtime gates are satisfied.
+
+
+## 2026-12-13 — Production Neon schema preflight (read-only; NO-GO)
+
+- Inspected only the Neon default `main` branch `br-sparkling-scene-aw9rrrrt` / endpoint `ep-polished-night-aw8loktb` with SELECT and PostgreSQL catalog queries. No DDL or DML was executed.
+- Database reports PostgreSQL 18.7. Public schema currently contains 13 tables. Read-only counts: orders=0, payment_attempts table absent, products=0, admin_users=0, reviews=0, store_policies=0.
+- Executed the read-only migration-state classifier for migrations 0005–0014. Every migration classified `not_started`; the ordered sequence also classified `not_started`. This matches the observed baseline effects through migrations 0001–0004.
+- Missing postconditions include nullable `product_images.rights_source`; removal of `products_check1`; seven fulfilment/tracking columns; private supplier inventory columns and CHECK; homepage_content singleton; product variants and order-item snapshots; payment snapshots/payment_attempts and indexes/constraints; checkout_attempt_limits; customer_phone; transactional email outbox and retry index.
+- Development Preview branch `br-wandering-heart-aw72hnsu` was separately verified to contain the complete 0005–0014 schema after the additive 0013/0014 changes. Its required postconditions all returned true; data counts remain 3 products, 1 admin, 0 orders, 0 payment attempts.
+- Neon project has 10 active branches and no snapshots. Existing branches are in active Preview, staging, or backup use; no branch was deleted or repurposed. There is no verified disposable migration rehearsal branch available within the current free-plan branch capacity.
+- The Production endpoint-to-runtime mapping is still not independently proven from a live Vercel Production request. Integration configuration metadata proves resource linkage but does not expose the effective Production connection target without decrypting secrets. Secrets were not decrypted.
+- PR #6 is open, draft, mergeable, and unmerged; it proposes restoring the complete source tree to `main`. Do not merge until migration rehearsal, Production runtime identity, and release gates are resolved.
+- Decision: **NO-GO for Production migration execution.** Do not run migrations 0005–0014 on Neon `main`, do not enable payments/order creation, and do not change the `shopnexsora.store` alias.
