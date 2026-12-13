@@ -1729,3 +1729,16 @@ Updated: 2026-12-12
 - GitHub Actions returned no workflow run associated with the correction commit for either push or pull_request events; this is not reported as a CI pass. The previous classifier commit's source-validation run had passed.
 - Rechecked Vercel environment-variable metadata with decryption disabled. The shared integration-managed `PGHOST` is marked sensitive and its hostname is not exposed by the metadata API; retrieving it would require accessing a sensitive integration value. Therefore the Production DATABASE_URL/PGHOST cannot yet be matched safely to a Neon endpoint/branch from available non-secret metadata. No database URL, password, API key or webhook secret was decrypted or printed.
 - Neon still lists 10 active branches. No branch was deleted, reset, renamed or repurposed; no migration or SQL write was run. Production DB mapping, migration rehearsal capacity, and Production release authorization remain blockers. No Production deployment, domain reassignment, DNS change or Production environment change occurred.
+
+
+## 2026-12-13 — Expanded Neon migration readiness audit
+
+- Added `docs/expanded-neon-migration-readiness-audit-20261213.md` after running the existing read-only migration classifier across the remaining Neon branches.
+- Confirmed `main` and the existing Flutterwave feature Preview have clean 0005–0014 schema baselines, but neither is a disposable rehearsal target. The Flutterwave branch is an existing feature Preview and was not modified.
+- Confirmed the integration Preview and seeded Preview have the complete ordered schema; both are populated and unsuitable for rehearsal.
+- Confirmed the Resend Preview and staging branch have migrations 0007–0014 present while 0005–0006 are absent; the empty-backup Preview has 0005 and 0007–0014 present while 0006 is absent; the development Preview has 0005–0012 present while 0013–0014 are absent. These are partial/unknown sequences and must not be replayed.
+- The pre-production backup branch has no available Neon endpoint, so its schema could not be classified. Neon snapshot inventory returned no snapshots.
+- Neon remains at 10 active branches. No safe disposable rehearsal target is available without owner-approved branch deletion/repurposing or additional capacity.
+- Vercel Neon integration resource linkage to this project is confirmed for Preview and Production, but the effective Production PGHOST-to-branch mapping is still not independently proven because the integration secret remains hidden in non-decrypting metadata.
+- **Migration execution remains NO-GO.** No migration, DDL/DML, SQL data write, branch mutation, snapshot creation, credential decryption, Vercel environment change, Production deployment, DNS change, or payment change occurred.
+- Next gate: obtain a disposable rehearsal target, verify Production endpoint mapping without exposing credentials, rehearse all ten migrations and exact postconditions, then obtain separate Production release authorization.
