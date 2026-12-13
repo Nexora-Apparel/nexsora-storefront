@@ -192,12 +192,34 @@ function renderPaymentCurrencies() {
   updateFinalAmount();
 }
 
+function formatNgnMinor(amountMinor) {
+  const hasKobo = amountMinor % 100 !== 0;
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: hasKobo ? 2 : 0, maximumFractionDigits: 2 }).format(amountMinor / 100);
+}
+function convertMinorWithRate(amountMinor, rate) {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || typeof rate !== "string" || !/^\\d{1,8}(?:\\.\\d{1,10})?$/.test(rate)) return null;
+  const [whole, fraction = ""] = rate.split(".");
+  const scale = 10n ** BigInt(fraction.length);
+  const numerator = BigInt(whole + fraction) * BigInt(amountMinor);
+  const rounded = (numerator + scale / 2n) / scale;
+  return rounded <= 2147483647n ? Number(rounded) : null;
+}
+
 function updateFinalAmount() {
   const currency = paymentCurrency.value;
   if (currency === "USD") {
     finalAmount.textContent = "Current bag subtotal: " + formatUsd(calculateCartSubtotal(cart, catalogue)) + ". Final payable amount, delivery and taxes will be recalculated by the server.";
   } else if (currency === "NGN") {
-    finalAmount.textContent = "NGN total will be calculated by the server using an approved exchange-rate policy. No estimated rate is being displayed.";
+    const amountMinor = checkoutStatus?.fxRate
+      ? convertMinorWithRate(calculateCartSubtotal(cart, catalogue), checkoutStatus.fxRate)
+      : null;
+    if (amountMinor === null) {
+      finalAmount.textContent = "The NGN total is temporarily unavailable. Refresh the payment options before continuing.";
+      paymentContinue.disabled = true;
+      return;
+    }
+    finalAmount.textContent = "Estimated payable total: " + formatNgnMinor(amountMinor) + ". The server confirms the final amount before payment.";
+    paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true;
   } else {
     finalAmount.textContent = "Final amount will be confirmed before payment.";
   }
