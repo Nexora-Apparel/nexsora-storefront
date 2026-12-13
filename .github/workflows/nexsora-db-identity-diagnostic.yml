@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Call read-only Preview database identity probe
         env:
-          PROBE_URL: https://nexsora-storefront-dkesq4rpw-nexora-apparel.vercel.app/api/internal/db-identity
+          PROBE_URL: https://nexsora-storefront-git-diagnostics-shared-066525-nexora-apparel.vercel.app/api/internal/db-identity
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error --max-time 20 "$PROBE_URL")"
@@ -27,5 +27,5 @@ jobs:
             if (data.ok !== true || data.connection_verified !== true) process.exit(1);
             if (data.environment !== "preview") process.exit(1);
             if (data.branch !== "diagnostics/shared-db-identity-clean") process.exit(1);
-            if (!/^ep-[a-z0-9-]+$/.test(data.endpoint_id || "")) process.exit(1);
+            if (data.endpoint_id !== "ep-quiet-fire-awn8642q") process.exit(1);
           ' "$response"
