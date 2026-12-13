@@ -1752,3 +1752,13 @@ Updated: 2026-12-12
 - Confirmed project region `aws-us-east-1` and default branch `main`. This metadata does not establish that Vercel Production's hidden `PGHOST` points to `main`; no credential was decrypted or connection string retrieved.
 - No branch was deleted, reset, renamed, unprotected, or repurposed. No snapshot, SQL write, migration, Vercel environment change, Production deployment, or DNS change occurred.
 - **Migration execution remains NO-GO.** Next safe path is additional Neon branch capacity (plan/limit increase) or explicit owner selection of a branch for disposal/repurposing, followed by a disposable migration rehearsal and independent Production endpoint verification.
+
+
+## 2026-12-13 — No-cost rehearsal alternatives and migration source verification
+
+- Recomputed Git blob SHA-1 values from the exact migration file contents fetched from `engineering/preview-sandbox-checkout` and compared them with the reviewed manifest. All ten migration files 0005–0014 matched their pinned blob IDs exactly (10/10).
+- Reviewed the migration SQL and runbook without executing SQL. Confirmed the known non-idempotent retry hazards remain concentrated in 0008, 0010, and 0011; migration 0011 includes a data backfill and multiple unguarded constraints/table/index creation. No migration was edited or applied.
+- Checked the Neon organization project inventory for an existing no-cost alternate rehearsal environment. Besides NEXSORA, the other projects are allocated to separate applications (VELTRIX databases, a gold-scalper database, and a populated ad/automation schema). Their primary branches are marked with restricted delete/endpoint actions and their schemas do not match the NEXSORA migration baseline. They are not safe or appropriate to repurpose as NEXSORA migration sandboxes.
+- Reconfirmed the NEXSORA Neon project remains at 10/10 active branches with no snapshots. No cost-free spare branch or matching isolated project was identified.
+- No SQL was executed, including no transactional DDL/rollback test. No branch, endpoint, project, snapshot, data, secret, environment variable, deployment, or DNS record was changed.
+- **Result:** migration source integrity is now independently verified, but database execution remains blocked. Safe work can continue through source-level migration hardening and automated dry-run checks; actual database rehearsal still requires an isolated target with matching baseline.
