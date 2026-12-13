@@ -1796,3 +1796,12 @@ Updated: 2026-12-12
 - Latest Production deployment remains the initial repository commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`. Hobby runtime-log retention prevented obtaining historical runtime identity evidence.
 - Production Neon branch mapping remains unverified. No secret values were read, no DB query or schema change was made, and no Production deployment was performed.
 - Release remains NO-GO for migrations and owner setup until a disabled-by-default, sanitized, protected DB identity diagnostic is tested in Preview and then separately authorized for Production.
+
+## Production DB identity verification follow-up — 2026-12-13
+
+- Created isolated branch `diagnostics/shared-db-identity` from the engineering state; no Production branch or deployment was changed.
+- Added a disabled-by-default, bearer-protected route that reads the shared `DATABASE_URL` specifically, executes only `SELECT 1`, and emits only the sanitized Neon endpoint ID.
+- Added a one-time sensitive Vercel env token scoped only to Preview branch `diagnostics/shared-db-identity`; no Production token or environment variable was created.
+- GitHub Actions run #49075548035 passed syntax/tests and the ephemeral PostgreSQL 18 migration rehearsal.
+- Vercel Preview provisioning failed repeatedly before build start with `Resource provisioning failed`; no HTTP diagnostic could be run. The Hobby plan is confirmed. Shared DB endpoint-to-branch mapping is therefore still unverified; migrations and owner bootstrap remain blocked.
+- No secrets were decrypted, no Production deployment or env edit occurred, and no database writes or Neon branch changes were made.
