@@ -376,7 +376,7 @@ function renderOrder(order){
    '<label>Tracking number<input data-tracking maxlength="160" value="'+escapeHtml(order.tracking_number||'')+'" placeholder="Tracking number"></label>'+
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
   '</div><label>Internal fulfilment notes<textarea data-fulfilment-notes rows="2" maxlength="2000" placeholder="Private supplier or fulfilment notes">'+escapeHtml(order.fulfillment_notes||'')+'</textarea></label>'+
-  (allowed?'<label>Next stage<select data-next-status><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
+  (allowed?'<label>Next stage<select data-next-status><option value="" selected>Save details only — keep '+escapeHtml(order.status)+'</option><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
   '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button></div>'+
   '<div class="policy-editor-note"><strong>Customer email drafts · manual send</strong><p>Copy a draft below and send it from your verified support mailbox. No email is sent by this workspace.</p>'+
   (order.payment_verified_at?'<label>Payment confirmation<textarea readonly rows="5" data-email-payment>'+escapeHtml(paymentEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="payment">Copy payment email</button>':'')+
@@ -461,7 +461,7 @@ orderList.addEventListener("click",async event=>{
  const button=event.target.closest("[data-save-order]");if(!button)return;
  const card=button.closest("[data-order-card]"),id=card?.dataset.orderCard;if(!id)return;
  const payload={id,supplierOrderReference:card.querySelector("[data-supplier-ref]").value,fulfillmentCarrier:card.querySelector("[data-carrier]").value,trackingNumber:card.querySelector("[data-tracking]").value,trackingUrl:card.querySelector("[data-tracking-url]").value,fulfillmentNotes:card.querySelector("[data-fulfilment-notes]").value};
- const next=card.querySelector("[data-next-status]");if(next)payload.status=next.value;
+ const next=card.querySelector("[data-next-status]");if(next&&next.value)payload.status=next.value;
  button.disabled=true;button.textContent="Saving…";
  try{await request("/api/admin/orders",{method:"PATCH",body:JSON.stringify(payload)});showOrdersMessage("Fulfilment details saved.");await loadOrders();}
  catch(error){showOrdersMessage(error.status===409?"Order update blocked. Confirm payment verification and the permitted next status.":"Could not save fulfilment details. Refresh and try again.",true);button.disabled=false;button.textContent="Save fulfilment details";}
