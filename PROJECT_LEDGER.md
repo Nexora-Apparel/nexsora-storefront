@@ -1475,7 +1475,7 @@ Updated: 2026-12-11
 - Read-only classifier returned `SEQUENCE|ordered migration chain|applied_and_verified`. CI output ended with `All 14 migrations and their integration postconditions passed.`
 - This is a no-cost migration-chain rehearsal on ephemeral PostgreSQL 18. It does not mutate Neon and does not substitute for verifying the actual Vercel Production database endpoint or taking a restorable Neon backup before a live migration.
 - Production remains NO-GO: Neon main still classifies 0005–0014 as not started; no Production DDL/DML, environment changes, deployment promotion, checkout activation, or domain changes occurred.
-- PR #6 remains draft and unmerged. Its source branch now includes the repeatable migration rehearsal job.
+- PR #6 was merged into Production `main` on 2026-12-13 at `cc53cf537861eb9ad1f3201d9b872bcb9aca9ee9`; its source includes the repeatable PostgreSQL 18 migration rehearsal.
 
 
 ## 2026-12-13 — Production identity probe prepared, safely disabled
@@ -1485,7 +1485,7 @@ Updated: 2026-12-11
 - It compares the supplied bearer token using constant-time comparison, executes only `SELECT 1`, and returns only the sanitized Neon endpoint ID and expected-endpoint match result. It never returns connection strings, credentials, database rows, or PII.
 - The latest Preview deployment returned HTTP 404 from this route, confirming it remains disabled outside Production.
 - Source validation and the PostgreSQL 18 migration rehearsal both passed on the latest route commit: push run `49106126507`, PR #6 run `49106131218`.
-- No Production diagnostic token or enable flag was created. No Production environment variables, domain aliases, database schema, or data were changed.
+- Temporary Production-only diagnostic variables were subsequently created in Vercel: the enable flag, a sensitive bearer token, and expected endpoint ID `ep-polished-night-aw8loktb`. The diagnostic has not yet been executed. No Production database schema or data has been changed.
 - Remaining action: execute the one-time probe only in a controlled Production deployment after explicit release approval; until then, Production runtime identity remains unproven.
 
 
@@ -1499,5 +1499,9 @@ Updated: 2026-12-11
 - Ported the Preview's 4:5 product image cards, aligned card actions, and compact mobile WhatsApp control/footer clearance. Kept Preview-only checkout sandbox/Test Mode behavior out of Production.
 - Added server-verified daily USD/NGN quote exposure for Paystack and an NGN estimate in the cart UI. Final order pricing remains server-authoritative; existing order/payment readiness gates are unchanged.
 - Extended PostgreSQL 18 migration rehearsal and the read-only migration classifier through migration 0015. The original 0001–0014 migration integrity pin remains intact; migration 0015 is separately verified by postconditions.
-- Validation status at this ledger update: source changes committed to the feature branch; CI and PR review still required. No Production migration, environment-variable change, payment activation, domain change, or deployment promotion has occurred.
-- Next step: open the focused PR to `main`, run source validation, Node tests, and the PostgreSQL 18 migration rehearsal; fix any CI findings before merging. Then continue with the Production DB identity diagnostic and release gates in the established order.
+- PR #7 was squash-merged into `main` at `b55bb9d3cfc6bfa8dbdb6ebe08975cebfe81a207`. Final CI run #724 passed source validation, the full Node.js test suite, and the PostgreSQL 18 rehearsal for all 15 migrations.
+- Social links now render site-wide from owner-managed settings on the homepage, shop, product, cart, policies, FAQ, and tracking pages. The Store Manager supports Instagram, TikTok, Facebook, YouTube, X, LinkedIn, and Pinterest. Blank links stay hidden; no placeholder profile URLs are published.
+- The current `main` source has not been deployed. Vercel rejected the automatic and manual Production deployment attempts with `402 payment_required` / `api-deployments-free-per-day`, retry-after 24 hours. The latest READY candidate remains deployment `dpl_Hh7opwe3no3onmoNBmrCxgYi8ZiK` at the older commit `cc53cf5`; the project's active Production deployment remains `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. No custom domain alias was changed.
+- Production checkout and order-creation flags remain `false`; Paystack NGN and Flutterwave USD/NGN flags remain `false`. The diagnostic flag and sensitive token are configured, but the authenticated runtime probe has not yet been executed. Production DATABASE_URL is integration-managed and its decrypted value is not available through the current connector response.
+- No Production DDL/DML, catalogue transfer, owner provisioning, payment activation, domain cutover, or promotion occurred. The user's current engineering Preview branch and its storefront/admin URLs remain untouched.
+- Next step: after Vercel's free daily deployment limit resets, deploy the current `main` commit as a Production candidate. Execute the protected `SELECT 1` identity diagnostic and proceed only if the runtime endpoint matches `ep-polished-night-aw8loktb`. Then disable/remove the temporary diagnostic variables and redeploy; only after that run Production migrations 0005–0015, verify catalogue/admin state, and complete end-to-end checks. Keep payment gates disabled and custom-domain cutover last.
