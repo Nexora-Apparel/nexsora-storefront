@@ -125,6 +125,11 @@
             <div id="cj-variant-map-rows" class="cj-search-results"></div>
             <div class="editor-actions"><button class="primary" id="cj-save-mapping" type="button" disabled>Save pending mapping</button></div>
           </section>
+          <section class="variant-editor-panel cj-inventory-panel" id="cj-inventory-panel" hidden aria-labelledby="cj-inventory-title">
+            <div class="editor-heading"><div><strong id="cj-inventory-title">CJ inventory verification</strong><p>Live inventory is split by source. Only positive CJ-managed warehouse stock is dispatchable; factory inventory is not counted as ready stock.</p></div><button class="secondary" id="cj-refresh-inventory" type="button">Refresh CJ inventory</button></div>
+            <p class="inline-status" id="cj-inventory-message" role="status" hidden></p>
+            <div id="cj-inventory-results" class="cj-search-results"><p class="table-empty">Refresh inventory to check this mapped CJ variant.</p></div>
+          </section>
           <section class="variant-editor-panel cj-shipping-quotes-panel" id="cj-shipping-quotes-panel" hidden aria-labelledby="cj-shipping-quotes-title">
             <div class="editor-heading"><div><strong id="cj-shipping-quotes-title">Destination shipping quotes</strong><p>Saved CJ estimates for this exact supplier variant. These are internal fulfilment costs; customer delivery remains free.</p></div><div class="button-row"><button class="secondary" id="cj-refresh-shipping-quotes" type="button">Refresh live CJ rates</button><button class="secondary" id="cj-reload-shipping-quotes" type="button">Reload saved quotes</button></div></div>
             <p class="inline-status" id="cj-shipping-quotes-message" role="status" hidden></p>
