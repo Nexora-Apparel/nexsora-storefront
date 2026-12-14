@@ -101,6 +101,9 @@ function openProductEditor(product){
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  document.querySelector("#cj-link-editor").hidden=!product?.id;
+ cjInventoryPanel.hidden=!product?.id;
+ cjInventoryResults.innerHTML='<p class="table-empty">Refresh inventory to check this mapped CJ variant.</p>';
+ cjInventoryNotice("");
  document.querySelector("#cj-variant-map-rows").replaceChildren();
  document.querySelector("#cj-link-identifier").value="";
  document.querySelector("#cj-link-message").hidden=true;
@@ -112,6 +115,43 @@ function openProductEditor(product){
  loadCJShippingQuotes(product?.id||"");
  productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
+
+const cjInventoryPanel=document.querySelector("#cj-inventory-panel");
+const cjInventoryResults=document.querySelector("#cj-inventory-results");
+const cjInventoryMessage=document.querySelector("#cj-inventory-message");
+const cjRefreshInventoryButton=document.querySelector("#cj-refresh-inventory");
+function cjInventoryNotice(message,isError=false){
+ cjInventoryMessage.textContent=message;
+ cjInventoryMessage.hidden=!message;
+ cjInventoryMessage.classList.toggle("error",isError);
+}
+function renderCJInventory(inventory){
+ const cjQty=Number(inventory.supplier_cj_stock_quantity||0);
+ const factoryQty=Number(inventory.supplier_factory_stock_quantity||0);
+ const checked=inventory.supplier_inventory_checked_at?new Date(inventory.supplier_inventory_checked_at).toLocaleString():"Not checked";
+ const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":"Factory stock only — not dispatchable";
+ cjInventoryResults.innerHTML='<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">'+cjQty.toLocaleString("en-US")+' units</div></div><span class="status-pill '+(cjQty>0?"published":"draft")+'">'+(cjQty>0?"Available":"Unavailable")+'</span></div>'+
+ '<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">'+factoryQty.toLocaleString("en-US")+' units · not dispatch-ready</div></div><span class="status-pill draft">Separate source</span></div>'+
+ '<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">'+escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")+' · '+escapeHtml(inventory.supplier_inventory_country||"Unknown")+'</div><small>Last checked: '+escapeHtml(checked)+'</small></div><span class="status-pill draft">'+escapeHtml(state)+'</span></div>';
+}
+async function refreshCJInventory(productId){
+ if(!productId)return;
+ cjRefreshInventoryButton.disabled=true;
+ cjRefreshInventoryButton.textContent="Checking CJ…";
+ cjInventoryNotice("Checking the exact mapped variant against CJ's live inventory endpoint.");
+ try{
+  const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId})});
+  renderCJInventory(data.inventory);
+  cjInventoryNotice(data.dispatchable?"CJ warehouse stock exists. Mapping remains pending until reviewed.":"Factory stock exists but CJ warehouse stock is zero. Mapping remains pending and fulfilment is blocked.");
+ }catch(error){
+  cjInventoryNotice(error.status===401?"Your owner session has expired. Sign in again.":error.message==="inventory_refresh_requires_one_supplier_variant_mapping"?"Inventory refresh requires exactly one mapped CJ variant.":"CJ inventory could not be refreshed. The previous saved inventory has not been changed.",true);
+ }finally{
+  cjRefreshInventoryButton.disabled=false;
+  cjRefreshInventoryButton.textContent="Refresh CJ inventory";
+ }
+}
+cjRefreshInventoryButton.addEventListener("click",()=>refreshCJInventory(productForm.elements.id.value));
+
 const cjShippingQuotesPanel=document.querySelector("#cj-shipping-quotes-panel");
 const cjShippingQuotesResults=document.querySelector("#cj-shipping-quotes-results");
 const cjShippingQuotesMessage=document.querySelector("#cj-shipping-quotes-message");
