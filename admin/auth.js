@@ -43,7 +43,7 @@
     try {
       const response = await fetch("/api/admin/auth/login", {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.value.trim(), password: password.value })
@@ -67,15 +67,16 @@
       showMessage("Credentials accepted. Checking whether this browser retained the session…");
       const sessionResponse = await fetch("/api/admin/auth/session", {
         method: "GET",
-        credentials: "same-origin",
+        credentials: "include",
         cache: "no-store"
       });
       let session = {};
       try { session = await sessionResponse.json(); } catch {}
 
       if (!sessionResponse.ok || session.authenticated !== true) {
-        const cookieState = session.cookiePresent === true ? "Cookie received, but the server could not validate it." : "The browser did not send the session cookie back.";
-        showMessage("Login succeeded, but session verification failed (HTTP " + sessionResponse.status + "). " + cookieState + " No page reload was triggered.");
+        const cookieState = session.cookiePresent === true ? "The session cookie reached the server but was not accepted." : "The session cookie was not sent back by this browser.";
+        const serverReason = session.error ? " Server response: " + session.error + "." : "";
+        showMessage("Login succeeded, but session verification failed (HTTP " + sessionResponse.status + "). " + cookieState + serverReason + " Keep this page open; no reload was triggered.");
         return;
       }
 
