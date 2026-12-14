@@ -13,7 +13,27 @@ document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("
 // Login submission is handled by /admin/auth.js after cookie verification.
 setupForm.addEventListener("submit",async event=>{event.preventDefault();setupError.hidden=true;const values=new FormData(setupForm),password=String(values.get("password")||""),confirmation=String(values.get("confirmPassword")||"");if(password!==confirmation){setupError.textContent="The passwords do not match.";setupError.hidden=false;return;}setupButton.disabled=true;setupButton.textContent="Creating owner account…";try{const data=await request("/api/admin/auth/setup",{method:"POST",headers:{"x-setup-token":String(values.get("setupToken")||"")},body:JSON.stringify({email:values.get("email"),password})});setupForm.reset();showAdmin(data.admin);}catch(error){const messages={403:"The setup token is invalid or setup access is not configured.",409:"An owner account already exists. Sign in instead.",400:"Enter a valid email and a password of at least 14 characters."};setupError.textContent=messages[error.status]||"Owner setup is temporarily unavailable. Check the details and try again.";setupError.hidden=false;}finally{setupButton.disabled=false;setupButton.textContent="Create owner account";}});
 signoutButton.addEventListener("click",async()=>{signoutButton.disabled=true;try{await request("/api/admin/auth/logout",{method:"POST",body:"{}"});}finally{signoutButton.disabled=false;showLogin("You have signed out.");}});
-(async()=>{try{const session=await request("/api/admin/auth/session");showAdmin(session.admin);return;}catch{}try{const status=await request("/api/admin/auth/setup-status");if(status.initialized)showLogin("");else showSetup("");}catch{showLogin("Admin sign-in is temporarily unavailable. Refresh this page shortly.");}})();
+(async()=>{
+ let sessionFailure=null;
+ try{
+  const session=await request("/api/admin/auth/session");
+  if(session.authenticated!==true||!session.admin)throw new Error(session.error||"session_not_authenticated");
+  showAdmin(session.admin);
+  return;
+ }catch(error){sessionFailure=error;}
+ try{
+  const status=await request("/api/admin/auth/setup-status");
+  if(status.initialized){
+   const message=sessionFailure?.status&&sessionFailure.status!==401
+    ?"Session check failed ("+sessionFailure.message+(sessionFailure.status?" · HTTP "+sessionFailure.status:"")+"). Sign in to retry."
+    :"";
+   showLogin(message);
+  }else showSetup("");
+ }catch(error){
+  const detail=error?.message||sessionFailure?.message||"network_error";
+  showLogin("Store Manager could not verify the owner session or setup state ("+detail+"). Check the connection and refresh.");
+ }
+})();
 
 
 const productForm=document.querySelector("#product-form");
