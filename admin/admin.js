@@ -129,10 +129,11 @@ function renderCJInventory(inventory){
  const cjQty=Number(inventory.supplier_cj_stock_quantity||0);
  const factoryQty=Number(inventory.supplier_factory_stock_quantity||0);
  const checked=inventory.supplier_inventory_checked_at?new Date(inventory.supplier_inventory_checked_at).toLocaleString():"Not checked";
- const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":"Factory stock only — not dispatchable";
- cjInventoryResults.innerHTML='<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">'+cjQty.toLocaleString("en-US")+' units</div></div><span class="status-pill '+(cjQty>0?"published":"draft")+'">'+(cjQty>0?"Available":"Unavailable")+'</span></div>'+
- '<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">'+factoryQty.toLocaleString("en-US")+' units · not dispatch-ready</div></div><span class="status-pill draft">Separate source</span></div>'+
- '<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">'+escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")+' · '+escapeHtml(inventory.supplier_inventory_country||"Unknown")+'</div><small>Last checked: '+escapeHtml(checked)+'</small></div><span class="status-pill draft">'+escapeHtml(state)+'</span></div>';
+ const factoryMode=cjQty===0&&factoryQty>0;
+ const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":factoryMode?"Factory sourcing available — supplier processing required":"No inventory currently available";
+ cjInventoryResults.innerHTML='<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">'+cjQty.toLocaleString("en-US")+' units</div></div><span class="status-pill '+(cjQty>0?"published":"draft")+'">'+(cjQty>0?"Available now":"No warehouse stock")+'</span></div>'+
+ '<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">'+factoryQty.toLocaleString("en-US")+' units · not dispatch-ready</div></div><span class="status-pill '+(factoryQty>0?"published":"draft")+'"> '+(factoryQty>0?"Factory available":"Unavailable")+'</span></div>'+
+ '<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">'+escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")+' · '+escapeHtml(inventory.supplier_inventory_country||"Unknown")+'</div><small>Last checked: '+escapeHtml(checked)+'</small></div><span class="status-pill '+(cjQty>0||factoryQty>0?"published":"draft")+'">'+escapeHtml(state)+'</span></div>';
 }
 async function refreshCJInventory(productId){
  if(!productId)return;
@@ -142,7 +143,7 @@ async function refreshCJInventory(productId){
  try{
   const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId})});
   renderCJInventory(data.inventory);
-  cjInventoryNotice(data.dispatchable?"CJ warehouse stock exists. Mapping remains pending until reviewed.":"Factory stock exists but CJ warehouse stock is zero. Mapping remains pending and fulfilment is blocked.");
+  cjInventoryNotice(data.dispatchable?(data.fulfillmentMode==="factory_sourcing"?"Factory inventory is available for fulfilment. CJ must source it before packaging and dispatch; mapping remains pending review.":"CJ warehouse stock is available. Mapping remains pending review."):"No CJ or factory inventory is available. Fulfilment is unavailable.");
  }catch(error){
   const knownErrors={inventory_refresh_requires_one_supplier_variant_mapping:"Inventory refresh requires exactly one mapped CJ variant.",cj_api_key_missing:"CJ API credentials are not configured on this deployment.",cj_authentication_failed:"CJ rejected the API credentials. Reconnect the CJ API account.",cj_api_request_failed:"CJ rejected the inventory request. Check the CJ API account and variant visibility.",cj_variant_inventory_not_returned:"CJ did not return stock for this exact variant or SKU.",cj_inventory_schema_not_applied:"The active database is missing the CJ inventory migration.",cj_inventory_unavailable:"The inventory service could not complete the refresh."};
   const stageLabels={request_validation:"request validation",admin_authentication:"admin authentication",database_mapping_lookup:"CJ mapping lookup in the database",cj_inventory_lookup:"live CJ inventory lookup",database_inventory_update:"saving inventory to the database",audit_write:"writing the audit record"}; const baseMessage=error.status===401?"Your owner session has expired. Sign in again.":knownErrors[error.message]||"CJ inventory could not be refreshed. The previous saved inventory has not been changed."; const stageMessage=stageLabels[error.stage]||""; cjInventoryNotice(stageMessage?baseMessage+" (Failed during "+stageMessage+").":baseMessage,true);
