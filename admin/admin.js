@@ -157,6 +157,30 @@ async function loadCJShippingQuotes(productId){
   cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not retrieve saved shipping quotes. Check the admin API and Preview database.",true);
  }
 }
+const cjRefreshShippingQuotesButton=document.querySelector("#cj-refresh-shipping-quotes");
+async function refreshCJShippingQuotes(productId){
+ if(!productId)return;
+ cjRefreshShippingQuotesButton.disabled=true;
+ cjRefreshShippingQuotesButton.textContent="Refreshing CJ rates…";
+ cjQuoteMessage("Requesting current CJ freight options. No order or payment will be created.");
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes/refresh",{
+   method:"POST",
+   body:JSON.stringify({productId})
+  });
+  await loadCJShippingQuotes(productId);
+  const unavailable=Array.isArray(data.unavailableDestinations)?data.unavailableDestinations:[];
+  cjQuoteMessage("Live CJ rates refreshed: "+Number(data.quoteCount||0)+" options saved for "+(Array.isArray(data.refreshedDestinations)?data.refreshedDestinations.join(", "):"selected destinations")+(unavailable.length? ". No usable rate returned for: "+unavailable.join(", "):".")+" Estimates expire after 24 hours; verify dispatchable stock before ordering.");
+ }catch(error){
+  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":error.message==="refresh_requires_one_supplier_variant_mapping"?"Live refresh currently requires exactly one CJ supplier-variant mapping for this product.":"Live CJ rate refresh failed. Existing saved quotes have not been replaced.",true);
+ }finally{
+  cjRefreshShippingQuotesButton.disabled=false;
+  cjRefreshShippingQuotesButton.textContent="Refresh live CJ rates";
+ }
+}
+cjRefreshShippingQuotesButton.addEventListener("click",()=>{
+ refreshCJShippingQuotes(productForm.elements.id.value);
+});
 document.querySelector("#cj-reload-shipping-quotes").addEventListener("click",()=>{
  const productId=productForm.elements.id.value;
  if(productId)loadCJShippingQuotes(productId);
