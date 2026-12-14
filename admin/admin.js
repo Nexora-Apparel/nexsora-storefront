@@ -565,15 +565,21 @@ function renderOrderReportSummary(summary={}){
  orderAttentionSummary.textContent="Operational exceptions: "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Supplier order references are optional and never block fulfilment. Counts follow the selected search and date range.";
 }
 async function loadOrders(){
- const sequence=++orderSequence;
- orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3></div>';
- const params=new URLSearchParams(),q=document.querySelector("#order-search").value.trim(),status=document.querySelector("#order-status").value;
- const dateFrom=document.querySelector("#order-date-from").value,dateTo=document.querySelector("#order-date-to").value;
- if(q)params.set("q",q);if(status)params.set("status",status);
- if(orderAttentionOnly.checked)params.set("attentionOnly","true");
- if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
- params.set("page",String(orderReportPage));params.set("pageSize","25");
+ let sequence=0;
  try{
+  sequence=++orderSequence;
+  if(!orderList)throw new Error("orders_container_missing");
+  orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3><p>Connecting to the order service…</p></div>';
+  const searchInput=document.querySelector("#order-search"),statusInput=document.querySelector("#order-status");
+  const fromInput=document.querySelector("#order-date-from"),toInput=document.querySelector("#order-date-to");
+  if(!searchInput||!statusInput||!fromInput||!toInput||!orderAttentionOnly)throw new Error("orders_filter_controls_missing");
+  const params=new URLSearchParams(),q=searchInput.value.trim(),status=statusInput.value;
+  const dateFrom=fromInput.value,dateTo=toInput.value;
+  if(q)params.set("q",q);if(status)params.set("status",status);
+  if(orderAttentionOnly.checked)params.set("attentionOnly","true");
+  if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
+  params.set("page",String(orderReportPage));params.set("pageSize","25");
+  showOrdersMessage("Requesting verified orders…");
   const data=await request("/api/admin/orders?"+params.toString());
   if(sequence!==orderSequence)return;
   orderCache=data.orders||[];
