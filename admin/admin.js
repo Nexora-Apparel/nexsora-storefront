@@ -605,7 +605,7 @@ function cjFirstValue(item,keys){
 }
 function cjFindArray(value,depth=0){
  if(depth>4||value==null)return [];
- if(Array.isArray(value))return value.filter(item=>item&&typeof item==="object");
+ if(Array.isArray(value)){for(const item of value){const nested=cjFindArray(item,depth+1);if(nested.length)return nested;}return value.filter(item=>item&&typeof item==="object");}
  if(typeof value!=="object")return [];
  for(const key of ["list","productList","records","content","items","data"]){
   const found=cjFindArray(value[key],depth+1);if(found.length)return found;
@@ -619,11 +619,11 @@ function cjMoney(value){
 function cjProductFields(item){
  const id=String(cjFirstValue(item,["pid","productId","id"])||"");
  const sku=String(cjFirstValue(item,["productSku","sku","spu"])||"");
- const name=String(cjFirstValue(item,["productName","name","title"])||"CJ product");
+ const name=String(cjFirstValue(item,["productName","nameEn","name","title"])||"CJ product");
  const price=cjMoney(cjFirstValue(item,["sellPrice","productSellPrice","price","productPrice","nowPrice"]));
  const stockRaw=cjFirstValue(item,["warehouseInventoryNum","inventoryNum","stock","inventory"]);
  const stock=stockRaw==null?null:Number(stockRaw);
- const description=String(cjFirstValue(item,["description","productDescription","productDesc"])||"");
+ const description=String(cjFirstValue(item,["description","productDescription","productDesc"])||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/\\s+/g," ").trim();
  return {id,sku,name,price,stock:Number.isSafeInteger(stock)&&stock>=0?stock:null,description};
 }
 function renderCJResults(items){
