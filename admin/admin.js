@@ -100,6 +100,11 @@ function openProductEditor(product){
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
+ document.querySelector("#cj-link-editor").hidden=!product?.id;
+ document.querySelector("#cj-variant-map-rows").replaceChildren();
+ document.querySelector("#cj-link-identifier").value="";
+ document.querySelector("#cj-link-message").hidden=true;
+ document.querySelector("#cj-save-mapping").disabled=true;
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -681,4 +686,82 @@ cjSearchResults.addEventListener("click",event=>{
  productFormError.textContent="CJ draft prepared. Review pricing and details, map variants, and upload an authorised product image before publishing. This action has not imported or published anything yet.";
  productFormError.hidden=false;
  productForm.scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+
+/* Explicit CJ-to-store variant mapping. No supplier order or payment actions exist in this panel. */
+const cjLinkIdentifier=document.querySelector("#cj-link-identifier");
+const cjLinkCountry=document.querySelector("#cj-link-country");
+const cjLinkMessage=document.querySelector("#cj-link-message");
+const cjVariantMapRows=document.querySelector("#cj-variant-map-rows");
+const cjLoadVariantsButton=document.querySelector("#cj-load-variants");
+const cjSaveMappingButton=document.querySelector("#cj-save-mapping");
+let cjLoadedDetail=null;
+let cjLoadedVariants=[];
+let cjExistingMappings=[];
+function cjLinkStatus(message,isError=false){
+ cjLinkMessage.textContent=message;cjLinkMessage.hidden=!message;cjLinkMessage.classList.toggle("error",isError);
+}
+function renderCJVariantMappings(product){
+ const storeVariants=Array.isArray(product?.variants)&&product.variants.length?product.variants:[{id:null,label:"Default product option"}];
+ const cjOptions=cjLoadedVariants.map(v=>({id:String(v.vid||v.id||""),sku:String(v.variantSku||v.sku||""),label:String(v.variantNameEn||v.variantKey||v.variantSku||v.vid||"CJ variant"),price:v.variantSellPrice}));
+ if(!cjOptions.length){cjLinkStatus("CJ returned no variants for this destination. Do not connect this product.",true);return;}
+ const existingByStore=new Map(cjExistingMappings.map(m=>[String(m.store_variant_id||""),String(m.supplier_variant_id||"")]));
+ cjVariantMapRows.innerHTML=storeVariants.map((store,index)=>{
+  const storeId=String(store.id||"");
+  const options=cjOptions.map(option=>'<option value="'+escapeHtml(option.id)+'" '+(existingByStore.get(storeId)===option.id?"selected":"")+'>'+escapeHtml(option.label)+(option.sku?" · "+escapeHtml(option.sku):"")+(Number.isFinite(Number(option.price))?" · "+usd.format(Number(option.price)):"")+'</option>').join("");
+  return '<div class="cj-map-row"><div><strong>'+escapeHtml(store.label||"Default product option")+'</strong><small>'+(storeId?"Store variant: "+escapeHtml(storeId):"Product has no separate variants")+'</small></div><label>Matching CJ variant<select data-cj-variant-select data-store-variant="'+escapeHtml(storeId)+'"><option value="">Choose exact CJ variant</option>'+options+'</select></label></div>';
+ }).join("");
+ cjSaveMappingButton.disabled=cjExistingMappings.length>0;
+ if(cjExistingMappings.length)cjLinkStatus("This product already has a CJ mapping. Existing links are read-only here; no duplicate mapping was created.");
+ else cjLinkStatus("Loaded "+cjOptions.length+" CJ variant(s). Match every NEXSORA option before saving a pending mapping.");
+}
+cjLoadVariantsButton.addEventListener("click",async()=>{
+ const identifier=cjLinkIdentifier.value.trim();
+ if(!identifier){cjLinkStatus("Enter a CJ product ID or product SKU.",true);return;}
+ cjLoadVariantsButton.disabled=true;cjLoadVariantsButton.textContent="Loading…";cjSaveMappingButton.disabled=true;cjLoadedDetail=null;cjLoadedVariants=[];cjExistingMappings=[];
+ try{
+  const params=new URLSearchParams({countryCode:cjLinkCountry.value});
+  if(/^\d+$/.test(identifier))params.set("pid",identifier);else params.set("productSku",identifier);
+  const data=await request("/api/admin/cj/product?"+params.toString());
+  cjLoadedDetail=data.product||null;
+  cjLoadedVariants=Array.isArray(cjLoadedDetail?.variants)?cjLoadedDetail.variants:[];
+  const productId=productForm.elements.id.value;
+  const existing=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
+  cjExistingMappings=existing.mappings||[];
+  const product=productCache.find(p=>p.id===productId);
+  if(!product){cjLinkStatus("Product record is not in the current catalogue cache. Refresh the product list and reopen it.",true);return;}
+  renderCJVariantMappings(product);
+ }catch(error){
+  const messages={401:"Your owner session has expired. Sign in again.",502:"CJ product details could not be loaded.",503:"CJ mapping schema is not available yet. The mapping migration must be applied to the verified Preview database."};
+  cjLinkStatus(messages[error.status]||"Could not load CJ variants or existing mappings. Check the database and CJ connection.",true);
+ }finally{cjLoadVariantsButton.disabled=false;cjLoadVariantsButton.textContent="Load CJ variants";}
+});
+cjSaveMappingButton.addEventListener("click",async()=>{
+ const productId=productForm.elements.id.value;
+ if(!productId||!cjLoadedDetail){cjLinkStatus("Save the NEXSORA product first, then load its CJ variants.",true);return;}
+ const selects=[...cjVariantMapRows.querySelectorAll("[data-cj-variant-select]")];
+ if(!selects.length||selects.some(s=>!s.value)){cjLinkStatus("Select one CJ variant for every NEXSORA variant.",true);return;}
+ const mappings=selects.map(select=>{
+  const variant=cjLoadedVariants.find(v=>String(v.vid||v.id||"")===select.value);
+  return {
+   cjProductId:String(cjLoadedDetail.pid||""),
+   cjProductSku:String(cjLoadedDetail.productSku||""),
+   cjVariantId:String(variant?.vid||variant?.id||""),
+   cjVariantSku:String(variant?.variantSku||variant?.sku||""),
+   storeVariantId:select.dataset.storeVariant||null,
+   warehouseCountry:cjLinkCountry.value
+  };
+ });
+ if(mappings.some(m=>!m.cjProductId||!m.cjVariantId)){cjLinkStatus("CJ returned incomplete product or variant identifiers. Mapping was not saved.",true);return;}
+ cjSaveMappingButton.disabled=true;cjSaveMappingButton.textContent="Saving…";
+ try{
+  const data=await request("/api/admin/cj/mappings",{method:"POST",body:JSON.stringify({productId,mappings})});
+  cjExistingMappings=data.mappings||[];
+  cjLinkStatus("Pending CJ mapping saved. Stock and destination shipping still require verification before fulfilment.");
+ }catch(error){
+  const messages={400:"The variant selection is incomplete or does not match the product's variants.",401:"Your owner session has expired. Sign in again.",409:"One or more CJ variants are already mapped to another NEXSORA product.",503:"The CJ mapping migration is not applied to this Preview database yet."};
+  cjLinkStatus(messages[error.status]||"Mapping could not be saved. Refresh and retry after checking the database.",true);
+  cjSaveMappingButton.disabled=false;
+ }finally{cjSaveMappingButton.textContent="Save pending mapping";}
 });
