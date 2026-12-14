@@ -64,7 +64,7 @@ cols AS (
     (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
     (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok
 ),
-constraints AS (
+constraint_flags AS (
   SELECT
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_check1') AS products_check1_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_supplier_stock_quantity_nonnegative' AND pg_get_constraintdef(oid, true) = 'CHECK (supplier_stock_quantity IS NULL OR supplier_stock_quantity >= 0)') AS supplier_stock_check_ok,
@@ -105,36 +105,36 @@ checks AS (
   SELECT '0006','owner-controlled product publication',o.products_exists AND coalesce(k.products_check1_exists,false),
     o.products_exists AND NOT coalesce(k.products_check1_exists,false),
     o.products_exists AND NOT coalesce(k.products_check1_exists,false)
-  FROM objects o CROSS JOIN constraints k
+  FROM objects o CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0007','manual fulfilment metadata',o.orders_exists,c.fulfilment_columns_ok,c.fulfilment_columns_ok
   FROM objects o CROSS JOIN cols c
   UNION ALL
   SELECT '0008','private supplier inventory',o.products_exists,c.supplier_inventory_columns_ok AND k.supplier_stock_check_ok,
     c.supplier_inventory_columns_ok OR k.supplier_stock_check_ok
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0009','homepage media',o.products_exists AND o.admin_users_exists,
     o.homepage_content_exists AND c.homepage_column_count_ok AND k.homepage_singleton_check_exists AND k.homepage_admin_fk_exists,
     o.homepage_content_exists
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0010','optional product variants',o.products_exists AND o.order_items_exists,
     c.variants_column_ok AND c.variant_snapshot_columns_ok AND k.variants_check_ok,
     c.variants_column_ok OR c.variant_snapshot_columns_ok OR k.variants_check_ok
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0011','dual payment providers',o.orders_exists AND o.order_items_exists,
     c.payment_snapshot_columns_ok AND c.payment_attempt_column_count_ok AND o.payment_attempts_exists AND k.payment_order_checks_ok AND k.payment_attempt_checks_ok
       AND i.payment_order_index_ok AND i.payment_provider_index_ok,
     c.payment_snapshot_columns_ok OR o.payment_attempts_exists OR k.payment_order_checks_ok OR k.payment_attempt_checks_ok
       OR i.payment_order_index_ok OR i.payment_provider_index_ok
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k CROSS JOIN indexes i
   UNION ALL
   SELECT '0012','checkout attempt limits',o.orders_exists,
     o.checkout_limits_exists AND c.checkout_column_count_ok AND k.checkout_attempts_check_exists AND i.checkout_updated_index_ok,
     o.checkout_limits_exists OR k.checkout_attempts_check_exists OR i.checkout_updated_index_ok
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k CROSS JOIN indexes i
   UNION ALL
   SELECT '0013','customer delivery contact',o.orders_exists,c.customer_phone_ok,c.customer_phone_ok
   FROM objects o CROSS JOIN cols c
@@ -142,12 +142,12 @@ checks AS (
   SELECT '0014','transactional email outbox',o.orders_exists,
     o.email_outbox_exists AND c.email_outbox_column_count_ok AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
     o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k CROSS JOIN indexes i
   UNION ALL
   SELECT '0015','owner-managed social profile links',o.homepage_content_exists,
     c.homepage_social_links_column_ok AND k.homepage_social_links_check_ok,
     c.homepage_social_links_column_ok OR k.homepage_social_links_check_ok
-  FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0016','CJ product and variant mappings',o.products_exists,
     o.cj_mappings_exists AND i.cj_mapping_product_index_ok AND i.cj_mapping_variant_index_ok AND i.cj_mapping_default_index_ok,
