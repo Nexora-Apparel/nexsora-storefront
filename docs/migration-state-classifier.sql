@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema, migrations 0005-0017.
+-- Scope: public schema, migrations 0005-0018.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -77,7 +77,14 @@ cols AS (
       (column_name='quote_roles' AND data_type='ARRAY' AND is_nullable='NO') OR
       (column_name='quoted_at' AND data_type='timestamp with time zone' AND is_nullable='NO') OR
       (column_name='expires_at' AND data_type='timestamp with time zone' AND is_nullable='YES')
-    )) AS cj_shipping_quote_columns_ok
+    )) AS cj_shipping_quote_columns_ok,
+    (SELECT count(*) = 5 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_supplier_mappings' AND (
+      (column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
+      (column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
+      (column_name='supplier_inventory_country' AND data_type='character' AND is_nullable='YES') OR
+      (column_name='supplier_inventory_warehouse_name' AND data_type='text' AND is_nullable='YES') OR
+      (column_name='supplier_inventory_checked_at' AND data_type='timestamp with time zone' AND is_nullable='YES')
+    )) AS cj_inventory_source_columns_ok
 ),
 constraint_flags AS (
   SELECT
@@ -111,7 +118,8 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_mapping_destination_idx') AS cj_shipping_quote_mapping_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_expiry_idx') AS cj_shipping_quote_expiry_index_ok
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_expiry_idx') AS cj_shipping_quote_expiry_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_inventory_checked_idx') AS cj_inventory_checked_index_ok
 ),
 checks AS (
   SELECT
@@ -180,6 +188,11 @@ checks AS (
     o.cj_shipping_quotes_exists OR c.cj_shipping_quote_columns_ok
       OR i.cj_shipping_quote_mapping_index_ok OR i.cj_shipping_quote_expiry_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0018','CJ inventory source separation',o.cj_mappings_exists,
+    c.cj_inventory_source_columns_ok AND i.cj_inventory_checked_index_ok,
+    c.cj_inventory_source_columns_ok OR i.cj_inventory_checked_index_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
@@ -194,7 +207,7 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 13
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 14
         THEN 'applied_and_verified'
       WHEN count(*) FILTER (WHERE state = 'not_started') = 13
         THEN 'not_started'
