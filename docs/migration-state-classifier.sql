@@ -91,7 +91,10 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='payment_attempts_order_created_idx' AND pg_get_indexdef(i.oid) LIKE '%(order_id, created_at DESC)%') AS payment_order_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='payment_attempts_provider_status_created_idx' AND pg_get_indexdef(i.oid) LIKE '%(provider, status, created_at DESC)%') AS payment_provider_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='checkout_attempt_limits_updated_idx' AND pg_get_indexdef(i.oid) LIKE '%(updated_at)%') AS checkout_updated_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='order_email_notifications_retry_idx' AND pg_get_indexdef(i.oid) LIKE '%WHERE (status = ANY%') AS email_retry_index_ok
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='order_email_notifications_retry_idx' AND pg_get_indexdef(i.oid) LIKE '%WHERE (status = ANY%') AS email_retry_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_product_idx') AS cj_mapping_product_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok
 ),
 checks AS (
   SELECT
@@ -170,9 +173,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 11
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 12
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 11
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 12
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
