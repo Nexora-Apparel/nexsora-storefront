@@ -98,6 +98,7 @@ module.exports = async (req, res) => {
     req.query = { ...(req.query || {}), id: productMatch[1] };
     handler = require("../lib/handlers/admin/products/[id]");
   }
+  console.info("[nexsora-api]", { route, method: req.method });
   if (!handler) return res.status(404).json({ ok: false, error: "route_not_found" });
   return handler(req, res);
 };
