@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { inventoryRows, summarizeInventory } = require("../lib/cj/inventory");
+const { inventoryRows, summarizeInventory, fetchVariantInventory } = require("../lib/cj/inventory");
 
 test("inventory envelope must be successful and contain warehouse rows", () => {
   assert.deepEqual(inventoryRows({ result: false, data: [] }), []);
@@ -68,4 +68,74 @@ test("missing totalInventoryNum safely falls back to the two inventory sources",
 
 test("empty inventory response is rejected instead of overwriting saved stock with zero", () => {
   assert.throws(() => summarizeInventory([]), /cj_variant_inventory_not_returned/);
+});
+
+
+test("inventory lookup prefers the exact variant SKU and records its source", async () => {
+  const calls = [];
+  const result = await fetchVariantInventory({
+    supplier_variant_sku: "CJJT195433947UF",
+    supplier_variant_id: "2509290831161602000"
+  }, {
+    request: async path => {
+      calls.push(path);
+      return {
+        result: true,
+        data: [{ areaEn: "China Warehouse", countryCode: "CN", totalInventoryNum: 5576, cjInventoryNum: 0, factoryInventoryNum: 5576 }]
+      };
+    },
+    wait: async () => { throw new Error("fallback should not run"); }
+  });
+  assert.deepEqual(calls, ["/product/stock/queryBySku?sku=CJJT195433947UF"]);
+  assert.equal(result.source, "variant_sku");
+  assert.equal(summarizeInventory(result.rows).dispatchable, false);
+});
+
+test("inventory lookup falls back to exact variant ID after SKU lookup failure", async () => {
+  const calls = [];
+  const waits = [];
+  const result = await fetchVariantInventory({
+    supplier_variant_sku: "CJJT195433947UF",
+    supplier_variant_id: "2509290831161602000"
+  }, {
+    request: async path => {
+      calls.push(path);
+      if (path.startsWith("/product/stock/queryBySku")) throw new Error("cj_api_request_failed");
+      return { result: true, data: [{ vid: "2509290831161602000", cjInventoryNum: 12, factoryInventoryNum: 0, totalInventoryNum: 12 }] };
+    },
+    wait: async ms => { waits.push(ms); }
+  });
+  assert.deepEqual(calls, [
+    "/product/stock/queryBySku?sku=CJJT195433947UF",
+    "/product/stock/queryByVid?vid=2509290831161602000"
+  ]);
+  assert.deepEqual(waits, [1200]);
+  assert.equal(result.source, "variant_id");
+});
+
+test("inventory lookup does not retry a missing or rejected CJ credential", async () => {
+  let calls = 0;
+  await assert.rejects(() => fetchVariantInventory({
+    supplier_variant_sku: "CJJT195433947UF",
+    supplier_variant_id: "2509290831161602000"
+  }, {
+    request: async () => { calls += 1; throw new Error("cj_authentication_failed"); },
+    wait: async () => { throw new Error("wait should not run"); }
+  }), /cj_authentication_failed/);
+  assert.equal(calls, 1);
+});
+
+test("inventory lookup uses variant ID when no valid exact SKU is stored", async () => {
+  const calls = [];
+  const result = await fetchVariantInventory({
+    supplier_variant_sku: null,
+    supplier_variant_id: "2509290831161602000"
+  }, {
+    request: async path => {
+      calls.push(path);
+      return { result: true, data: [{ vid: "2509290831161602000", cjInventoryNum: 0, factoryInventoryNum: 7 }] };
+    }
+  });
+  assert.deepEqual(calls, ["/product/stock/queryByVid?vid=2509290831161602000"]);
+  assert.equal(result.source, "variant_id");
 });
