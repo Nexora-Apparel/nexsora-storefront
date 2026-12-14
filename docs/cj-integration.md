@@ -6,6 +6,8 @@ The CJ integration is a server-side extension of the existing NEXSORA monolith. 
 
 Admin endpoints:
 
+- `GET /api/admin/database/identity` — read-only Neon branch and schema identity diagnostic for resolving Preview database mismatches.
+
 - `GET /api/admin/cj/connection` — authenticated CJ account connection and balance read.
 - `GET /api/admin/cj/catalog?q=...&countryCode=US&maxPrice=20` — authenticated catalogue search.
 - `GET /api/admin/cj/product?pid=...&countryCode=US` — authenticated product and variant detail.
