@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 15 ]]; then
-  echo "Expected exactly 15 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 16 ]]; then
+  echo "Expected exactly 16 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -31,7 +31,7 @@ for name in "${MIGRATIONS[@]:0:14}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 15 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 16 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -110,6 +110,13 @@ BEGIN
     WHERE conrelid='public.homepage_content'::regclass
       AND conname='homepage_content_social_links_object' AND convalidated
   ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
+
+  IF to_regclass('public.product_supplier_mappings') IS NULL
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping table missing'; END IF;
+  IF to_regclass('public.product_supplier_mappings_product_idx') IS NULL
+    OR to_regclass('public.product_supplier_mappings_store_variant_unique') IS NULL
+    OR to_regclass('public.product_supplier_mappings_default_variant_unique') IS NULL
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping indexes missing'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -195,4 +202,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 15 migrations and their integration postconditions passed."
+echo "All 16 migrations and their integration postconditions passed."
