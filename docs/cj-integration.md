@@ -13,6 +13,9 @@ Admin endpoints:
 - `GET /api/admin/cj/product?pid=...&countryCode=US` — authenticated product and variant detail.
 - `GET /api/admin/cj/mappings?productId=...` — read mappings for a NEXSORA product.
 - `POST /api/admin/cj/mappings` — create a pending, exact variant mapping.
+- `POST /api/admin/cj/inventory/refresh` — refresh stock for the exact mapped CJ variant, preferring its exact variant SKU and falling back to variant ID; stores CJ-managed and factory-managed stock separately.
+- `GET /api/admin/cj/shipping-quotes?productId=...` — read saved destination quote estimates.
+- `POST /api/admin/cj/shipping-quotes/refresh` — refresh destination quote estimates; does not create supplier orders or charge the CJ balance.
 
 ## Product workflow
 
@@ -26,6 +29,8 @@ Admin endpoints:
 8. Mapping remains `pending` until supplier inventory and destination shipping are checked and verified.
 
 A product without NEXSORA variants requires one default CJ variant mapping. A product with variants requires complete one-to-one mapping. Duplicate CJ variant IDs are rejected.
+
+Inventory refresh queries CJ by the mapped variant SKU first and falls back to the mapped variant ID. Empty or failed responses never overwrite saved inventory. CJ-managed warehouse stock and factory stock are stored separately; factory stock alone is not dispatch-ready and never makes a mapping eligible for fulfilment. A successful refresh keeps the mapping `pending` for owner review.
 
 ## Database release gate
 
