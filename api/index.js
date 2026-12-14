@@ -81,7 +81,7 @@ module.exports = async (req, res) => {
     try { route = new URL(req.url, "https://nexsora.invalid").pathname.replace(/^\/api\/?/, ""); }
     catch { route = ""; }
   }
-  route = route.replace(/^\\/+|\\/+$/g, "");
+  route = route.replace(/^\/+|\/+$/g, "");
   try { route = decodeURIComponent(route); } catch { return res.status(400).json({ ok: false, error: "invalid_route" }); }
 
   if (!await parseRawJsonBody(req, res)) return;
@@ -91,7 +91,7 @@ module.exports = async (req, res) => {
   if (route === "checkout-status") req.query = { ...(req.query || {}), resource: "checkout-status" };
 
   let handler = routes[route];
-  const productMatch = route.match(/^admin\\/products\\/([0-9a-f-]{36})$/i);
+  const productMatch = route.match(/^admin\/products\/([0-9a-f-]{36})$/i);
   if (!handler && productMatch) {
     req.query = { ...(req.query || {}), id: productMatch[1] };
     handler = require("../lib/handlers/admin/products/[id]");
