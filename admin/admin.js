@@ -105,6 +105,8 @@ function openProductEditor(product){
  document.querySelector("#cj-link-identifier").value="";
  document.querySelector("#cj-link-message").hidden=true;
  document.querySelector("#cj-save-mapping").disabled=true;
+ document.querySelector("#cj-link-identifier").value=String(product?.supplier_reference||"").replace(/^CJ:/,"");
+ document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
