@@ -209,7 +209,7 @@ sequence_gate AS (
     CASE
       WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 14
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 13
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 14
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
