@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 16 ]]; then
-  echo "Expected exactly 16 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 17 ]]; then
+  echo "Expected exactly 17 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -31,7 +31,7 @@ for name in "${MIGRATIONS[@]:0:14}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 16 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 17 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -118,6 +118,17 @@ BEGIN
     OR to_regclass('public.product_supplier_mappings_default_variant_unique') IS NULL
     THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping indexes missing'; END IF;
 
+  IF to_regclass('public.cj_shipping_quotes') IS NULL
+    THEN RAISE EXCEPTION '0017 failed: CJ destination shipping quote table missing'; END IF;
+  IF to_regclass('public.cj_shipping_quotes_mapping_destination_idx') IS NULL
+    OR to_regclass('public.cj_shipping_quotes_expiry_idx') IS NULL
+    THEN RAISE EXCEPTION '0017 failed: CJ shipping quote indexes missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='cj_shipping_quotes'
+      AND column_name='quote_roles' AND data_type='ARRAY' AND is_nullable='NO'
+  ) THEN RAISE EXCEPTION '0017 failed: shipping quote roles column incorrect'; END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='products'
@@ -189,7 +200,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','cj_shipping_quotes'
   );
 SQL
 
@@ -202,4 +213,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 16 migrations and their integration postconditions passed."
+echo "All 17 migrations and their integration postconditions passed."
