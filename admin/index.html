@@ -113,6 +113,18 @@
               <button class="secondary" id="add-variant-button" type="button">+ Add variant</button>
             </div>
           </section>
+          <section class="variant-editor-panel cj-link-editor" id="cj-link-editor" hidden aria-labelledby="cj-link-title">
+            <strong id="cj-link-title">Connect this product to CJdropshipping</strong>
+            <p>Use this for an existing NEXSORA product. Load the CJ product, then map every NEXSORA variant to one exact CJ variant. The mapping remains pending until stock and destination shipping are verified.</p>
+            <div class="editor-grid">
+              <label>CJ product ID or product SKU<input id="cj-link-identifier" maxlength="100" placeholder="CJ product ID or SKU"></label>
+              <label>Destination country<select id="cj-link-country"><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AU">Australia</option><option value="CA">Canada</option></select></label>
+            </div>
+            <div class="editor-actions"><button class="secondary" id="cj-load-variants" type="button">Load CJ variants</button></div>
+            <p class="inline-status" id="cj-link-message" role="status" hidden></p>
+            <div id="cj-variant-map-rows" class="cj-search-results"></div>
+            <div class="editor-actions"><button class="primary" id="cj-save-mapping" type="button" disabled>Save pending mapping</button></div>
+          </section>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
             <strong>Product image</strong>
