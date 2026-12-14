@@ -62,9 +62,14 @@
       }
 
       window.__NEXSORA_AUTHENTICATED = true;
-      document.querySelector("#auth-screen").hidden = true;
-      document.querySelector("#admin-shell").hidden = false;
-      document.querySelector("#owner-email").textContent = session.admin.email;
+      if (typeof window.__NEXSORA_SHOW_ADMIN === "function") {
+        window.__NEXSORA_SHOW_ADMIN(session.admin);
+      } else {
+        document.querySelector("#auth-screen").hidden = true;
+        document.querySelector("#admin-shell").hidden = false;
+        const overview = document.querySelector("#view-overview");
+        if (overview) overview.classList.add("active");
+      }
       form.reset();
       showMessage("");
     } catch (error) {
