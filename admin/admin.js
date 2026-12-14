@@ -10,7 +10,21 @@ window.__NEXSORA_SHOW_VIEW=showView;
 async function request(path,options){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{signal:controller.signal,headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;e.stage=String(data.stage||"");throw e;}return data;}catch(error){if(error&&error.name==="AbortError"){const e=new Error("request_timeout");e.stage="network_request";throw e;}throw error;}finally{clearTimeout(timeout);}}
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
-// Login submission is handled by /admin/auth.js after cookie verification.
+loginForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!loginForm.reportValidity()||loginButton.disabled)return;
+ authError.hidden=true;loginButton.disabled=true;loginButton.textContent="Signing in…";
+ const values=new FormData(loginForm);
+ try{
+  await request("/api/admin/auth/login",{method:"POST",body:JSON.stringify({email:String(values.get("email")||"").trim(),password:values.get("password")})});
+  const session=await request("/api/admin/auth/session");
+  if(session.authenticated!==true||!session.admin)throw new Error("session_verification_failed");
+  showAdmin(session.admin);loginForm.reset();
+ }catch(error){
+  const messages={401:"Email or password is incorrect.",403:"The request origin was rejected. Open this Store Manager directly on its Preview address.",429:"Too many sign-in attempts. Wait 15 minutes before trying again.",503:"The sign-in service could not complete the database operation."};
+  showLogin(messages[error.status]||("Sign-in could not be verified: "+(error.message||"connection_error")));
+ }finally{loginButton.disabled=false;loginButton.textContent="Sign in";}
+});
 setupForm.addEventListener("submit",async event=>{event.preventDefault();setupError.hidden=true;const values=new FormData(setupForm),password=String(values.get("password")||""),confirmation=String(values.get("confirmPassword")||"");if(password!==confirmation){setupError.textContent="The passwords do not match.";setupError.hidden=false;return;}setupButton.disabled=true;setupButton.textContent="Creating owner account…";try{const data=await request("/api/admin/auth/setup",{method:"POST",headers:{"x-setup-token":String(values.get("setupToken")||"")},body:JSON.stringify({email:values.get("email"),password})});setupForm.reset();showAdmin(data.admin);}catch(error){const messages={403:"The setup token is invalid or setup access is not configured.",409:"An owner account already exists. Sign in instead.",400:"Enter a valid email and a password of at least 14 characters."};setupError.textContent=messages[error.status]||"Owner setup is temporarily unavailable. Check the details and try again.";setupError.hidden=false;}finally{setupButton.disabled=false;setupButton.textContent="Create owner account";}});
 signoutButton.addEventListener("click",async()=>{signoutButton.disabled=true;try{await request("/api/admin/auth/logout",{method:"POST",body:"{}"});}finally{signoutButton.disabled=false;showLogin("You have signed out.");}});
 (async()=>{
