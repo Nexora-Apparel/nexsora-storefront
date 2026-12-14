@@ -588,3 +588,97 @@ homepageMediaForm.addEventListener("submit",async event=>{
   }catch(error){homepageMediaNotice(error.message||"Could not save homepage images. Check storage and try again.",true);}
   finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage images";}
 });
+
+
+/* CJ catalogue discovery. Search results never create, publish, connect or order products automatically. */
+const cjSearchForm=document.querySelector("#cj-search-form");
+const cjSearchResults=document.querySelector("#cj-search-results");
+const cjSearchMessage=document.querySelector("#cj-search-message");
+const cjSearchButton=document.querySelector("#cj-search-button");
+let cjSearchCache=[];
+function cjMessage(message,isError=false){
+ cjSearchMessage.textContent=message;cjSearchMessage.hidden=!message;cjSearchMessage.classList.toggle("error",isError);
+}
+function cjFirstValue(item,keys){
+ for(const key of keys){const value=item?.[key];if(value!==undefined&&value!==null&&String(value).trim()!=="")return value;}
+ return null;
+}
+function cjFindArray(value,depth=0){
+ if(depth>4||value==null)return [];
+ if(Array.isArray(value))return value.filter(item=>item&&typeof item==="object");
+ if(typeof value!=="object")return [];
+ for(const key of ["list","productList","records","content","items","data"]){
+  const found=cjFindArray(value[key],depth+1);if(found.length)return found;
+ }
+ return [];
+}
+function cjMoney(value){
+ const n=Number(String(value??"").replace(/[^0-9.]/g,""));
+ return Number.isFinite(n)&&n>0?n:null;
+}
+function cjProductFields(item){
+ const id=String(cjFirstValue(item,["pid","productId","id"])||"");
+ const sku=String(cjFirstValue(item,["productSku","sku","spu"])||"");
+ const name=String(cjFirstValue(item,["productName","name","title"])||"CJ product");
+ const price=cjMoney(cjFirstValue(item,["sellPrice","productSellPrice","price","productPrice","nowPrice"]));
+ const stockRaw=cjFirstValue(item,["warehouseInventoryNum","inventoryNum","stock","inventory"]);
+ const stock=stockRaw==null?null:Number(stockRaw);
+ const description=String(cjFirstValue(item,["description","productDescription","productDesc"])||"");
+ return {id,sku,name,price,stock:Number.isSafeInteger(stock)&&stock>=0?stock:null,description};
+}
+function renderCJResults(items){
+ cjSearchCache=items.map(cjProductFields).filter(p=>p.id||p.sku);
+ if(!cjSearchCache.length){
+  cjSearchResults.innerHTML='<p class="table-empty">CJ returned no readable product records. Refine the keyword or inspect the CJ API response.</p>';return;
+ }
+ cjSearchResults.innerHTML=cjSearchCache.map((p,index)=>'<article class="cj-result-card"><div><strong>'+escapeHtml(p.name)+'</strong><div class="cj-result-meta">'+
+  (p.id?'CJ ID: '+escapeHtml(p.id):'')+(p.sku?' · SKU: '+escapeHtml(p.sku):'')+
+  (p.price?' · CJ price: '+usd.format(p.price):' · Price not supplied')+
+  (p.stock!==null?' · Reported stock: '+p.stock.toLocaleString("en-US"):' · Stock not supplied')+
+  '</div><small>Search result only. Variant availability, exact landed cost, destination shipping, specifications and image rights still require verification.</small></div>'+
+  '<button class="secondary" type="button" data-cj-prepare="'+index+'">Prepare draft</button></article>').join("");
+}
+cjSearchForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const q=document.querySelector("#cj-search-query").value.trim();
+ const country=document.querySelector("#cj-search-country").value;
+ const maxPrice=document.querySelector("#cj-search-max-price").value;
+ if(q.length<2){cjMessage("Enter at least two characters.",true);return;}
+ cjSearchButton.disabled=true;cjSearchButton.textContent="Searching…";
+ cjSearchResults.innerHTML='<p class="table-empty">Searching CJ catalogue…</p>';cjMessage("");
+ const params=new URLSearchParams({q,countryCode:country});
+ if(maxPrice)params.set("maxPrice",maxPrice);
+ try{
+  const data=await request("/api/admin/cj/catalog?"+params.toString());
+  const items=cjFindArray(data.catalog);
+  renderCJResults(items);
+  cjMessage(items.length?("Found "+items.length+" CJ catalogue result(s)."): "Search completed; no usable results were returned.");
+ }catch(error){
+  const messages={401:"Your owner session has expired. Sign in again.",502:"CJ catalogue is unavailable. Check the CJ API connection and credentials."};
+  cjMessage(messages[error.status]||"CJ search failed. Retry after checking the connection.",true);
+  cjSearchResults.innerHTML='<p class="table-empty">No catalogue data loaded.</p>';
+ }finally{cjSearchButton.disabled=false;cjSearchButton.textContent="Search CJ";}
+});
+cjSearchResults.addEventListener("click",event=>{
+ const button=event.target.closest("[data-cj-prepare]");
+ if(!button)return;
+ const product=cjSearchCache[Number(button.dataset.cjPrepare)];
+ if(!product)return;
+ openProductEditor(null);
+ const form=productForm.elements;
+ form.name.value=product.name.slice(0,180);
+ form.slug.value=product.name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150);
+ form.description.value=(product.description||"Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.").slice(0,5000);
+ form.category.value="home";
+ form.price.value=product.price?(product.price*2.5).toFixed(2):"";
+ form.compareAt.value="";
+ form.stockStatus.value="out-of-stock";
+ form.publishStatus.value="draft";
+ form.supplierReference.value="";
+ form.supplierCost.value=product.price?product.price.toFixed(2):"";
+ form.supplierStockQuantity.value=product.stock===null?"":String(product.stock);
+ setVariantEditor([]);
+ productFormError.textContent="CJ draft prepared. Review pricing and details, map variants, and upload an authorised product image before publishing. This action has not imported or published anything yet.";
+ productFormError.hidden=false;
+ productForm.scrollIntoView({behavior:"smooth",block:"start"});
+});
