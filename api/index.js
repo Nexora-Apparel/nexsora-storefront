@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
   const raw = req.query?.route;
   let route = Array.isArray(raw) ? raw.join("/") : String(raw || "");
   if (!route) {
-    try { route = new URL(req.url, "https://nexsora.invalid").pathname.replace(/^\\/api\\/?/, ""); }
+    try { route = new URL(req.url, "https://nexsora.invalid").pathname.replace(/^\/api\/?/, ""); }
     catch { route = ""; }
   }
   route = route.replace(/^\\/+|\\/+$/g, "");
