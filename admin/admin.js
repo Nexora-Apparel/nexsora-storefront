@@ -108,9 +108,60 @@ function openProductEditor(product){
  document.querySelector("#cj-link-identifier").value=String(product?.supplier_reference||"").replace(/^CJ:/,"");
  document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
- productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
+ productForm.hidden=false;
+ loadCJShippingQuotes(product?.id||"");
+ productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
-function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;}
+const cjShippingQuotesPanel=document.querySelector("#cj-shipping-quotes-panel");
+const cjShippingQuotesResults=document.querySelector("#cj-shipping-quotes-results");
+const cjShippingQuotesMessage=document.querySelector("#cj-shipping-quotes-message");
+const cjShippingCountryNames={US:"United States",GB:"United Kingdom",DE:"Germany",AU:"Australia",CA:"Canada"};
+function cjQuoteMessage(message,isError=false){
+ cjShippingQuotesMessage.textContent=message;
+ cjShippingQuotesMessage.hidden=!message;
+ cjShippingQuotesMessage.classList.toggle("error",isError);
+}
+async function loadCJShippingQuotes(productId){
+ cjShippingQuotesPanel.hidden=!productId;
+ if(!productId)return;
+ cjShippingQuotesResults.innerHTML='<p class="table-empty">Loading saved destination quotes…</p>';
+ cjQuoteMessage("");
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes?productId="+encodeURIComponent(productId));
+  const quotes=Array.isArray(data.quotes)?data.quotes:[];
+  if(!quotes.length){
+   cjShippingQuotesResults.innerHTML='<p class="table-empty">No saved CJ shipping quotes exist for this product yet.</p>';
+   cjQuoteMessage("Shipping quotes have not been saved for this product.");
+   return;
+  }
+  const groups=new Map();
+  for(const quote of quotes){
+   const key=String(quote.destination_country||"");
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(quote);
+  }
+  cjShippingQuotesResults.innerHTML=[...groups.entries()].map(([country,items])=>{
+   const rows=items.map(q=>{
+    const roles=Array.isArray(q.quote_roles)?q.quote_roles:[];
+    const roleText=roles.map(role=>({recommended:"Recommended",cheapest:"Lowest cost",fastest:"Fastest",balanced:"Balanced"}[role]||role)).join(" · ");
+    const stale=Boolean(q.is_expired);
+    const days=Number(q.estimated_delivery_min_days)+"–"+Number(q.estimated_delivery_max_days)+" days";
+    return '<div class="cj-result-card"><div><strong>'+escapeHtml(q.logistics_name)+'</strong><div class="cj-result-meta">'+usd.format(Number(q.shipping_cost_usd_cents)/100)+' · '+days+' · '+escapeHtml(roleText||"Available")+'</div><small>'+(stale?'Expired quote':'Quote valid')+' · '+escapeHtml(new Date(q.quoted_at).toLocaleString())+'</small></div>'+(roles.includes("recommended")?'<span class="status-pill published">Recommended</span>':'')+'</div>';
+   }).join("");
+   return '<section class="cj-quote-country"><h4>'+escapeHtml(cjShippingCountryNames[country]||country)+'</h4>'+rows+'</section>';
+  }).join("");
+  const expired=quotes.filter(q=>q.is_expired).length;
+  cjQuoteMessage(expired===quotes.length?"All saved quotes have expired. Recheck rates in CJ before placing an order.":expired?"Some saved quotes have expired. Recheck those rates in CJ before placing an order.":"Saved estimates loaded. Confirm the live rate and product availability in CJ before ordering.");
+ }catch(error){
+  cjShippingQuotesResults.innerHTML='<p class="table-empty">Shipping quotes could not be loaded.</p>';
+  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not retrieve saved shipping quotes. Check the admin API and Preview database.",true);
+ }
+}
+document.querySelector("#cj-reload-shipping-quotes").addEventListener("click",()=>{
+ const productId=productForm.elements.id.value;
+ if(productId)loadCJShippingQuotes(productId);
+});
+function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;cjShippingQuotesPanel.hidden=true;}
 document.querySelector("#add-product-button").addEventListener("click",()=>openProductEditor(null));
 document.querySelector("#close-product-form").addEventListener("click",closeProductEditor);
 document.querySelector("#cancel-product-form").addEventListener("click",closeProductEditor);
