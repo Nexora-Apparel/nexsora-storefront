@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema, migrations 0005-0015.
+-- Scope: public schema, migrations 0005-0016.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -20,7 +20,8 @@ objects AS (
     to_regclass('public.homepage_content') IS NOT NULL AS homepage_content_exists,
     to_regclass('public.payment_attempts') IS NOT NULL AS payment_attempts_exists,
     to_regclass('public.checkout_attempt_limits') IS NOT NULL AS checkout_limits_exists,
-    to_regclass('public.order_email_notifications') IS NOT NULL AS email_outbox_exists
+    to_regclass('public.order_email_notifications') IS NOT NULL AS email_outbox_exists,
+    to_regclass('public.product_supplier_mappings') IS NOT NULL AS cj_mappings_exists
 ),
 cols AS (
   SELECT
@@ -57,7 +58,7 @@ cols AS (
       (column_name='fx_rounding_rule' AND data_type='text' AND is_nullable='YES')
     )) AS payment_snapshot_columns_ok,
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name='customer_phone' AND data_type='text' AND is_nullable='YES') AS customer_phone_ok,
-    (SELECT count(*) >= 11 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
+    (SELECT count(*) >= 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content' AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO') AS homepage_social_links_column_ok,
     (SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='checkout_attempt_limits') AS checkout_column_count_ok,
     (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
@@ -140,13 +141,21 @@ checks AS (
   UNION ALL
   SELECT '0014','transactional email outbox',o.orders_exists,
     o.email_outbox_exists AND c.email_outbox_column_count_ok AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
-    o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
+    o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_product_idx') AS cj_mapping_product_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
   UNION ALL
   SELECT '0015','owner-managed social profile links',o.homepage_content_exists,
     c.homepage_social_links_column_ok AND k.homepage_social_links_check_ok,
     c.homepage_social_links_column_ok OR k.homepage_social_links_check_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k
+  UNION ALL
+  SELECT '0016','CJ product and variant mappings',o.products_exists,
+    o.cj_mappings_exists AND i.cj_mapping_product_index_ok AND i.cj_mapping_variant_index_ok AND i.cj_mapping_default_index_ok,
+    o.cj_mappings_exists OR i.cj_mapping_product_index_ok OR i.cj_mapping_variant_index_ok OR i.cj_mapping_default_index_ok
+  FROM objects o CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
