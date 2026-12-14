@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 17 ]]; then
-  echo "Expected exactly 17 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 18 ]]; then
+  echo "Expected exactly 18 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -31,7 +31,7 @@ for name in "${MIGRATIONS[@]:0:14}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 17 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 18 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -131,6 +131,20 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_supplier_mappings'
+      AND column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0018 failed: CJ warehouse stock column missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_supplier_mappings'
+      AND column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0018 failed: factory stock column missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
+  ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='products'
       AND column_name='variants' AND data_type='jsonb'
       AND is_nullable='NO' AND column_default LIKE '%[]%'
@@ -213,4 +227,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 17 migrations and their integration postconditions passed."
+echo "All 18 migrations and their integration postconditions passed."
