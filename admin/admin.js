@@ -664,28 +664,49 @@ cjSearchForm.addEventListener("submit",async event=>{
   cjSearchResults.innerHTML='<p class="table-empty">No catalogue data loaded.</p>';
  }finally{cjSearchButton.disabled=false;cjSearchButton.textContent="Search CJ";}
 });
-cjSearchResults.addEventListener("click",event=>{
+cjSearchResults.addEventListener("click",async event=>{
  const button=event.target.closest("[data-cj-prepare]");
  if(!button)return;
  const product=cjSearchCache[Number(button.dataset.cjPrepare)];
  if(!product)return;
- openProductEditor(null);
- const form=productForm.elements;
- form.name.value=product.name.slice(0,180);
- form.slug.value=product.name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150);
- form.description.value=(product.description||"Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.").slice(0,5000);
- form.category.value="home";
- form.price.value="";
- form.compareAt.value="";
- form.stockStatus.value="out-of-stock";
- form.publishStatus.value="draft";
- form.supplierReference.value="";
- form.supplierCost.value=product.price?product.price.toFixed(2):"";
- form.supplierStockQuantity.value=product.stock===null?"":String(product.stock);
- setVariantEditor([]);
- productFormError.textContent="CJ draft prepared. Review pricing and details, map variants, and upload an authorised product image before publishing. This action has not imported or published anything yet.";
- productFormError.hidden=false;
- productForm.scrollIntoView({behavior:"smooth",block:"start"});
+ button.disabled=true;button.textContent="Loading variants…";
+ try{
+  const params=new URLSearchParams({countryCode:document.querySelector("#cj-search-country").value});
+  if(product.id)params.set("pid",product.id);else params.set("productSku",product.sku);
+  const detailData=await request("/api/admin/cj/product?"+params.toString());
+  const detail=detailData.product||{};
+  const variants=Array.isArray(detail.variants)?detail.variants:[];
+  const supplierPrices=variants.map(v=>Number(v.variantSellPrice)).filter(n=>Number.isFinite(n)&&n>0);
+  const supplierStock=variants.length&&variants.every(v=>Number.isSafeInteger(Number(v.inventoryNum))&&Number(v.inventoryNum)>=0)
+   ?variants.reduce((sum,v)=>sum+Number(v.inventoryNum),0):product.stock;
+  openProductEditor(null);
+  const form=productForm.elements;
+  const name=String(detail.productNameEn||detail.productName||product.name).slice(0,180);
+  form.name.value=name;
+  form.slug.value=name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150);
+  form.description.value=String(detail.description||product.description||"Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim().slice(0,5000);
+  if(form.description.value.length<10)form.description.value="Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.";
+  form.category.value="home";
+  form.price.value="";
+  form.compareAt.value="";
+  form.stockStatus.value="out-of-stock";
+  form.publishStatus.value="draft";
+  form.supplierReference.value=detail.pid?"CJ:"+String(detail.pid):"";
+  form.supplierCost.value=(supplierPrices.length?Math.min(...supplierPrices):product.price)?.toFixed(2)||"";
+  form.supplierStockQuantity.value=supplierStock===null?"":String(supplierStock);
+  setVariantEditor(variants.map(v=>({
+   label:String(v.variantNameEn||v.variantKey||v.variantSku||"CJ variant").slice(0,120),
+   sku:String(v.variantSku||"").slice(0,100),
+   stockStatus:"out-of-stock"
+  })));
+  document.querySelector("#cj-link-identifier").value=detail.pid||detail.productSku||"";
+  document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country").value;
+  productFormError.textContent="CJ draft prepared with "+variants.length+" supplier variant(s). Retail pricing remains blank for review. Save as a draft, then reopen it to create the pending CJ mapping. Nothing has been published or ordered.";
+  productFormError.hidden=false;
+  productForm.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){
+  cjMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not load the selected CJ product details. Retry after checking the CJ connection.",true);
+ }finally{button.disabled=false;button.textContent="Prepare draft";}
 });
 
 
