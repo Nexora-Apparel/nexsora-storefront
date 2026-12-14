@@ -141,10 +141,7 @@ checks AS (
   UNION ALL
   SELECT '0014','transactional email outbox',o.orders_exists,
     o.email_outbox_exists AND c.email_outbox_column_count_ok AND k.email_outbox_checks_ok AND i.email_retry_index_ok,
-    o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_product_idx') AS cj_mapping_product_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok
+    o.email_outbox_exists OR k.email_outbox_checks_ok OR i.email_retry_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraints k CROSS JOIN indexes i
   UNION ALL
   SELECT '0015','owner-managed social profile links',o.homepage_content_exists,
