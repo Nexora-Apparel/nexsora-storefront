@@ -12,6 +12,7 @@ const routes = {
   "admin/cj/catalog": require("../lib/handlers/admin/cj/catalog"),
   "admin/cj/product": require("../lib/handlers/admin/cj/product"),
   "admin/cj/mappings": require("../lib/handlers/admin/cj/mappings"),
+  "admin/cj/shipping-quotes": require("../lib/handlers/admin/cj/shipping-quotes"),
   "assistant/fulfilment": require("../lib/handlers/assistant/fulfilment"),
   "admin/dsers/export": require("../lib/handlers/admin/dsers-export"),
   "admin/products": require("../lib/handlers/admin/products/index"),
@@ -77,10 +78,10 @@ module.exports = async (req, res) => {
   const raw = req.query?.route;
   let route = Array.isArray(raw) ? raw.join("/") : String(raw || "");
   if (!route) {
-    try { route = new URL(req.url, "https://nexsora.invalid").pathname.replace(/^\/api\/?/, ""); }
+    try { route = new URL(req.url, "https://nexsora.invalid").pathname.replace(/^\\/api\\/?/, ""); }
     catch { route = ""; }
   }
-  route = route.replace(/^\/+|\/+$/g, "");
+  route = route.replace(/^\\/+|\\/+$/g, "");
   try { route = decodeURIComponent(route); } catch { return res.status(400).json({ ok: false, error: "invalid_route" }); }
 
   if (!await parseRawJsonBody(req, res)) return;
@@ -90,7 +91,7 @@ module.exports = async (req, res) => {
   if (route === "checkout-status") req.query = { ...(req.query || {}), resource: "checkout-status" };
 
   let handler = routes[route];
-  const productMatch = route.match(/^admin\/products\/([0-9a-f-]{36})$/i);
+  const productMatch = route.match(/^admin\\/products\\/([0-9a-f-]{36})$/i);
   if (!handler && productMatch) {
     req.query = { ...(req.query || {}), id: productMatch[1] };
     handler = require("../lib/handlers/admin/products/[id]");
