@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema, migrations 0005-0016.
+-- Scope: public schema, migrations 0005-0017.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -21,7 +21,8 @@ objects AS (
     to_regclass('public.payment_attempts') IS NOT NULL AS payment_attempts_exists,
     to_regclass('public.checkout_attempt_limits') IS NOT NULL AS checkout_limits_exists,
     to_regclass('public.order_email_notifications') IS NOT NULL AS email_outbox_exists,
-    to_regclass('public.product_supplier_mappings') IS NOT NULL AS cj_mappings_exists
+    to_regclass('public.product_supplier_mappings') IS NOT NULL AS cj_mappings_exists,
+    to_regclass('public.cj_shipping_quotes') IS NOT NULL AS cj_shipping_quotes_exists
 ),
 cols AS (
   SELECT
@@ -62,7 +63,21 @@ cols AS (
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content' AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO') AS homepage_social_links_column_ok,
     (SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='checkout_attempt_limits') AS checkout_column_count_ok,
     (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
-    (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok
+    (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok,
+    (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_shipping_quotes' AND (
+      (column_name='product_mapping_id' AND data_type='uuid' AND is_nullable='NO') OR
+      (column_name='origin_country' AND data_type='character' AND is_nullable='NO') OR
+      (column_name='destination_country' AND data_type='character' AND is_nullable='NO') OR
+      (column_name='logistics_name' AND data_type='text' AND is_nullable='NO') OR
+      (column_name='shipping_cost_usd_cents' AND data_type='integer' AND is_nullable='NO') OR
+      (column_name='estimated_delivery_min_days' AND data_type='integer' AND is_nullable='NO') OR
+      (column_name='estimated_delivery_max_days' AND data_type='integer' AND is_nullable='NO') OR
+      (column_name='shipment_weight_grams' AND data_type='integer' AND is_nullable='NO') OR
+      (column_name='product_properties' AND data_type='jsonb' AND is_nullable='NO') OR
+      (column_name='quote_roles' AND data_type='ARRAY' AND is_nullable='NO') OR
+      (column_name='quoted_at' AND data_type='timestamp with time zone' AND is_nullable='NO') OR
+      (column_name='expires_at' AND data_type='timestamp with time zone' AND is_nullable='YES')
+    )) AS cj_shipping_quote_columns_ok
 ),
 constraint_flags AS (
   SELECT
@@ -94,7 +109,9 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='order_email_notifications_retry_idx' AND pg_get_indexdef(i.oid) LIKE '%WHERE (status = ANY%') AS email_retry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_product_idx') AS cj_mapping_product_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_mapping_destination_idx') AS cj_shipping_quote_mapping_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_expiry_idx') AS cj_shipping_quote_expiry_index_ok
 ),
 checks AS (
   SELECT
@@ -156,6 +173,13 @@ checks AS (
     o.cj_mappings_exists AND i.cj_mapping_product_index_ok AND i.cj_mapping_variant_index_ok AND i.cj_mapping_default_index_ok,
     o.cj_mappings_exists OR i.cj_mapping_product_index_ok OR i.cj_mapping_variant_index_ok OR i.cj_mapping_default_index_ok
   FROM objects o CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0017','CJ destination-specific shipping quotes',o.cj_mappings_exists,
+    o.cj_shipping_quotes_exists AND c.cj_shipping_quote_columns_ok
+      AND i.cj_shipping_quote_mapping_index_ok AND i.cj_shipping_quote_expiry_index_ok,
+    o.cj_shipping_quotes_exists OR c.cj_shipping_quote_columns_ok
+      OR i.cj_shipping_quote_mapping_index_ok OR i.cj_shipping_quote_expiry_index_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
