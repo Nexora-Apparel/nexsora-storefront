@@ -7,6 +7,24 @@
   const email = form.querySelector('[name="email"]');
   const password = form.querySelector('[name="password"]');
 
+  // Centralized, mobile-safe navigation for every Store Manager section.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest && event.target.closest("[data-view]");
+    if (!link) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const view = link.dataset.view;
+    if (typeof window.__NEXSORA_SHOW_VIEW === "function") {
+      window.__NEXSORA_SHOW_VIEW(view);
+    } else {
+      document.querySelectorAll(".view").forEach(section => section.classList.toggle("active", section.id === "view-" + view));
+      document.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === view));
+      const heading = document.querySelector("#page-title");
+      if (heading) heading.textContent = link.textContent.trim();
+    }
+    if (window.history && window.location.hash !== "#" + view) window.history.replaceState({}, "", "#" + view);
+  }, true);
+
   function showMessage(text) {
     if (!message) return;
     message.textContent = text;
