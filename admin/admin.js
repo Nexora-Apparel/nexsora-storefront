@@ -4,7 +4,9 @@ const titles={overview:"Store overview",products:"Products",orders:"Orders & ful
 function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){if(window.__NEXSORA_AUTHENTICATED)return;adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){if(window.__NEXSORA_AUTHENTICATED)return;adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
-function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
+function showAdmin(admin){window.__NEXSORA_AUTHENTICATED=true;authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
+window.__NEXSORA_SHOW_ADMIN=showAdmin;
+window.__NEXSORA_SHOW_VIEW=showView;
 async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;e.stage=String(data.stage||"");throw e;}return data;}
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
