@@ -565,7 +565,11 @@ async function loadOrders(){
   orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Try a different search or date range. Only payment-verified orders appear in this history.</p></div>';
  }catch(error){
   if(sequence!==orderSequence)return;
-  orderList.innerHTML='<div class="empty-state"><h3>Order history unavailable</h3><p>Could not load the report. Check the date range, owner session and database connection.</p></div>';
+  const detail=error?.message||"unknown_error";
+  const status=error?.status?" (HTTP "+error.status+")":"";
+  const hint=error?.status===401?" Your owner session is not being recognised; sign in again.":error?.status===503?" The server could not complete the Orders database query.":"";
+  orderList.innerHTML='<div class="empty-state"><h3>Order history unavailable</h3><p>Request failed: '+escapeHtml(detail+status+hint)+'.</p><button class="secondary" type="button" id="retry-orders">Retry loading orders</button></div>';
+  document.querySelector("#retry-orders")?.addEventListener("click",loadOrders,{once:true});
  }
 }
 function resetOrderReportPage(){orderReportPage=1;loadOrders();}
