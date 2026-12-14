@@ -8,17 +8,15 @@
   const password = form.querySelector('[name="password"]');
 
   function showMessage(text) {
+    if (!message) return;
     message.textContent = text;
     message.hidden = !text;
   }
 
-  // Capture the submit before the larger Store Manager module. This keeps
-  // login functional even if an unrelated admin module fails to initialize.
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
-
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || button.disabled) return;
 
     button.disabled = true;
     button.textContent = "Signing in…";
@@ -28,11 +26,9 @@
       const response = await fetch("/api/admin/auth/login", {
         method: "POST",
         credentials: "same-origin",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.value,
-          password: password.value
-        })
+        body: JSON.stringify({ email: email.value.trim(), password: password.value })
       });
 
       let data = {};
@@ -40,17 +36,17 @@
 
       if (!response.ok) {
         const messages = {
-          400: "The login details were not accepted. Check the email and password format.",
-          401: "Email or password is incorrect.",
-          403: "The sign-in request was rejected. Open Store Manager directly from this Preview address.",
+          400: "The login request was incomplete or invalid.",
+          401: "The server rejected the email or password.",
+          403: "The request origin was rejected. Open this Store Manager directly on its Preview address.",
           429: "Too many sign-in attempts. Wait 15 minutes before trying again.",
-          503: "The sign-in service cannot reach its database right now. Your password has not been changed."
+          503: "The sign-in service could not complete the database operation."
         };
-        showMessage(messages[response.status] || "Sign-in failed. Your details have been kept; retry after checking the connection.");
+        showMessage(messages[response.status] || "Sign-in failed (HTTP " + response.status + ").");
         return;
       }
 
-      showMessage("Credentials accepted. Verifying the browser session…");
+      showMessage("Credentials accepted. Checking whether this browser retained the session…");
       const sessionResponse = await fetch("/api/admin/auth/session", {
         method: "GET",
         credentials: "same-origin",
@@ -60,13 +56,19 @@
       try { session = await sessionResponse.json(); } catch {}
 
       if (!sessionResponse.ok || session.authenticated !== true) {
-        showMessage("The server accepted the credentials but this browser did not return the session cookie. Keep this page open; the session check has identified a cookie-handling issue.");
+        const cookieState = session.cookiePresent === true ? "Cookie received, but the server could not validate it." : "The browser did not send the session cookie back.";
+        showMessage("Login succeeded, but session verification failed (HTTP " + sessionResponse.status + "). " + cookieState + " No page reload was triggered.");
         return;
       }
 
-      window.location.replace("/admin/");
-    } catch {
-      showMessage("The sign-in request could not reach the server. Check your connection and retry; your credentials have been kept.");
+      window.__NEXSORA_AUTHENTICATED = true;
+      document.querySelector("#auth-screen").hidden = true;
+      document.querySelector("#admin-shell").hidden = false;
+      document.querySelector("#owner-email").textContent = session.admin.email;
+      form.reset();
+      showMessage("");
+    } catch (error) {
+      showMessage("The login request failed before verification. " + (error && error.message ? error.message : "Check the connection and retry."));
     } finally {
       button.disabled = false;
       button.textContent = "Sign in";
