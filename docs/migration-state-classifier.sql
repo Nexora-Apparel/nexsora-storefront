@@ -62,7 +62,7 @@ cols AS (
     (SELECT count(*) >= 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content' AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO') AS homepage_social_links_column_ok,
     (SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='checkout_attempt_limits') AS checkout_column_count_ok,
-    (SELECT count(*) = 18 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
+    (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
     (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok,
     (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_shipping_quotes' AND (
       (column_name='product_mapping_id' AND data_type='uuid' AND is_nullable='NO') OR

@@ -1817,3 +1817,11 @@ Updated: 2026-12-12
 - Vercel confirms `shopnexsora.store` is verified and attached to the correct `nexsora-storefront` project, but its active alias still points to older deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. The newer Production deployment `dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv` does not own the custom-domain alias. Keep the alias unchanged until the final Production candidate passes all release gates.
 - The Neon Production endpoint `ep-polished-night-aw8loktb` matches the expected endpoint metadata for branch `main`, but the effective Vercel Production runtime `DATABASE_URL` has not yet been proven against that endpoint using the protected diagnostic. No secrets were decrypted.
 - Production remains NO-GO for migrations, checkout activation and domain cutover. The backup branch is protected from test use.
+
+
+## 2026-12-15 — Migration classifier postcondition correction
+
+- Expanded migration CI run `49486618136` applied all 18 SQL migrations successfully on ephemeral PostgreSQL 18 and confirmed 19 required application tables. Syntax and the complete 115-test Node suite passed.
+- The new 18-migration classifier then correctly blocked certification because its 0011 postcondition incorrectly expected 18 columns in `payment_attempts`; the canonical 0011 migration creates 14 columns. Corrected the classifier to expect 14 columns while retaining the 18/18 ordered-sequence gate. No migration SQL was changed.
+- CI run `49486618136` therefore remains a failed migration-postcondition run, not a failed SQL migration. The correction is committed separately and must pass a fresh full CI run before the migration chain is certified.
+- Production schema, Neon branches, backup snapshots, Vercel environment variables, payments, custom-domain alias and Cloudflare DNS remain unchanged.
