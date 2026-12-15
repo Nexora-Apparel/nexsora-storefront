@@ -2,52 +2,16 @@ const authScreen=document.querySelector("#auth-screen"),adminShell=document.quer
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
 const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
 function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="settings")loadHomepageMedia();}
-function showLogin(message){if(window.__NEXSORA_AUTHENTICATED)return;adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
-function showSetup(message){if(window.__NEXSORA_AUTHENTICATED)return;adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
-function showAdmin(admin){window.__NEXSORA_AUTHENTICATED=true;authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
-window.__NEXSORA_SHOW_ADMIN=showAdmin;
-window.__NEXSORA_SHOW_VIEW=showView;
-async function request(path,options){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{signal:controller.signal,headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;e.stage=String(data.stage||"");throw e;}return data;}catch(error){if(error&&error.name==="AbortError"){const e=new Error("request_timeout");e.stage="network_request";throw e;}throw error;}finally{clearTimeout(timeout);}}
+function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
+function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
+function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
+async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;throw e;}return data;}
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
-loginForm.addEventListener("submit",async event=>{
- event.preventDefault();
- if(!loginForm.reportValidity()||loginButton.disabled)return;
- authError.hidden=true;loginButton.disabled=true;loginButton.textContent="Signing in…";
- const values=new FormData(loginForm);
- try{
-  await request("/api/admin/auth/login",{method:"POST",body:JSON.stringify({email:String(values.get("email")||"").trim(),password:values.get("password")})});
-  const session=await request("/api/admin/auth/session");
-  if(session.authenticated!==true||!session.admin)throw new Error("session_verification_failed");
-  showAdmin(session.admin);loginForm.reset();
- }catch(error){
-  const messages={401:"Email or password is incorrect.",403:"The request origin was rejected. Open this Store Manager directly on its Preview address.",429:"Too many sign-in attempts. Wait 15 minutes before trying again.",503:"The sign-in service could not complete the database operation."};
-  showLogin(messages[error.status]||("Sign-in could not be verified: "+(error.message||"connection_error")));
- }finally{loginButton.disabled=false;loginButton.textContent="Sign in";}
-});
+loginForm.addEventListener("submit",async event=>{event.preventDefault();authError.hidden=true;loginButton.disabled=true;loginButton.textContent="Signing in…";const values=new FormData(loginForm);try{const data=await request("/api/admin/auth/login",{method:"POST",body:JSON.stringify({email:values.get("email"),password:values.get("password")})});showAdmin(data.admin);loginForm.reset();}catch(error){showLogin(error.status===401?"Email or password is incorrect.":"Sign-in is temporarily unavailable. Try again.");}finally{loginButton.disabled=false;loginButton.textContent="Sign in";}});
 setupForm.addEventListener("submit",async event=>{event.preventDefault();setupError.hidden=true;const values=new FormData(setupForm),password=String(values.get("password")||""),confirmation=String(values.get("confirmPassword")||"");if(password!==confirmation){setupError.textContent="The passwords do not match.";setupError.hidden=false;return;}setupButton.disabled=true;setupButton.textContent="Creating owner account…";try{const data=await request("/api/admin/auth/setup",{method:"POST",headers:{"x-setup-token":String(values.get("setupToken")||"")},body:JSON.stringify({email:values.get("email"),password})});setupForm.reset();showAdmin(data.admin);}catch(error){const messages={403:"The setup token is invalid or setup access is not configured.",409:"An owner account already exists. Sign in instead.",400:"Enter a valid email and a password of at least 14 characters."};setupError.textContent=messages[error.status]||"Owner setup is temporarily unavailable. Check the details and try again.";setupError.hidden=false;}finally{setupButton.disabled=false;setupButton.textContent="Create owner account";}});
 signoutButton.addEventListener("click",async()=>{signoutButton.disabled=true;try{await request("/api/admin/auth/logout",{method:"POST",body:"{}"});}finally{signoutButton.disabled=false;showLogin("You have signed out.");}});
-(async()=>{
- let sessionFailure=null;
- try{
-  const session=await request("/api/admin/auth/session");
-  if(session.authenticated!==true||!session.admin)throw new Error(session.error||"session_not_authenticated");
-  showAdmin(session.admin);
-  return;
- }catch(error){sessionFailure=error;}
- try{
-  const status=await request("/api/admin/auth/setup-status");
-  if(status.initialized){
-   const message=sessionFailure?.status&&sessionFailure.status!==401
-    ?"Session check failed ("+sessionFailure.message+(sessionFailure.status?" · HTTP "+sessionFailure.status:"")+"). Sign in to retry."
-    :"";
-   showLogin(message);
-  }else showSetup("");
- }catch(error){
-  const detail=error?.message||sessionFailure?.message||"network_error";
-  showLogin("Store Manager could not verify the owner session or setup state ("+detail+"). Check the connection and refresh.");
- }
-})();
+(async()=>{try{const session=await request("/api/admin/auth/session");showAdmin(session.admin);return;}catch{}try{const status=await request("/api/admin/auth/setup-status");if(status.initialized)showLogin("");else showSetup("");}catch{showLogin("Admin sign-in is temporarily unavailable. Refresh this page shortly.");}})();
 
 
 const productForm=document.querySelector("#product-form");
@@ -117,7 +81,7 @@ async function loadProducts(){
   productCache=data.products||[];
   if(!productCache.length){productRows.innerHTML='<tr><td colspan="6" class="table-empty">No products found. Add a product record to begin.</td></tr>';return;}
   productRows.innerHTML=productCache.map(p=>'<tr><td><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.slug)+' · SKU: '+escapeHtml(p.dsers_sku||'pending migration')+'</small></td><td>'+escapeHtml(p.category)+'</td><td>'+usd.format(p.price_usd_cents/100)+'</td><td>'+escapeHtml(p.stock_status)+(p.supplier_stock_quantity!=null?' · supplier: '+Number(p.supplier_stock_quantity).toLocaleString('en-US'):'')+'</td><td><span class="status-pill '+escapeHtml(p.publish_status)+'">'+escapeHtml(p.publish_status)+'</span></td><td><button class="table-action" type="button" data-edit-product="'+escapeHtml(p.id)+'">Edit</button>'+(p.publish_status!=="archived"?' <button class="table-action danger" type="button" data-archive-product="'+escapeHtml(p.id)+'">Archive</button>':'')+'</td></tr>').join("");
- }catch(error){if(sequence!==productRequestSequence)return;const detail=error?.message==="request_timeout"?"The API did not respond within 15 seconds.":(error?.message||"Unknown request error.");const status=error?.status?" HTTP "+error.status:"";productRows.innerHTML='<tr><td colspan="6" class="table-empty">Could not load products. '+escapeHtml(detail+status)+'</td></tr>';showProductMessage("Catalogue request failed: "+detail+status+(error?.stage?" · "+error.stage:""),true);}
+ }catch(error){if(sequence!==productRequestSequence)return;productRows.innerHTML='<tr><td colspan="6" class="table-empty">Could not load products. Refresh the catalogue to retry.</td></tr>';showProductMessage("Catalogue request failed. Check your owner session and database connection.",true);}
 }
 function openProductEditor(product){
  productForm.reset();productFormError.hidden=true;
@@ -137,9 +101,6 @@ function openProductEditor(product){
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  document.querySelector("#cj-link-editor").hidden=!product?.id;
- cjInventoryPanel.hidden=!product?.id;
- cjInventoryResults.innerHTML='<p class="table-empty">Refresh inventory to check this mapped CJ variant.</p>';
- cjInventoryNotice("");
  document.querySelector("#cj-variant-map-rows").replaceChildren();
  document.querySelector("#cj-link-identifier").value="";
  document.querySelector("#cj-link-message").hidden=true;
@@ -147,123 +108,9 @@ function openProductEditor(product){
  document.querySelector("#cj-link-identifier").value=String(product?.supplier_reference||"").replace(/^CJ:/,"");
  document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
- productForm.hidden=false;
- loadCJShippingQuotes(product?.id||"");
- productForm.scrollIntoView({behavior:"smooth",block:"start"});
+ productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
-
-const cjInventoryPanel=document.querySelector("#cj-inventory-panel");
-const cjInventoryResults=document.querySelector("#cj-inventory-results");
-const cjInventoryMessage=document.querySelector("#cj-inventory-message");
-const cjRefreshInventoryButton=document.querySelector("#cj-refresh-inventory");
-function cjInventoryNotice(message,isError=false){
- cjInventoryMessage.textContent=message;
- cjInventoryMessage.hidden=!message;
- cjInventoryMessage.classList.toggle("error",isError);
-}
-function renderCJInventory(inventory){
- const cjQty=Number(inventory.supplier_cj_stock_quantity||0);
- const factoryQty=Number(inventory.supplier_factory_stock_quantity||0);
- const checked=inventory.supplier_inventory_checked_at?new Date(inventory.supplier_inventory_checked_at).toLocaleString():"Not checked";
- const factoryMode=cjQty===0&&factoryQty>0;
- const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":factoryMode?"Factory sourcing available — supplier processing required":"No inventory currently available";
- cjInventoryResults.innerHTML='<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">'+cjQty.toLocaleString("en-US")+' units</div></div><span class="status-pill '+(cjQty>0?"published":"draft")+'">'+(cjQty>0?"Available now":"No warehouse stock")+'</span></div>'+
- '<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">'+factoryQty.toLocaleString("en-US")+' units · '+(factoryQty>0?"available for fulfilment via factory sourcing":"no factory stock")</div></div><span class="status-pill '+(factoryQty>0?"published":"draft")+'">'+(factoryQty>0?"Factory available":"Unavailable")+'</span></div>'+
- '<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">'+escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")+' · '+escapeHtml(inventory.supplier_inventory_country||"Unknown")+'</div><small>Last checked: '+escapeHtml(checked)+'</small></div><span class="status-pill '+(cjQty>0||factoryQty>0?"published":"draft")+'">'+escapeHtml(state)+'</span></div>';
-}
-async function refreshCJInventory(productId){
- if(!productId)return;
- cjRefreshInventoryButton.disabled=true;
- cjRefreshInventoryButton.textContent="Checking CJ…";
- cjInventoryNotice("Checking the exact mapped variant against CJ's live inventory endpoint.");
- try{
-  const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId})});
-  renderCJInventory(data.inventory);
-  cjInventoryNotice(data.dispatchable?(data.fulfillmentMode==="factory_sourcing"?"Factory inventory is available for fulfilment. CJ must source it before packaging and dispatch; mapping remains pending review.":"CJ warehouse stock is available. Mapping remains pending review."):"No CJ or factory inventory is available. Fulfilment is unavailable.");
- }catch(error){
-  const knownErrors={inventory_refresh_requires_one_supplier_variant_mapping:"Inventory refresh requires exactly one mapped CJ variant.",cj_api_key_missing:"CJ API credentials are not configured on this deployment.",cj_authentication_failed:"CJ rejected the API credentials. Reconnect the CJ API account.",cj_api_request_failed:"CJ rejected the inventory request. Check the CJ API account and variant visibility.",cj_variant_inventory_not_returned:"CJ did not return stock for this exact variant or SKU.",cj_inventory_schema_not_applied:"The active database is missing the CJ inventory migration.",cj_inventory_unavailable:"The inventory service could not complete the refresh."};
-  const stageLabels={request_validation:"request validation",admin_authentication:"admin authentication",database_mapping_lookup:"CJ mapping lookup in the database",cj_inventory_lookup:"live CJ inventory lookup",database_inventory_update:"saving inventory to the database",audit_write:"writing the audit record"}; const baseMessage=error.status===401?"Your owner session has expired. Sign in again.":knownErrors[error.message]||"CJ inventory could not be refreshed. The previous saved inventory has not been changed."; const stageMessage=stageLabels[error.stage]||""; cjInventoryNotice(stageMessage?baseMessage+" (Failed during "+stageMessage+").":baseMessage,true);
- }finally{
-  cjRefreshInventoryButton.disabled=false;
-  cjRefreshInventoryButton.textContent="Refresh CJ inventory";
- }
-}
-cjRefreshInventoryButton.addEventListener("click",()=>refreshCJInventory(productForm.elements.id.value));
-
-const cjShippingQuotesPanel=document.querySelector("#cj-shipping-quotes-panel");
-const cjShippingQuotesResults=document.querySelector("#cj-shipping-quotes-results");
-const cjShippingQuotesMessage=document.querySelector("#cj-shipping-quotes-message");
-const cjShippingCountryNames={US:"United States",GB:"United Kingdom",DE:"Germany",AU:"Australia",CA:"Canada"};
-function cjQuoteMessage(message,isError=false){
- cjShippingQuotesMessage.textContent=message;
- cjShippingQuotesMessage.hidden=!message;
- cjShippingQuotesMessage.classList.toggle("error",isError);
-}
-async function loadCJShippingQuotes(productId){
- cjShippingQuotesPanel.hidden=!productId;
- if(!productId)return;
- cjShippingQuotesResults.innerHTML='<p class="table-empty">Loading saved destination quotes…</p>';
- cjQuoteMessage("");
- try{
-  const data=await request("/api/admin/cj/shipping-quotes?productId="+encodeURIComponent(productId));
-  const quotes=Array.isArray(data.quotes)?data.quotes:[];
-  if(!quotes.length){
-   cjShippingQuotesResults.innerHTML='<p class="table-empty">No saved CJ shipping quotes exist for this product yet.</p>';
-   cjQuoteMessage("Shipping quotes have not been saved for this product.");
-   return;
-  }
-  const groups=new Map();
-  for(const quote of quotes){
-   const key=String(quote.destination_country||"");
-   if(!groups.has(key))groups.set(key,[]);
-   groups.get(key).push(quote);
-  }
-  cjShippingQuotesResults.innerHTML=[...groups.entries()].map(([country,items])=>{
-   const rows=items.map(q=>{
-    const roles=Array.isArray(q.quote_roles)?q.quote_roles:[];
-    const roleText=roles.map(role=>({recommended:"Recommended",cheapest:"Lowest cost",fastest:"Fastest",balanced:"Balanced"}[role]||role)).join(" · ");
-    const stale=Boolean(q.is_expired);
-    const days=Number(q.estimated_delivery_min_days)+"–"+Number(q.estimated_delivery_max_days)+" days";
-    return '<div class="cj-result-card"><div><strong>'+escapeHtml(q.logistics_name)+'</strong><div class="cj-result-meta">'+usd.format(Number(q.shipping_cost_usd_cents)/100)+' · '+days+' · '+escapeHtml(roleText||"Available")+'</div><small>'+(stale?'Expired quote':'Quote valid')+' · '+escapeHtml(new Date(q.quoted_at).toLocaleString())+'</small></div>'+(roles.includes("recommended")?'<span class="status-pill published">Recommended</span>':'')+'</div>';
-   }).join("");
-   return '<section class="cj-quote-country"><h4>'+escapeHtml(cjShippingCountryNames[country]||country)+'</h4>'+rows+'</section>';
-  }).join("");
-  const expired=quotes.filter(q=>q.is_expired).length;
-  cjQuoteMessage(expired===quotes.length?"All saved quotes have expired. Recheck rates in CJ before placing an order.":expired?"Some saved quotes have expired. Recheck those rates in CJ before placing an order.":"Saved estimates loaded. Confirm the live rate and product availability in CJ before ordering.");
- }catch(error){
-  cjShippingQuotesResults.innerHTML='<p class="table-empty">Shipping quotes could not be loaded.</p>';
-  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not retrieve saved shipping quotes. Check the admin API and Preview database.",true);
- }
-}
-const cjRefreshShippingQuotesButton=document.querySelector("#cj-refresh-shipping-quotes");
-async function refreshCJShippingQuotes(productId){
- if(!productId)return;
- cjRefreshShippingQuotesButton.disabled=true;
- cjRefreshShippingQuotesButton.textContent="Refreshing CJ rates…";
- cjQuoteMessage("Requesting current CJ freight options. No order or payment will be created.");
- try{
-  const data=await request("/api/admin/cj/shipping-quotes/refresh",{
-   method:"POST",
-   body:JSON.stringify({productId})
-  });
-  await loadCJShippingQuotes(productId);
-  const unavailable=Array.isArray(data.unavailableDestinations)?data.unavailableDestinations:[];
-  cjQuoteMessage("Live CJ rates refreshed: "+Number(data.quoteCount||0)+" options saved for "+(Array.isArray(data.refreshedDestinations)?data.refreshedDestinations.join(", "):"selected destinations")+(unavailable.length? ". No usable rate returned for: "+unavailable.join(", "):".")+" Estimates expire after 24 hours; verify dispatchable stock before ordering.");
- }catch(error){
-  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":error.message==="refresh_requires_one_supplier_variant_mapping"?"Live refresh currently requires exactly one CJ supplier-variant mapping for this product.":"Live CJ rate refresh failed. Existing saved quotes have not been replaced.",true);
- }finally{
-  cjRefreshShippingQuotesButton.disabled=false;
-  cjRefreshShippingQuotesButton.textContent="Refresh live CJ rates";
- }
-}
-cjRefreshShippingQuotesButton.addEventListener("click",()=>{
- refreshCJShippingQuotes(productForm.elements.id.value);
-});
-document.querySelector("#cj-reload-shipping-quotes").addEventListener("click",()=>{
- const productId=productForm.elements.id.value;
- if(productId)loadCJShippingQuotes(productId);
-});
-function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;cjShippingQuotesPanel.hidden=true;}
+function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;}
 document.querySelector("#add-product-button").addEventListener("click",()=>openProductEditor(null));
 document.querySelector("#close-product-form").addEventListener("click",closeProductEditor);
 document.querySelector("#cancel-product-form").addEventListener("click",closeProductEditor);
@@ -579,21 +426,15 @@ function renderOrderReportSummary(summary={}){
  orderAttentionSummary.textContent="Operational exceptions: "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Supplier order references are optional and never block fulfilment. Counts follow the selected search and date range.";
 }
 async function loadOrders(){
- let sequence=0;
+ const sequence=++orderSequence;
+ orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3></div>';
+ const params=new URLSearchParams(),q=document.querySelector("#order-search").value.trim(),status=document.querySelector("#order-status").value;
+ const dateFrom=document.querySelector("#order-date-from").value,dateTo=document.querySelector("#order-date-to").value;
+ if(q)params.set("q",q);if(status)params.set("status",status);
+ if(orderAttentionOnly.checked)params.set("attentionOnly","true");
+ if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
+ params.set("page",String(orderReportPage));params.set("pageSize","25");
  try{
-  sequence=++orderSequence;
-  if(!orderList)throw new Error("orders_container_missing");
-  orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3><p>Connecting to the order service…</p></div>';
-  const searchInput=document.querySelector("#order-search"),statusInput=document.querySelector("#order-status");
-  const fromInput=document.querySelector("#order-date-from"),toInput=document.querySelector("#order-date-to");
-  if(!searchInput||!statusInput||!fromInput||!toInput||!orderAttentionOnly)throw new Error("orders_filter_controls_missing");
-  const params=new URLSearchParams(),q=searchInput.value.trim(),status=statusInput.value;
-  const dateFrom=fromInput.value,dateTo=toInput.value;
-  if(q)params.set("q",q);if(status)params.set("status",status);
-  if(orderAttentionOnly.checked)params.set("attentionOnly","true");
-  if(dateFrom)params.set("dateFrom",dateFrom);if(dateTo)params.set("dateTo",dateTo);
-  params.set("page",String(orderReportPage));params.set("pageSize","25");
-  showOrdersMessage("Requesting verified orders…");
   const data=await request("/api/admin/orders?"+params.toString());
   if(sequence!==orderSequence)return;
   orderCache=data.orders||[];
@@ -605,11 +446,7 @@ async function loadOrders(){
   orderList.innerHTML=orderCache.length?orderCache.map(renderOrder).join(""):'<div class="empty-state"><h3>No verified orders found</h3><p>Try a different search or date range. Only payment-verified orders appear in this history.</p></div>';
  }catch(error){
   if(sequence!==orderSequence)return;
-  const detail=error?.message||"unknown_error";
-  const status=error?.status?" (HTTP "+error.status+")":"";
-  const hint=error?.status===401?" Your owner session is not being recognised; sign in again.":error?.status===503?" The server could not complete the Orders database query.":"";
-  orderList.innerHTML='<div class="empty-state"><h3>Order history unavailable</h3><p>Request failed: '+escapeHtml(detail+status+hint)+'.</p><button class="secondary" type="button" id="retry-orders">Retry loading orders</button></div>';
-  document.querySelector("#retry-orders")?.addEventListener("click",loadOrders,{once:true});
+  orderList.innerHTML='<div class="empty-state"><h3>Order history unavailable</h3><p>Could not load the report. Check the date range, owner session and database connection.</p></div>';
  }
 }
 function resetOrderReportPage(){orderReportPage=1;loadOrders();}
