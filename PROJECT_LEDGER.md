@@ -1921,3 +1921,6 @@ Updated: 2026-12-12
 - Corrected the migration 0019 default: customers are responsible for approved-return shipping costs, subject to mandatory consumer-law exceptions or a different written arrangement from NEXSORA.
 - Applied a narrowly targeted replacement to the populated Preview `returns` row only because it contained the exact conflicting seeded sentence. Verified the row now states customer responsibility. No other policy records or Production rows were changed.
 - Pinned migration 0019 to its new Git blob SHA and strengthened the PostgreSQL migration rehearsal plus state classifier to fail if the returns default no longer assigns return shipping to the customer.
+
+
+- Follow-up commit `59545ec04066ab01871625dcbd5e3f42e469bbf0` passed both CI jobs: 122/122 Node tests; all 19 migrations source-pinned and applied on ephemeral PostgreSQL 18; all 15 release deltas passed. Its Preview deployment `nexsora-storefront-ctyev915m-nexora-apparel.vercel.app` is READY and the public policy API confirms the corrected customer-paid returns wording.

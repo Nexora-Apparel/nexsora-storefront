@@ -178,3 +178,13 @@ The existing owner account is present on populated Preview branches, while the o
 - Both aliases currently belong to the older Coming Soon deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. The current Production deployment `dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv` has only the `nexsora-storefront-git-main-nexora-apparel.vercel.app` alias.
 - Cloudflare has a `www.shopnexsora.store` CNAME, but Vercel does not currently have `www.shopnexsora.store` attached to the project. Add it as a redirect to the apex during the approved domain cutover.
 - No Cloudflare DNS records, Vercel project domains, deployment aliases or Production targets were changed during this audit.
+
+
+## 12. Customer return-shipping policy correction — 2026-12-15
+
+- The populated Preview returns policy previously contained a contradictory statement that NEXSORA would cover return shipping. This did not match the owner's stated policy.
+- The Preview row was updated only where the exact old default sentence was present. The public Preview API now confirms that customers are responsible for approved-return shipping, subject to mandatory consumer-law exceptions or a different written arrangement from NEXSORA. The 30-day request period remains intact.
+- Migration 0019 was corrected for clean Production seeding. Its Git blob is pinned as `cc53e07a752374022be0f88f7e7386670c80dbc4`; the migration rehearsal and state classifier now fail if the returns default does not assign return shipping to the customer.
+- No Production policy records were changed.
+- Current Preview deployment for commit `59545ec04066ab01871625dcbd5e3f42e469bbf0` is READY at `https://nexsora-storefront-ctyev915m-nexora-apparel.vercel.app`. Public policy API returns five policies and the corrected returns text.
+- CI on that commit: 122/122 Node tests passed; all 19 source-pinned migrations applied on ephemeral PostgreSQL 18; all 15 release deltas passed their postconditions.
