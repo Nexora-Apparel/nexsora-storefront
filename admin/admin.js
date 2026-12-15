@@ -101,16 +101,20 @@ function openProductEditor(product){
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  document.querySelector("#cj-link-editor").hidden=!product?.id;
+ cjInventoryPanel.hidden=!product?.id;
+ cjInventoryResults.innerHTML='<p class="table-empty">Refresh inventory to check this mapped CJ variant.</p>';
+ cjInventoryNotice("");
  document.querySelector("#cj-variant-map-rows").replaceChildren();
  document.querySelector("#cj-link-identifier").value="";
  document.querySelector("#cj-link-message").hidden=true;
  document.querySelector("#cj-save-mapping").disabled=true;
  document.querySelector("#cj-link-identifier").value=String(product?.supplier_reference||"").replace(/^CJ:/,"");
  document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
+ loadCJShippingQuotes(product?.id||"");
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
-function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;}
+function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;cjShippingQuotesPanel.hidden=true;}
 document.querySelector("#add-product-button").addEventListener("click",()=>openProductEditor(null));
 document.querySelector("#close-product-form").addEventListener("click",closeProductEditor);
 document.querySelector("#cancel-product-form").addEventListener("click",closeProductEditor);
@@ -596,6 +600,118 @@ homepageMediaForm.addEventListener("submit",async event=>{
   finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage images";}
 });
 
+
+const cjInventoryPanel=document.querySelector("#cj-inventory-panel");
+const cjInventoryResults=document.querySelector("#cj-inventory-results");
+const cjInventoryMessage=document.querySelector("#cj-inventory-message");
+const cjRefreshInventoryButton=document.querySelector("#cj-refresh-inventory");
+function cjInventoryNotice(message,isError=false){
+ cjInventoryMessage.textContent=message;
+ cjInventoryMessage.hidden=!message;
+ cjInventoryMessage.classList.toggle("error",isError);
+}
+function renderCJInventory(inventory){
+ const cjQty=Number(inventory.supplier_cj_stock_quantity||0);
+ const factoryQty=Number(inventory.supplier_factory_stock_quantity||0);
+ const checked=inventory.supplier_inventory_checked_at?new Date(inventory.supplier_inventory_checked_at).toLocaleString():"Not checked";
+ const factoryMode=cjQty===0&&factoryQty>0;
+ const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":factoryMode?"Factory sourcing available — supplier processing required":"No inventory currently available";
+ cjInventoryResults.innerHTML='<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">'+cjQty.toLocaleString("en-US")+' units</div></div><span class="status-pill '+(cjQty>0?"published":"draft")+'">'+(cjQty>0?"Available now":"No warehouse stock")+'</span></div>'+
+ '<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">'+factoryQty.toLocaleString("en-US")+' units · '+(factoryQty>0?"available for fulfilment via factory sourcing":"no factory stock")</div></div><span class="status-pill '+(factoryQty>0?"published":"draft")+'">'+(factoryQty>0?"Factory available":"Unavailable")+'</span></div>'+
+ '<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">'+escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")+' · '+escapeHtml(inventory.supplier_inventory_country||"Unknown")+'</div><small>Last checked: '+escapeHtml(checked)+'</small></div><span class="status-pill '+(cjQty>0||factoryQty>0?"published":"draft")+'">'+escapeHtml(state)+'</span></div>';
+}
+async function refreshCJInventory(productId){
+ if(!productId)return;
+ cjRefreshInventoryButton.disabled=true;
+ cjRefreshInventoryButton.textContent="Checking CJ…";
+ cjInventoryNotice("Checking the exact mapped variant against CJ's live inventory endpoint.");
+ try{
+  const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId})});
+  renderCJInventory(data.inventory);
+  cjInventoryNotice(data.dispatchable?(data.fulfillmentMode==="factory_sourcing"?"Factory inventory is available for fulfilment. CJ must source it before packaging and dispatch; mapping remains pending review.":"CJ warehouse stock is available. Mapping remains pending review."):"No CJ or factory inventory is available. Fulfilment is unavailable.");
+ }catch(error){
+  const knownErrors={inventory_refresh_requires_one_supplier_variant_mapping:"Inventory refresh requires exactly one mapped CJ variant.",cj_api_key_missing:"CJ API credentials are not configured on this deployment.",cj_authentication_failed:"CJ rejected the API credentials. Reconnect the CJ API account.",cj_api_request_failed:"CJ rejected the inventory request. Check the CJ API account and variant visibility.",cj_variant_inventory_not_returned:"CJ did not return stock for this exact variant or SKU.",cj_inventory_schema_not_applied:"The active database is missing the CJ inventory migration.",cj_inventory_unavailable:"The inventory service could not complete the refresh."};
+  const stageLabels={request_validation:"request validation",admin_authentication:"admin authentication",database_mapping_lookup:"CJ mapping lookup in the database",cj_inventory_lookup:"live CJ inventory lookup",database_inventory_update:"saving inventory to the database",audit_write:"writing the audit record"}; const baseMessage=error.status===401?"Your owner session has expired. Sign in again.":knownErrors[error.message]||"CJ inventory could not be refreshed. The previous saved inventory has not been changed."; const stageMessage=stageLabels[error.stage]||""; cjInventoryNotice(stageMessage?baseMessage+" (Failed during "+stageMessage+").":baseMessage,true);
+ }finally{
+  cjRefreshInventoryButton.disabled=false;
+  cjRefreshInventoryButton.textContent="Refresh CJ inventory";
+ }
+}
+cjRefreshInventoryButton.addEventListener("click",()=>refreshCJInventory(productForm.elements.id.value));
+
+const cjShippingQuotesPanel=document.querySelector("#cj-shipping-quotes-panel");
+const cjShippingQuotesResults=document.querySelector("#cj-shipping-quotes-results");
+const cjShippingQuotesMessage=document.querySelector("#cj-shipping-quotes-message");
+const cjShippingCountryNames={US:"United States",GB:"United Kingdom",DE:"Germany",AU:"Australia",CA:"Canada"};
+function cjQuoteMessage(message,isError=false){
+ cjShippingQuotesMessage.textContent=message;
+ cjShippingQuotesMessage.hidden=!message;
+ cjShippingQuotesMessage.classList.toggle("error",isError);
+}
+async function loadCJShippingQuotes(productId){
+ cjShippingQuotesPanel.hidden=!productId;
+ if(!productId)return;
+ cjShippingQuotesResults.innerHTML='<p class="table-empty">Loading saved destination quotes…</p>';
+ cjQuoteMessage("");
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes?productId="+encodeURIComponent(productId));
+  const quotes=Array.isArray(data.quotes)?data.quotes:[];
+  if(!quotes.length){
+   cjShippingQuotesResults.innerHTML='<p class="table-empty">No saved CJ shipping quotes exist for this product yet.</p>';
+   cjQuoteMessage("Shipping quotes have not been saved for this product.");
+   return;
+  }
+  const groups=new Map();
+  for(const quote of quotes){
+   const key=String(quote.destination_country||"");
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(quote);
+  }
+  cjShippingQuotesResults.innerHTML=[...groups.entries()].map(([country,items])=>{
+   const rows=items.map(q=>{
+    const roles=Array.isArray(q.quote_roles)?q.quote_roles:[];
+    const roleText=roles.map(role=>({recommended:"Recommended",cheapest:"Lowest cost",fastest:"Fastest",balanced:"Balanced"}[role]||role)).join(" · ");
+    const stale=Boolean(q.is_expired);
+    const days=Number(q.estimated_delivery_min_days)+"–"+Number(q.estimated_delivery_max_days)+" days";
+    return '<div class="cj-result-card"><div><strong>'+escapeHtml(q.logistics_name)+'</strong><div class="cj-result-meta">'+usd.format(Number(q.shipping_cost_usd_cents)/100)+' · '+days+' · '+escapeHtml(roleText||"Available")+'</div><small>'+(stale?'Expired quote':'Quote valid')+' · '+escapeHtml(new Date(q.quoted_at).toLocaleString())+'</small></div>'+(roles.includes("recommended")?'<span class="status-pill published">Recommended</span>':'')+'</div>';
+   }).join("");
+   return '<section class="cj-quote-country"><h4>'+escapeHtml(cjShippingCountryNames[country]||country)+'</h4>'+rows+'</section>';
+  }).join("");
+  const expired=quotes.filter(q=>q.is_expired).length;
+  cjQuoteMessage(expired===quotes.length?"All saved quotes have expired. Recheck rates in CJ before placing an order.":expired?"Some saved quotes have expired. Recheck those rates in CJ before placing an order.":"Saved estimates loaded. Confirm the live rate and product availability in CJ before ordering.");
+ }catch(error){
+  cjShippingQuotesResults.innerHTML='<p class="table-empty">Shipping quotes could not be loaded.</p>';
+  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not retrieve saved shipping quotes. Check the admin API and Preview database.",true);
+ }
+}
+const cjRefreshShippingQuotesButton=document.querySelector("#cj-refresh-shipping-quotes");
+async function refreshCJShippingQuotes(productId){
+ if(!productId)return;
+ cjRefreshShippingQuotesButton.disabled=true;
+ cjRefreshShippingQuotesButton.textContent="Refreshing CJ rates…";
+ cjQuoteMessage("Requesting current CJ freight options. No order or payment will be created.");
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes/refresh",{
+   method:"POST",
+   body:JSON.stringify({productId})
+  });
+  await loadCJShippingQuotes(productId);
+  const unavailable=Array.isArray(data.unavailableDestinations)?data.unavailableDestinations:[];
+  cjQuoteMessage("Live CJ rates refreshed: "+Number(data.quoteCount||0)+" options saved for "+(Array.isArray(data.refreshedDestinations)?data.refreshedDestinations.join(", "):"selected destinations")+(unavailable.length? ". No usable rate returned for: "+unavailable.join(", "):".")+" Estimates expire after 24 hours; verify dispatchable stock before ordering.");
+ }catch(error){
+  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":error.message==="refresh_requires_one_supplier_variant_mapping"?"Live refresh currently requires exactly one CJ supplier-variant mapping for this product.":"Live CJ rate refresh failed. Existing saved quotes have not been replaced.",true);
+ }finally{
+  cjRefreshShippingQuotesButton.disabled=false;
+  cjRefreshShippingQuotesButton.textContent="Refresh live CJ rates";
+ }
+}
+cjRefreshShippingQuotesButton.addEventListener("click",()=>{
+ refreshCJShippingQuotes(productForm.elements.id.value);
+});
+document.querySelector("#cj-reload-shipping-quotes").addEventListener("click",()=>{
+ const productId=productForm.elements.id.value;
+ if(productId)loadCJShippingQuotes(productId);
+});
 
 /* CJ catalogue discovery. Search results never create, publish, connect or order products automatically. */
 const cjSearchForm=document.querySelector("#cj-search-form");
