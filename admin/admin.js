@@ -109,6 +109,7 @@ function openProductEditor(product){
   const supplierReference=String(product?.supplier_reference||"");
   document.querySelector("#cj-link-identifier").value=supplierReference.startsWith("CJ:")?supplierReference.slice(3):"";
   document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
+  document.querySelector("#cj-link-origin").value="CN";
   document.querySelector("#cj-link-message").hidden=true;
   document.querySelector("#cj-save-mapping").disabled=true;
  }
@@ -737,6 +738,7 @@ cjSearchResults.addEventListener("click",async event=>{
 /* Explicit CJ-to-store variant mapping. No supplier order or payment actions exist in this panel. */
 const cjLinkIdentifier=document.querySelector("#cj-link-identifier");
 const cjLinkCountry=document.querySelector("#cj-link-country");
+const cjLinkOrigin=document.querySelector("#cj-link-origin");
 const cjLinkMessage=document.querySelector("#cj-link-message");
 const cjVariantMapRows=document.querySelector("#cj-variant-map-rows");
 const cjLoadVariantsButton=document.querySelector("#cj-load-variants");
@@ -838,6 +840,7 @@ cjLoadVariantsButton.addEventListener("click",async()=>{
   const productId=productForm.elements.id.value;
   const existing=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
   cjExistingMappings=existing.mappings||[];
+  cjLinkOrigin.value=cjExistingMappings[0]?.warehouse_country||"CN";
   const product=productCache.find(p=>p.id===productId);
   if(!product){cjLinkStatus("Product record is not in the current catalogue cache. Refresh the product list and reopen it.",true);return;}
   renderCJVariantMappings(product);
@@ -860,7 +863,7 @@ cjSaveMappingButton.addEventListener("click",async()=>{
    cjVariantSku:String(variant?.variantSku||variant?.sku||""),
    supplierCostUsdCents:Number.isFinite(Number(variant?.variantSellPrice))&&Number(variant.variantSellPrice)>=0?Math.round(Number(variant.variantSellPrice)*100):null,
    storeVariantId:select.dataset.storeVariant||null,
-   warehouseCountry:cjLinkCountry.value
+   warehouseCountry:cjLinkOrigin.value
   };
  });
  if(mappings.some(m=>!m.cjProductId||!m.cjVariantId)){cjLinkStatus("CJ returned incomplete product or variant identifiers. Mapping was not saved.",true);return;}
