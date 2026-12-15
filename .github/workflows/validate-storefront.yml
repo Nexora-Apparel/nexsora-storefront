@@ -13,6 +13,7 @@ on:
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
       - main
+      - "release/**"
 
 jobs:
   syntax:
