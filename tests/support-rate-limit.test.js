@@ -9,6 +9,7 @@ test("support rate limiter accepts an allowed counter update",async()=>{
  assert.equal(await consumeSupportLimit(sql,"support-ip|203.0.113.10",10),true);
  assert.match(captured.query,/ON CONFLICT\(key_hash\) DO UPDATE/);
  assert.match(captured.query,/attempts<\?/);
+ assert.match(captured.query,/interval .1 hour./);
  assert.equal(captured.values.length,2);
 });
 
