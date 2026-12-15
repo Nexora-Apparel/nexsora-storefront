@@ -290,6 +290,17 @@ WHERE table_schema='public'
 SQL
 
 
+echo "Diagnosing seeded policy postconditions."
+psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "
+SELECT policy_key, is_published,
+  position('standard delivery estimate is 1–14 days' in lower(body)) > 0,
+  position('customers are responsible for return shipping costs' in lower(body)) > 0,
+  position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0,
+  body ~* '(free delivery|delivery fee)'
+FROM public.store_policies
+WHERE policy_key IN ('shipping','returns','terms')
+ORDER BY policy_key;
+"
 echo "Running the read-only migration-state classifier against the migrated CI database."
 classifier_output="$(psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -f "$ROOT/docs/migration-state-classifier.sql")"
 printf '%s\n' "$classifier_output"
