@@ -39,7 +39,7 @@ The identifiers below are Git blob SHA-1 values returned by GitHub for the exact
 | 0016 | `0016_cj_product_variant_mappings.sql` | `d5b3a400dead1fc50f98120e070e1bf88a02e80a` | Creates CJ product/variant mapping table and unique/index constraints; verify FK and variant uniqueness. |
 | 0017 | `0017_cj_destination_shipping_quotes.sql` | `52dc0d97c8b2840749d530fd5bda7cfe02183be1` | Creates destination-specific CJ shipping quote history and indexes; verify country, range and weight checks. |
 | 0018 | `0018_cj_inventory_source_split.sql` | `51952fbc8c15860570f88b1c5666586be5eb84e0` | Separates CJ warehouse and factory stock quantities; verify nonnegative checks and inventory timestamp index. |
-| 0019 | `0019_seed_default_store_policies.sql` | `398b531853fdf25c73231303065a82514e9b3591` | Inserts five published customer-policy defaults only when their keys are absent; never overwrites owner-managed policy content. The returns default assigns return shipping to the customer, subject to mandatory consumer law; terms disclose no store-added delivery fee, FX markup or checkout tax. |
+| 0019 | `0019_seed_default_store_policies.sql` | `3850d686caab675dfa9ed3350eca94ceabf46775` | Inserts five published customer-policy defaults only when their keys are absent; never overwrites owner-managed policy content. The returns default assigns return shipping to the customer, subject to mandatory consumer law; terms disclose no store-added delivery fee, FX markup or checkout tax. |
 
 ## Known dependency and baseline constraints
 
