@@ -9,7 +9,7 @@ VALUES
   'Shipping & Delivery',
   $$NEXSORA offers free delivery. Customers will not be charged a separate delivery fee at checkout. Free delivery is available where the selected product can be shipped to the customer's destination. Product and destination restrictions may apply.
 
-Our standard delivery estimate is 1–7 days. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control. Any product- or destination-specific estimate shown before purchase takes precedence over this general estimate.
+Our standard delivery estimate is 1–14 days. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control. Any product- or destination-specific estimate shown before purchase takes precedence over this general estimate.
 
 Some orders are processed and dispatched by an external supplier or fulfilment partner. Processing, dispatch and transit are separate stages. Where tracking is available, NEXSORA will share the tracking details once they have been provided.
 
