@@ -7,13 +7,13 @@ VALUES
 (
   'shipping',
   'Shipping & Delivery',
-  $$NEXSORA offers free delivery. Customers will not be charged a separate delivery fee at checkout. Free delivery is available where the selected product can be shipped to the customer's destination. Product and destination restrictions may apply.
+  $$Product and destination restrictions may apply. Delivery availability and any applicable terms will be shown before purchase.
 
 Our standard delivery estimate is 1–14 days. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control. Any product- or destination-specific estimate shown before purchase takes precedence over this general estimate.
 
 Some orders are processed and dispatched by an external supplier or fulfilment partner. Processing, dispatch and transit are separate stages. Where tracking is available, NEXSORA will share the tracking details once they have been provided.
 
-Depending on the destination country's rules, an order may be subject to import duties, taxes or customs-clearance charges. These charges are separate from NEXSORA's free-delivery offer. Any applicable charges and responsibility for payment will be communicated before purchase where required by law.
+Depending on the destination country's rules, an order may be subject to import duties, taxes or customs-clearance charges. These charges are imposed by destination authorities and are not fees collected by NEXSORA. Any applicable charges and responsibility for payment will be communicated before purchase where required by law.
 
 If your order is delayed, appears to be lost, arrives damaged, or its tracking information stops updating, contact NEXSORA and include your order number. We will review the available order and carrier information and advise you on the next steps.
 
@@ -69,9 +69,8 @@ We make reasonable efforts to ensure that product descriptions, images, specific
 
 If a material change affects an order, NEXSORA will contact you and explain the available options. Products remain subject to availability and destination-level delivery eligibility.
 
-The prices shown at checkout are the amounts charged by NEXSORA for the order. Under the current pricing configuration, NEXSORA does not add a separate delivery fee, foreign-exchange markup or store-applied checkout tax. Where currency conversion is required, the applicable rate and final charge currency will be shown before payment. A bank or payment provider may independently apply charges outside NEXSORA's control. Import duties, customs taxes or clearance charges imposed by destination authorities may apply as described in the Shipping & Delivery policy; these are not delivery fees charged by NEXSORA.
+The prices shown at checkout are the amounts charged by NEXSORA for the order. Under the current pricing configuration, NEXSORA does not add a foreign-exchange markup or store-applied checkout tax. Where currency conversion is required, the applicable rate and final charge currency will be shown before payment. A bank or payment provider may independently apply charges outside NEXSORA's control. Import duties, customs taxes or clearance charges imposed by destination authorities may apply as described in the Shipping & Delivery policy; these are not delivery fees charged by NEXSORA.
 
-NEXSORA offers free delivery where the selected product can be shipped to the customer's destination. Customs duties, import taxes or clearance charges may still apply as described in the Shipping & Delivery policy.
 
 Orders are subject to product availability, delivery eligibility, payment authorisation and order confirmation. An order acknowledgement does not necessarily mean that payment has been accepted or that the order has been dispatched.
 
