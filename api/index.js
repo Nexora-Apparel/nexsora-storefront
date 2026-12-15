@@ -7,6 +7,8 @@ const routes = {
   "admin/policies": require("../lib/handlers/admin/policies"),
   "admin/reviews": require("../lib/handlers/admin/reviews"),
   "admin/orders": require("../lib/handlers/admin/orders"),
+  "admin/support": require("../lib/handlers/admin/support"),
+  "support-messages": require("../lib/handlers/support-messages"),
   "admin/dsers/export": require("../lib/handlers/admin/dsers-export"),
   "admin/products": require("../lib/handlers/admin/products/index"),
   "admin/products/image": require("../lib/handlers/admin/products/image"),
