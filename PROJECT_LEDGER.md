@@ -1848,3 +1848,8 @@ Updated: 2026-12-12
 - Added migration 0019 to seed five published policy defaults only when their keys are missing. It is idempotent, does not create duplicate tables, and never overwrites owner-managed policy content.
 - The Preview database already contains five published policy records. Its shipping policy was updated to the standard 1–7 day estimate with clear delay qualifications. The FAQ now states the same delivery estimate and links the support form to the Privacy Notice.
 - The migration runner now expects 19 source files (0001–0019), pins the first 18 to commit `c23af534353cb75bbf04f4ea4f8dbc5927c34f2a`, and pins migration 0019 by exact blob SHA-1. The classifier covers 15 release deltas (0005–0019).
+
+
+## 2026-12-15 — Final classifier count distinction
+
+- Migration 0019 expands the classifier from 14 to 15 release deltas (0005–0019). The `payment_attempts` table remains correctly defined with 14 columns by migration 0011. These are separate counts; the classifier now checks each independently.
