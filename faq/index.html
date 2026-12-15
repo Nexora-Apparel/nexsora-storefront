@@ -19,10 +19,20 @@
     .faq-item p{font-size:13px;line-height:1.85;color:#555950;margin:0}
     .faq-item a,.faq-contact a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
     .faq-contact{margin-top:34px;padding:24px;background:#e9ebe4;border-radius:8px;font-size:13px;line-height:1.8}
-    @media(max-width:600px){.faq-page{padding-top:54px}.faq-item{padding:17px}}
+    .support-form{display:grid;gap:14px;margin-top:22px;padding-top:20px;border-top:1px solid #d4d9d0}
+    .support-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .support-form label{display:grid;gap:6px;font-weight:600;font-size:12px}
+    .support-form input,.support-form textarea{width:100%;padding:11px;border:1px solid #cbd1c7;border-radius:5px;background:#fff;font:inherit;font-weight:400}
+    .support-form textarea{min-height:120px;resize:vertical}
+    .support-form button{justify-self:start;border:0;border-radius:4px;padding:12px 18px;background:#14261c;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+    .support-form button:disabled{opacity:.6;cursor:wait}
+    .support-form-status{margin:0;font-size:12px}
+    .support-honeypot{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+    @media(max-width:600px){.faq-page{padding-top:54px}.faq-item{padding:17px}.support-form-grid{grid-template-columns:1fr}}
   </style>
   <script type="module" src="/src/navigation.js"></script>
   <script type="module" src="/src/lib/social-links.js"></script>
+  <script type="module" src="/src/support-form.js"></script>
 </head>
 <body>
   <div class="announcement">CUSTOMER CARE <span>·</span> NEXSORA</div>
@@ -92,7 +102,16 @@
       </div>
     </section>
 
-    <section class="faq-contact"><strong>Still have a question?</strong><br>Send the product name, page link or order reference to <a href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>, or <a href="https://wa.me/message/A5TPV2TKDRZVG1" target="_blank" rel="noopener noreferrer">contact us on WhatsApp</a>. Never send passwords, card PINs or one-time codes.</section>
+    <section class="faq-contact"><strong>Still have a question?</strong><br>Send the product name, page link or order reference to <a href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>, or <a href="https://wa.me/message/A5TPV2TKDRZVG1" target="_blank" rel="noopener noreferrer">contact us on WhatsApp</a>. Never send passwords, card PINs or one-time codes.
+      <form id="support-form" class="support-form">
+        <div class="support-form-grid"><label>Your name<input name="name" autocomplete="name" maxlength="80" required></label><label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div>
+        <label>Subject<input name="subject" maxlength="120" required></label>
+        <label>Message<textarea name="message" minlength="20" maxlength="4000" required placeholder="Tell us how we can help. Include an order number if relevant."></textarea></label>
+        <label class="support-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button type="submit" id="support-submit">Send message</button>
+        <p class="support-form-status" id="support-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
   <footer class="site-footer">
   <div class="footer-main">

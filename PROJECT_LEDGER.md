@@ -1825,3 +1825,11 @@ Updated: 2026-12-12
 - The new 18-migration classifier then correctly blocked certification because its 0011 postcondition incorrectly expected 18 columns in `payment_attempts`; the canonical 0011 migration creates 14 columns. Corrected the classifier to expect 14 columns while retaining the 18/18 ordered-sequence gate. No migration SQL was changed.
 - CI run `49486618136` therefore remains a failed migration-postcondition run, not a failed SQL migration. The correction is committed separately and must pass a fresh full CI run before the migration chain is certified.
 - Production schema, Neon branches, backup snapshots, Vercel environment variables, payments, custom-domain alias and Cloudflare DNS remain unchanged.
+
+
+## 2026-12-15 — Customer support inbox and live overview integration
+
+- Added a same-origin public support form with strict field validation, a honeypot, and email/IP rate limiting using the existing `review_submission_limits` table. Existing `support_threads` and `support_messages` tables are reused; no duplicate tables or migration were added.
+- Added owner-authenticated inbox listing, thread history, status updates, reply drafts and explicit manual-send acknowledgement. Drafts are not sent automatically; the dashboard opens a prefilled email draft and only records `sent_at` after the owner marks the email as sent.
+- Added a database-backed Store Manager overview for published products, payment-verified orders, pending/flagged reviews and open support threads.
+- Added validation tests for support submission, reply and thread status rules. This feature is not launch-certified until CI, Preview form submission, owner inbox and mobile layout checks pass.

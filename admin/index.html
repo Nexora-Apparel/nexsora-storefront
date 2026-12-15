@@ -55,10 +55,10 @@
       <section class="view active" id="view-overview">
         <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
         <div class="metric-grid">
-          <article class="metric"><span>Live products</span><strong>—</strong><small>Awaiting database connection</small></article>
-          <article class="metric"><span>Orders</span><strong>—</strong><small>Verified orders awaiting fulfilment</small></article>
-          <article class="metric"><span>Reviews to answer</span><strong>—</strong><small>Customer review feed not connected</small></article>
-          <article class="metric"><span>Customer messages</span><strong>—</strong><small>Inbox not connected</small></article>
+          <article class="metric"><span>Live products</span><strong id="overview-live-products">—</strong><small id="overview-live-products-note">Loading catalogue status…</small></article>
+          <article class="metric"><span>Orders</span><strong id="overview-verified-orders">—</strong><small id="overview-verified-orders-note">Payment-verified orders</small></article>
+          <article class="metric"><span>Reviews to answer</span><strong id="overview-reviews-to-answer">—</strong><small id="overview-reviews-note">Pending or flagged submissions</small></article>
+          <article class="metric"><span>Customer messages</span><strong id="overview-customer-messages">—</strong><small id="overview-messages-note">Open support threads</small></article>
         </div>
         <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Store management</h2></div></div>
         <div class="quick-grid">
@@ -176,8 +176,32 @@
       </section>
 
       <section class="view" id="view-messages">
-        <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>A shared inbox for customer enquiries and order support.</p></div></div>
-        <div class="empty-state"><span>✉</span><h3>Customer inbox awaiting connection</h3><p>The inbox will support customer identity and order context, message history, status, internal notes and replies. Email or WhatsApp replies will be sent only after the relevant channel is configured and verified.</p></div>
+        <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>Website enquiries are stored in the owner inbox. Replies are drafted here and sent manually through your email account.</p></div></div>
+        <div class="toolbar support-toolbar">
+          <input id="support-search" type="search" placeholder="Search name, email or subject">
+          <select id="support-status"><option value="all">All messages</option><option value="open">Open</option><option value="waiting">Waiting for customer</option><option value="closed">Closed</option></select>
+          <button class="secondary" id="refresh-support" type="button">Refresh inbox</button>
+        </div>
+        <p class="inline-status" id="support-message" role="status" hidden></p>
+        <div class="support-layout">
+          <div class="support-thread-list" id="support-thread-list"><div class="empty-state"><h3>Loading inbox…</h3></div></div>
+          <section class="support-thread-detail" id="support-thread-detail">
+            <div class="empty-state" id="support-thread-empty"><span>✉</span><h3>Select a customer message</h3><p>Choose a thread to read its history and prepare a reply.</p></div>
+            <div id="support-thread-content" hidden>
+              <div class="support-thread-heading">
+                <div><h3 id="support-thread-title"></h3><p id="support-thread-meta"></p></div>
+                <label>Status<select id="support-thread-status"><option value="open">Open</option><option value="waiting">Waiting for customer</option><option value="closed">Closed</option></select></label>
+              </div>
+              <div class="support-message-list" id="support-message-list"></div>
+              <form id="support-reply-form" class="support-reply-form">
+                <label for="support-reply-body">Reply draft</label>
+                <textarea id="support-reply-body" rows="5" maxlength="4000" required placeholder="Write a response to the customer…"></textarea>
+                <p class="policy-editor-note">Saving a reply does not send it. Open the prepared email, send it from your email account, then mark it as sent here.</p>
+                <button class="primary" type="submit" id="support-save-reply">Save reply draft</button>
+              </form>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="view" id="view-trust">
