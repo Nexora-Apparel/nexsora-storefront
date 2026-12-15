@@ -1796,3 +1796,14 @@ Updated: 2026-12-12
 - Latest Production deployment remains the initial repository commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`. Hobby runtime-log retention prevented obtaining historical runtime identity evidence.
 - Production Neon branch mapping remains unverified. No secret values were read, no DB query or schema change was made, and no Production deployment was performed.
 - Release remains NO-GO for migrations and owner setup until a disabled-by-default, sanitized, protected DB identity diagnostic is tested in Preview and then separately authorized for Production.
+
+
+## 2026-12-15 — CJ inventory source classification correction
+
+- Latest CI run `49475548482` passed syntax, browser-module and relative-import validation and passed the ephemeral PostgreSQL 18 migration rehearsal, but the complete Node suite reported 113 passed and 2 failed. Both failures traced to `lib/cj/inventory.js` incorrectly treating factory-only quantity as immediately dispatchable CJ warehouse stock; the exact-SKU lookup itself was returning the correct row and source.
+- Corrected `dispatchable` to depend on `cjQuantity > 0`, while preserving the separate `fulfillmentMode` value (`factory_sourcing`) so factory availability remains visible without being represented as ready-to-dispatch CJ warehouse stock.
+- Updated `tests/cj-inventory.test.js` to assert the distinct factory-sourcing mode, and updated `admin/admin.js` so the Store Manager clearly reports factory sourcing as requiring CJ sourcing before packaging and dispatch.
+- Commits: `726b66217b18d157111f1050ddcf7c76fd2c0c40` (inventory semantics), `0c93c63c2c19759b5c945e30cab9f5f3b511a02c` (regression assertion), `390b98314360c0d209cf5919cba93c14291c8063` (Store Manager messaging). PR #5 now points to head `390b98314360c0d209cf5919cba93c14291c8063`; it remains draft, open, unmerged and not mergeable.
+- No workflow run was returned for the updated head at ledger time; the correction is committed but not yet CI-verified. No Preview deployment, CJ supplier order, payment, database write, Production migration, Production deployment, or domain/DNS change occurred.
+- Neon branch inventory remains at 10 active branches. The prior audit's `staging/release-migration-rehearsal-20261211` branch (`br-small-art-awox8h70`) is no longer active; the newer `backup/pre-migration-production-20261213` branch (`br-icy-tree-awuah3s1`) is present. Preserve the backup; do not repurpose it as a migration rehearsal target.
+- Production schema comparison against populated Preview confirms Production `main` is missing migrations 0005–0014 effects, including payment attempts, supplier mappings, shipping quotes, homepage content and email outbox. The Production Vercel database endpoint-to-Neon-branch identity remains unproven. Migration execution remains NO-GO; do not mutate Production.
