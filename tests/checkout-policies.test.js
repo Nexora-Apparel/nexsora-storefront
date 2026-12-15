@@ -85,3 +85,16 @@ test("FX quote rejects unsupported pairs, failed provider responses, and stale r
   const failed = createCheckoutPolicies({ env: {}, fetchImpl: async () => ({ ok: false }) });
   await assert.rejects(failed.quoteFx({ baseCurrency: "USD", quoteCurrency: "NGN" }), /unavailable/);
 });
+
+test("checkout replay reuses only an active pending checkout session", () => {
+  const { isReusableCheckoutAttempt } = require("../lib/payments/checkout-service");
+  assert.equal(isReusableCheckoutAttempt({
+    orderStatus: "pending", paymentStatus: "initiated", checkoutUrl: "https://pay.example/checkout"
+  }), true);
+  assert.equal(isReusableCheckoutAttempt({
+    orderStatus: "paid", paymentStatus: "successful", checkoutUrl: "https://pay.example/checkout"
+  }), false);
+  assert.equal(isReusableCheckoutAttempt({
+    orderStatus: "pending", paymentStatus: "pending", checkoutUrl: null
+  }), false);
+});
