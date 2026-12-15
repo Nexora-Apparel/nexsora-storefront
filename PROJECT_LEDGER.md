@@ -1853,3 +1853,13 @@ Updated: 2026-12-12
 ## 2026-12-15 — Final classifier count distinction
 
 - Migration 0019 expands the classifier from 14 to 15 release deltas (0005–0019). The `payment_attempts` table remains correctly defined with 14 columns by migration 0011. These are separate counts; the classifier now checks each independently.
+
+
+## 2026-12-15 — Preview runtime and production launch controls
+
+- Latest engineering Preview deployment `nexsora-storefront-l5junga0r-nexora-apparel.vercel.app` is READY from commit `12a74cb19c6b497c65c057585015df86fab0478c`. Public runtime checks returned six published products, five published policy records, and a successful checkout-status response. With `country=NG`, the USD→NGN quote was available from ExchangeRate-API; Paystack and Flutterwave were reported in sandbox test mode.
+- Support route wiring was checked: public support POST route responds 405 to GET as expected; owner support and overview endpoints respond 401 without an admin session, confirming authentication is enforced. POST form submission and owner UI still require an interactive Preview test.
+- Production runtime identity remains unverified. The protected diagnostic is `/api/internal/production-db-identity`; it requires the Production-only bearer token already configured in Vercel. It returns only endpoint identity and connection status, not credentials. Do not decrypt or expose the token.
+- Vercel Production flags remain fail-closed: checkout, order creation, Paystack NGN, Flutterwave USD/NGN and transactional email are all disabled. Production has a Flutterwave secret key but no `FLW_WEBHOOK_SECRET_HASH`; it has no `RESEND_API_KEY`. Do not enable live providers or email until these are configured and verified.
+- Resend has one verified `notifications.shopnexsora.store` sending domain and a second failed record with the same domain name. The verified domain is active; the failed duplicate was not deleted because domain removal is irreversible and requires explicit owner confirmation. The existing API key list contains a Preview transactional key and an onboarding key; no Production sending key exists.
+- The public domain `shopnexsora.store` still points to the older Coming Soon deployment. The current Production deployment is READY but has not been assigned the custom domain. DNS records remain unchanged.

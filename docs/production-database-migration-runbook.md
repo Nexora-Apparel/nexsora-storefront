@@ -99,7 +99,7 @@ There are no reviewed down migrations for this sequence. Do not attempt a hand-w
 - No migration runner or `schema_migrations` ledger exists; execution must be controlled and externally recorded.
 - Neon currently reports its branch limit reached, so a fresh temporary rehearsal branch could not be created. Existing backup and rehearsal branches must not be repurposed or overwritten to bypass that limit.
 - Production owner account count on Neon `main` is currently zero; owner provisioning remains a separate controlled step after database target and release plan approval.
-- Production domain still serves the legacy Coming Soon deployment. Do not attach the engineering Preview to Production.
+- `shopnexsora.store` currently serves the legacy Coming Soon deployment alias (`dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`). The newer Production deployment (`dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv`, source commit `e54387c`) is READY but does not own the custom-domain alias. Do not attach the engineering Preview to Production; reassign the custom domain only during the approved launch cutover.
 
 
 
