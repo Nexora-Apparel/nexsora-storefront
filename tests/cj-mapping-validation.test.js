@@ -33,3 +33,10 @@ test("variant product rejects duplicate or unknown store variant IDs",()=>{
  const unknown=validateVariantMappings({storeVariants:[{id:"store-a"}],mappings:[{cjProductId,cjVariantId:variantA,storeVariantId:"store-b"}]});
  assert.deepEqual(unknown,{ok:false,error:"store_variant_mapping_invalid"});
 });
+
+test("variant supplier cost is stored as safe nonnegative integer cents",()=>{
+ const valid=validateVariantMappings({storeVariants:[],mappings:[{cjProductId,cjVariantId:variantA,supplierCostUsdCents:1028}]});
+ assert.equal(valid.ok,true);assert.equal(valid.value[0].supplier_cost_usd_cents,1028);
+ assert.deepEqual(validateVariantMappings({storeVariants:[],mappings:[{cjProductId,cjVariantId:variantA,supplierCostUsdCents:1.5}]}),{ok:false,error:"invalid_supplier_cost"});
+ assert.deepEqual(validateVariantMappings({storeVariants:[],mappings:[{cjProductId,cjVariantId:variantA,supplierCostUsdCents:-1}]}),{ok:false,error:"invalid_supplier_cost"});
+});
