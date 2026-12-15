@@ -1908,3 +1908,9 @@ Updated: 2026-12-12
 - `www.shopnexsora.store` is not attached to Vercel despite the Cloudflare CNAME; it must be added as an apex redirect during cutover.
 - No DNS records, domain attachments or aliases were changed.
 - Latest completed CI on `910e641dc484ddf33ec5d3e79c737c3622626327`: 119/119 tests passed; all 19 migrations source-verified and applied on ephemeral PostgreSQL 18; all 15 release deltas verified. The latest Preview deployment for this commit was building at ledger time.
+
+
+## 2026-12-15 — FAQ checkout disclosure regression coverage
+
+- Added Node VM-based tests for the existing FAQ checkout-status module without introducing a browser framework or another runtime dependency.
+- Covered Preview sandbox disclosure, live checkout fail-closed messaging, and network/API failure fallback. The tests do not call payment providers or create orders.
