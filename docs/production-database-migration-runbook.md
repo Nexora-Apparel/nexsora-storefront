@@ -84,7 +84,8 @@ Verify all of the following on the exact target branch:
 - `homepage_content.social_links` is non-null JSONB with an object-only CHECK.
 - `product_supplier_mappings` has its product FK, CJ-only supplier check, unique supplier-variant mapping and partial unique default/store-variant indexes.
 - `cj_shipping_quotes` has its mapping FK, destination/origin checks, delivery-range and positive-weight checks, plus mapping/destination and expiry indexes.
-- CJ warehouse and factory stock are stored separately with nonnegative CHECKs; the inventory checked-at index exists.\n- `store_policies` contains five published, non-empty defaults for shipping, returns, privacy, terms and contact; existing owner-managed records are preserved.
+- CJ warehouse and factory stock are stored separately with nonnegative CHECKs; the inventory checked-at index exists.
+- `store_policies` contains five published, non-empty defaults for shipping, returns, privacy, terms and contact; existing owner-managed records are preserved.
 - Existing order amounts remain unchanged in the original USD-cent columns; the 0011 backfill populates the parallel USD minor-unit snapshot.
 - Existing admin/product/order rows and counts are preserved.
 

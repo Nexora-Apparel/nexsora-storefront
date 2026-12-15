@@ -16,7 +16,8 @@ SELECT
   to_regclass('public.checkout_attempt_limits') AS checkout_attempt_limits,
   to_regclass('public.order_email_notifications') AS order_email_notifications,
   to_regclass('public.product_supplier_mappings') AS product_supplier_mappings,
-  to_regclass('public.cj_shipping_quotes') AS cj_shipping_quotes,\n  to_regclass('public.store_policies') AS store_policies,
+  to_regclass('public.cj_shipping_quotes') AS cj_shipping_quotes,
+  to_regclass('public.store_policies') AS store_policies,
   to_regclass('public.schema_migrations') AS schema_migrations;
 
 -- Required columns and nullability for migrations 0005–0018.
