@@ -1,6 +1,6 @@
 # NEXSORA Storefront
 
-International e-commerce storefront targeting customers in the United States and Europe.
+International e-commerce storefront for customers across supported destinations.
 
 ## Implemented
 - Responsive NEXSORA landing page and collection navigation.
@@ -14,10 +14,9 @@ International e-commerce storefront targeting customers in the United States and
 - Analytics: Google Analytics 4
 - Payments: Paystack (NGN) + Flutterwave (USD); all Production checkout, order-creation and payment flags remain disabled.
 - Hosting: Vercel
-- Development branch: `development/storefront-build`
+- Production branch: `main`; release changes are prepared through scoped, reviewed pull requests.
 
 ## Release gates
-- Populate products only with verified names, images, USD prices, and stock status.
 - Populate the catalogue only with supplier-verified products, authorised images, USD retail prices, destination eligibility and confirmed stock.
 - Verify Paystack NGN and Flutterwave USD credentials, settlement eligibility, webhook verification and sandbox payment-to-order flows.
 - Confirm the five published customer policies are seeded and visible, including free delivery, the 1–14 day estimate, 30-day return request period and customer-paid approved-return shipping subject to mandatory law.
@@ -32,10 +31,10 @@ International e-commerce storefront targeting customers in the United States and
 ```
 api/index.js              # Monolithic serverless API router
 lib/handlers/             # Server-side storefront and Store Manager handlers
-lib/payments/              # Payment initialization, verification and reconciliation
-admin/                     # Existing owner Store Manager
- database/migrations/      # Ordered PostgreSQL schema changes
-src/                       # Storefront modules, cart and product UI
+lib/payments/             # Payment initialization, verification and reconciliation
+admin/                    # Existing owner Store Manager
+database/migrations/     # Ordered PostgreSQL schema changes
+src/                      # Storefront modules, cart and product UI
 index.html                 # Public storefront homepage
 ```
 
