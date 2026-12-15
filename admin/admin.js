@@ -616,9 +616,11 @@ function renderCJInventory(inventory){
  const checked=inventory.supplier_inventory_checked_at?new Date(inventory.supplier_inventory_checked_at).toLocaleString():"Not checked";
  const factoryMode=cjQty===0&&factoryQty>0;
  const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":factoryMode?"Factory sourcing available — supplier processing required":"No inventory currently available";
- cjInventoryResults.innerHTML='<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">'+cjQty.toLocaleString("en-US")+' units</div></div><span class="status-pill '+(cjQty>0?"published":"draft")+'">'+(cjQty>0?"Available now":"No warehouse stock")+'</span></div>'+
- '<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">'+factoryQty.toLocaleString("en-US")+' units · '+(factoryQty>0?"available for fulfilment via factory sourcing":"no factory stock")</div></div><span class="status-pill '+(factoryQty>0?"published":"draft")+'">'+(factoryQty>0?"Factory available":"Unavailable")+'</span></div>'+
- '<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">'+escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")+' · '+escapeHtml(inventory.supplier_inventory_country||"Unknown")+'</div><small>Last checked: '+escapeHtml(checked)+'</small></div><span class="status-pill '+(cjQty>0||factoryQty>0?"published":"draft")+'">'+escapeHtml(state)+'</span></div>';
+ cjInventoryResults.innerHTML=[
+  `<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">${cjQty.toLocaleString("en-US")} units</div></div><span class="status-pill ${cjQty>0?"published":"draft"}">${cjQty>0?"Available now":"No warehouse stock"}</span></div>`,
+  `<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">${factoryQty.toLocaleString("en-US")} units · ${factoryQty>0?"available for fulfilment via factory sourcing":"no factory stock"}</div></div><span class="status-pill ${factoryQty>0?"published":"draft"}">${factoryQty>0?"Factory available":"Unavailable"}</span></div>`,
+  `<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">${escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")} · ${escapeHtml(inventory.supplier_inventory_country||"Unknown")}</div><small>Last checked: ${escapeHtml(checked)}</small></div><span class="status-pill ${cjQty>0||factoryQty>0?"published":"draft"}">${escapeHtml(state)}</span></div>`
+ ].join("");
 }
 async function refreshCJInventory(productId){
  if(!productId)return;
