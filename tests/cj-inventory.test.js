@@ -44,7 +44,8 @@ test("factory-only inventory is never reported as CJ-dispatchable stock", () => 
     factoryQuantity: 5576,
     country: "CN",
     warehouseName: "China Warehouse",
-    dispatchable: false
+    dispatchable: false,
+    fulfillmentMode: "factory_sourcing"
   });
 });
 
