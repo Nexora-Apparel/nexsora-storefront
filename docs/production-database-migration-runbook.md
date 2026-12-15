@@ -168,3 +168,13 @@ The existing owner account is present on populated Preview branches, while the o
 - The older `backup/pre-production-release-20261211` (`br-falling-term-awn0m8fz`) remains untouched as a separate earlier recovery point. Neither backup was deleted or repurposed.
 - Neon reports 10 active branches; the Free-plan branch limit remains full. The Neon protection operation was rejected because protected branches are not available on this plan. No branch protection setting changed.
 - Do not use either backup as a rehearsal target without explicit authorization. CI's ephemeral PostgreSQL 18 rehearsal is green, but a Neon-specific disposable-branch rehearsal remains blocked by branch capacity.
+
+
+## 11. Cloudflare DNS and Vercel domain-alias audit
+
+- Cloudflare zone `shopnexsora.store` is active. The apex has one A record to Vercel (`76.76.21.21`); `www` has one CNAME to the apex. No duplicate apex A or `www` CNAME records were found.
+- The remaining MX/TXT records are distinct Cloudflare Email Routing and Resend sending/authentication records; no duplicate record with the same owner name, type and value was found.
+- Vercel project domain inventory contains only `shopnexsora.store` and `nexsora-storefront.vercel.app`; no duplicate project-domain attachment exists.
+- Both aliases currently belong to the older Coming Soon deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. The current Production deployment `dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv` has only the `nexsora-storefront-git-main-nexora-apparel.vercel.app` alias.
+- Cloudflare has a `www.shopnexsora.store` CNAME, but Vercel does not currently have `www.shopnexsora.store` attached to the project. Add it as a redirect to the apex during the approved domain cutover.
+- No Cloudflare DNS records, Vercel project domains, deployment aliases or Production targets were changed during this audit.

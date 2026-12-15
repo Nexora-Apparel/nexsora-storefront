@@ -1889,3 +1889,22 @@ Updated: 2026-12-12
 - Latest engineering Preview deployment `nexsora-storefront-a761ldo4i-nexora-apparel.vercel.app` is READY. No Production deployment or domain alias was changed.
 - The replacement backup audit confirmed it is a schema-identical, empty restore of Production main. The older Dec11 backup remains unchanged. No branch was deleted, renamed, reset, protected or repurposed in this audit.
 - The Neon Free plan rejected branch protection; branch limit is still 10/10. No upgrade was attempted.
+
+
+## 11. Cloudflare DNS and Vercel domain-alias audit
+
+- Cloudflare zone `shopnexsora.store` is active. The apex has one A record to Vercel (`76.76.21.21`); `www` has one CNAME to the apex. No duplicate apex A or `www` CNAME records were found.
+- The remaining MX/TXT records are distinct Cloudflare Email Routing and Resend sending/authentication records; no duplicate record with the same owner name, type and value was found.
+- Vercel project domain inventory contains only `shopnexsora.store` and `nexsora-storefront.vercel.app`; no duplicate project-domain attachment exists.
+- Both aliases currently belong to the older Coming Soon deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. The current Production deployment `dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv` has only the `nexsora-storefront-git-main-nexora-apparel.vercel.app` alias.
+- Cloudflare has a `www.shopnexsora.store` CNAME, but Vercel does not currently have `www.shopnexsora.store` attached to the project. Add it as a redirect to the apex during the approved domain cutover.
+- No Cloudflare DNS records, Vercel project domains, deployment aliases or Production targets were changed during this audit.
+
+
+## 2026-12-15 — DNS and domain attachment audit
+
+- Cloudflare DNS for `shopnexsora.store` contains one apex A record to Vercel and one `www` CNAME to apex; no duplicate apex A or www CNAME records were found. Email-routing and Resend records are distinct.
+- Vercel project domain list has two entries only: `shopnexsora.store` and `nexsora-storefront.vercel.app`. Both aliases currently point to the older Coming Soon deployment. The current Production deployment has only its `git-main` alias.
+- `www.shopnexsora.store` is not attached to Vercel despite the Cloudflare CNAME; it must be added as an apex redirect during cutover.
+- No DNS records, domain attachments or aliases were changed.
+- Latest completed CI on `910e641dc484ddf33ec5d3e79c737c3622626327`: 119/119 tests passed; all 19 migrations source-verified and applied on ephemeral PostgreSQL 18; all 15 release deltas verified. The latest Preview deployment for this commit was building at ledger time.
