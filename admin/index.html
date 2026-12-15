@@ -17,7 +17,7 @@
       <p class="auth-copy">Use the owner account created during secure setup.</p>
       <label for="admin-email">Email address</label><input id="admin-email" name="email" type="email" autocomplete="username" required maxlength="254">
       <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" required minlength="14">
-      <button class="primary auth-submit" type="submit">Sign in</button><p class="auth-error" id="auth-error" role="alert" hidden></p>
+      <p class="auth-error" id="auth-error" role="alert" aria-live="assertive" hidden></p><button class="primary auth-submit" type="submit">Sign in</button>
       <p class="auth-footnote">Protected owner workspace · Sessions expire after 12 hours</p>
     </form>
     <form class="auth-card setup-card" id="setup-form" hidden>
