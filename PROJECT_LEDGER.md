@@ -1964,3 +1964,11 @@ Updated: 2026-12-12
 - Static review also found that the already-successful webhook fast path classified any later transaction ID as a duplicate without comparing it to the transaction ID already stored. It now rejects a different transaction ID as a payment state-transition conflict; callbacks without a transaction ID remain safely idempotent.
 - Added regression tests for reusable checkout eligibility and mismatched transaction IDs. CI run #929 (49496448885) passed syntax/import validation and **126/126 Node tests**; PostgreSQL 18 migration rehearsal also passed. Pull-request workflow run #930 completed successfully.
 - These changes do not create orders, initiate payments, call payment providers or send email during tests. Production remains disabled and untouched.
+
+## 2026-12-15 — Support inbox audit atomicity
+
+- Backend review found three support inbox operations wrote their primary change and audit event in separate database calls. If the audit insert failed after the primary write, the API could return 503 despite a saved draft/status change, encouraging duplicate retries.
+- Added a focused support-inbox repository. Thread status updates, reply-draft creation, and manual-sent attestations now use single PostgreSQL data-modifying CTE statements that commit the business change and audit event together. Missing threads return no result; already-sent or mismatched outbound messages remain rejected.
+- The admin handler now uses these atomic operations. Manual email behavior is unchanged: saving a reply only creates a draft; the owner must open the mail draft and send it from the verified mailbox before marking it sent.
+- Added two repository regression tests. Push CI run #936 and PR CI run #937 passed syntax/import validation, **128/128 Node tests**, and the full PostgreSQL 18 migration rehearsal.
+- Vercel still reports the Free-plan build-rate limit for new commits. This support-inbox code is committed and CI-verified but does not yet have a matching READY Preview deployment. Production remains untouched.
