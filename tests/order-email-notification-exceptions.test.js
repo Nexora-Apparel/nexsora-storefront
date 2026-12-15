@@ -22,7 +22,7 @@ test("exception monitor returns read-only failed, retryable and uncertain record
   assert.match(queryText, /now\(\) - interval '23 hours'/);
   assert.match(queryText, /n\.status = 'sending'/);
   assert.match(queryText, /n\.status = 'failed'/);
-  assert.match(queryText, /n\.status = 'pending'/);
+  assert.match(queryText, /n\.status IN \('failed', 'pending'\)/);
   assert.match(queryText, /ORDER BY/);
   assert.deepEqual(values, [100]);
 });
