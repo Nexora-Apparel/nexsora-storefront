@@ -46,7 +46,7 @@ check_blob() {
 check_blob "database/migrations/0016_cj_product_variant_mappings.sql" "d5b3a400dead1fc50f98120e070e1bf88a02e80a"
 check_blob "database/migrations/0017_cj_destination_shipping_quotes.sql" "52dc0d97c8b2840749d530fd5bda7cfe02183be1"
 check_blob "database/migrations/0018_cj_inventory_source_split.sql" "51952fbc8c15860570f88b1c5666586be5eb84e0"
-check_blob "database/migrations/0019_seed_default_store_policies.sql" "3850d686caab675dfa9ed3350eca94ceabf46775"
+check_blob "database/migrations/0019_seed_default_store_policies.sql" "941ae566cec6770d600a71867b781353ba9af8f7"
 
 echo "Applying all 19 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
