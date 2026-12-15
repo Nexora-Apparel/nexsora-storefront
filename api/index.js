@@ -8,6 +8,7 @@ const routes = {
   "admin/reviews": require("../lib/handlers/admin/reviews"),
   "admin/orders": require("../lib/handlers/admin/orders"),
   "admin/overview": require("../lib/handlers/admin/overview"),
+  "admin/email-notifications": require("../lib/handlers/admin/email-notifications"),
   "admin/support": require("../lib/handlers/admin/support"),
   "support-messages": require("../lib/handlers/support-messages"),
   "admin/cj/connection": require("../lib/handlers/admin/cj/connection"),
