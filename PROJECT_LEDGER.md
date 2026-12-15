@@ -1927,3 +1927,6 @@ Updated: 2026-12-12
 
 
 - Follow-up policy reconciliation: corrected the Terms default and the populated Preview `terms` row to state that NEXSORA adds no separate delivery fee, FX markup or store-applied checkout tax under the current configuration. The text distinguishes bank/payment-provider charges and destination customs charges. Migration 0019's source pin and PostgreSQL/classifier postconditions now enforce this disclosure.
+
+
+- Production owner bootstrap audit: the live Production setup-status route reports `initialized=false`; the Production Vercel environment has no `NEXSORA_ADMIN_SETUP_TOKEN`. A credential-preserving first-owner procedure is documented: after database identity/migrations, create a temporary Vercel secret and use the existing email/password in the one-time setup flow; then remove the token. No owner credentials were reset or copied.

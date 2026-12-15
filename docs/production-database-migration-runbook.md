@@ -196,3 +196,14 @@ The existing owner account is present on populated Preview branches, while the o
 - Corrected the Preview Terms row and migration 0019 default: NEXSORA adds no separate delivery fee, FX markup or store-applied checkout tax under the current configuration. Bank/payment-provider charges and destination customs duties/taxes remain clearly distinguished as external charges.
 - The migration runner and state classifier now require this Terms disclosure as well as the customer-paid return-shipping statement.
 - No Production policy records were changed.
+
+
+## 14. Production first-owner initialization without resetting the existing password
+
+- The Production `/api/admin/auth/setup-status` endpoint currently reports `initialized=false`; the Production `admin_users` table has no owner row.
+- The one-time `NEXSORA_ADMIN_SETUP_TOKEN` is not present in the Production environment. The previously used setup token was deleted; do not reuse it or put a replacement token in source control, a URL, or chat.
+- After the Production database endpoint is independently verified and migrations are complete, create a new high-entropy temporary `NEXSORA_ADMIN_SETUP_TOKEN` in Vercel Production. Do not expose or log its value.
+- Use the existing Store Manager's first-owner setup flow on the Production deployment with the same owner email and the same password already used for the populated Preview owner account. The setup handler hashes the submitted password with the current scrypt format and only inserts an owner when `admin_users` is empty; it creates the first session and audit event in the same database statement. This preserves the owner's login credentials without copying Preview sessions, orders, products or customer data.
+- Verify `/api/admin/auth/setup-status` returns `initialized=true`, sign in through `/admin`, and confirm the session endpoint returns the owner identity.
+- Immediately remove `NEXSORA_ADMIN_SETUP_TOKEN` from Production and redeploy. The setup handler will reject further owner creation once the first admin exists.
+- Do not run setup against any branch until the Production endpoint identity check confirms the exact target. If the Production database is not Neon `main`, stop and re-evaluate.
