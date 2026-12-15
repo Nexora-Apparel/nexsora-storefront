@@ -60,7 +60,7 @@ test("duplicate successful webhook is idempotent and does not re-query provider"
   let verified = 0;
   const result = await reconcilePayment({
     repository: {
-      findByProviderReference: async () => ({ ...attempt, paymentStatus: "successful" }),
+      findByProviderReference: async () => ({ ...attempt, paymentStatus: "successful", providerTransactionId: "987654" }),
       markPaymentSuccessful: async () => { throw new Error("must_not_write"); }
     },
     provider: "flutterwave",
@@ -125,4 +125,19 @@ test("concurrent transition with a different transaction ID remains a conflict",
     transactionId: "987654",
     verify: async () => ({ verified: true, providerTransactionId: "987654" })
   }), /payment_state_transition_conflict/);
+});
+
+test("already-successful attempt rejects a different transaction ID", async () => {
+  let verified = 0;
+  await assert.rejects(reconcilePayment({
+    repository: {
+      findByProviderReference: async () => ({ ...attempt, paymentStatus: "successful", providerTransactionId: "987654" }),
+      markPaymentSuccessful: async () => { throw new Error("must_not_write"); }
+    },
+    provider: "flutterwave",
+    reference: "nxf-12345678",
+    transactionId: "different-tx",
+    verify: async () => { verified++; return { verified: true }; }
+  }), /payment_state_transition_conflict/);
+  assert.equal(verified, 0);
 });
