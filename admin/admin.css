@@ -209,3 +209,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .order-attention-flags ul{margin:0;padding-left:18px}
 .order-attention-flags li+li{margin-top:3px}
 @media(max-width:700px){.order-attention-toggle{flex:1 1 100%;min-width:0!important}}
+
+
+/* Persisted product image preview in the admin editor. */
+.saved-product-image-status{margin:10px 0 6px;font-size:13px;color:var(--muted,#647067)}
+.saved-product-image-preview{display:block;width:min(100%,260px);max-height:220px;object-fit:contain;object-position:left center;margin:8px 0 14px;border:1px solid var(--line,#d9ded9);border-radius:10px;background:#fff}
+.saved-product-image-preview[hidden],.saved-product-image-status[hidden]{display:none}
