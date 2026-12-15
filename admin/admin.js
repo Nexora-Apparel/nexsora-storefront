@@ -759,6 +759,67 @@ function renderCJVariantMappings(product){
  if(cjExistingMappings.length)cjLinkStatus("This product already has a CJ mapping. Existing links are read-only here; no duplicate mapping was created.");
  else cjLinkStatus("Loaded "+cjOptions.length+" CJ variant(s). Match every NEXSORA option before saving a pending mapping.");
 }
+const cjExistingMappingsContainer=document.querySelector("#cj-existing-mappings");
+function renderCJExistingMappings(product){
+ if(!cjExistingMappingsContainer)return;
+ if(!cjExistingMappings.length){cjExistingMappingsContainer.replaceChildren();return;}
+ const storeVariants=Array.isArray(product?.variants)?product.variants:[];
+ cjExistingMappingsContainer.innerHTML=cjExistingMappings.map(mapping=>{
+  const store=storeVariants.find(v=>String(v.id||"")===String(mapping.store_variant_id||""));
+  const label=store?.label||"Default product option";
+  const cost=mapping.supplier_cost_usd_cents==null?"Supplier cost not recorded":usd.format(Number(mapping.supplier_cost_usd_cents)/100)+" supplier cost";
+  const stock="CJ warehouse: "+Number(mapping.supplier_cj_stock_quantity||0).toLocaleString("en-US")+" · Factory: "+Number(mapping.supplier_factory_stock_quantity||0).toLocaleString("en-US");
+  const checked=mapping.supplier_inventory_checked_at?" · checked "+new Date(mapping.supplier_inventory_checked_at).toLocaleString():" · not checked";
+  return '<article class="cj-mapping-card" data-cj-mapping-card="'+escapeHtml(mapping.id)+'"><div><strong>'+escapeHtml(label)+'</strong><div class="cj-mapping-meta">CJ variant '+escapeHtml(mapping.supplier_variant_id)+' · '+escapeHtml(mapping.supplier_variant_sku||"SKU unavailable")+' · '+escapeHtml(cost)+'</div><div class="cj-mapping-meta">'+escapeHtml(stock+checked)+'</div></div><div class="cj-mapping-actions"><button class="secondary" type="button" data-cj-refresh-stock="'+escapeHtml(mapping.id)+'">Refresh stock</button><button class="secondary" type="button" data-cj-refresh-freight="'+escapeHtml(mapping.id)+'">Refresh freight</button><button class="secondary" type="button" data-cj-load-freight="'+escapeHtml(mapping.id)+'">Load saved freight</button></div><div class="cj-mapping-quotes" data-cj-freight-results="'+escapeHtml(mapping.id)+'"></div></article>';
+ }).join("");
+}
+async function loadCJFreightQuotes(mappingId){
+ const productId=productForm.elements.id.value;
+ const target=cjExistingMappingsContainer.querySelector('[data-cj-freight-results="'+CSS.escape(mappingId)+'"]');
+ if(!target)return;
+ target.textContent="Loading saved freight quotes…";
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes?productId="+encodeURIComponent(productId)+"&mappingId="+encodeURIComponent(mappingId));
+  const quotes=Array.isArray(data.quotes)?data.quotes:[];
+  if(!quotes.length){target.textContent="No saved freight quotes for this variant.";return;}
+  target.innerHTML=quotes.map(q=>{
+   const days=Number(q.estimated_delivery_min_days)+"–"+Number(q.estimated_delivery_max_days)+" days";
+   const roles=Array.isArray(q.quote_roles)?q.quote_roles.join(", "):"";
+   const expiry=q.is_expired?"Expired":"Valid until "+new Date(q.expires_at).toLocaleString();
+   return '<div class="cj-mapping-quote"><span>'+escapeHtml(q.destination_country+" · "+q.logistics_name+" · "+days+" · "+roles+" · "+expiry)+'</span><strong>'+usd.format(Number(q.shipping_cost_usd_cents)/100)+'</strong></div>';
+  }).join("");
+ }catch(error){target.textContent=error.status===401?"Owner session expired. Sign in again.":"Could not load saved freight quotes."; }
+}
+cjExistingMappingsContainer.addEventListener("click",async event=>{
+ const stockButton=event.target.closest("[data-cj-refresh-stock]");
+ const freightButton=event.target.closest("[data-cj-refresh-freight]");
+ const loadButton=event.target.closest("[data-cj-load-freight]");
+ const button=stockButton||freightButton||loadButton;
+ if(!button)return;
+ const mappingId=button.dataset.cjRefreshStock||button.dataset.cjRefreshFreight||button.dataset.cjLoadFreight;
+ const mapping=cjExistingMappings.find(x=>String(x.id)===String(mappingId));
+ if(!mapping)return;
+ if(loadButton){await loadCJFreightQuotes(mappingId);return;}
+ button.disabled=true;
+ const original=button.textContent;
+ button.textContent=stockButton?"Checking stock…":"Refreshing freight…";
+ try{
+  if(stockButton){
+   const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
+   Object.assign(mapping,data.inventory||{});
+   renderCJExistingMappings(productCache.find(p=>p.id===productForm.elements.id.value));
+   cjLinkStatus(data.fulfillmentMode==="factory_sourcing"?"Factory stock found. It is not dispatch-ready CJ warehouse stock. Mapping remains pending.":data.dispatchable?"CJ warehouse stock found. Mapping remains pending owner review.":"No current stock returned. Mapping remains pending.");
+  }else{
+   const data=await request("/api/admin/cj/shipping-quotes/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
+   await loadCJFreightQuotes(mappingId);
+   cjLinkStatus("Saved "+Number(data.quoteCount||0)+" freight quote(s) for this exact CJ variant. Estimates expire after 24 hours; no supplier order or payment was made.");
+  }
+ }catch(error){
+  const messages={401:"Owner session expired. Sign in again.",409:error.message==="supplier_cost_missing"?"This mapping has no verified supplier cost. Reload CJ variants and create a fresh mapping with variant cost.":error.message==="mapping_id_required"?"Choose one exact CJ variant mapping.":"The mapping is not ready for this operation.",502:"CJ did not return usable data. Previous saved values remain unchanged."};
+  cjLinkStatus(messages[error.status]||"CJ operation failed. No supplier order or payment was made.",true);
+ }finally{button.disabled=false;button.textContent=original;}
+});
+
 cjLoadVariantsButton.addEventListener("click",async()=>{
  const identifier=cjLinkIdentifier.value.trim();
  if(!identifier){cjLinkStatus("Enter a CJ product ID or product SKU.",true);return;}
