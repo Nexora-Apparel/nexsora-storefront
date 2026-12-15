@@ -19,7 +19,7 @@ International e-commerce storefront for customers across supported destinations.
 ## Release gates
 - Populate the catalogue only with supplier-verified products, authorised images, USD retail prices, destination eligibility and confirmed stock.
 - Verify Paystack NGN and Flutterwave USD credentials, settlement eligibility, webhook verification and sandbox payment-to-order flows.
-- Confirm the five published customer policies are seeded and visible, including free delivery, the 1–14 day estimate, 30-day return request period and customer-paid approved-return shipping subject to mandatory law.
+- Confirm the five published customer policies are seeded and visible, including the 1–14 day estimate, 30-day return request period and customer-paid approved-return shipping subject to mandatory law. Free delivery remains a store-level pricing setting and is not described in policy copy.
 - Test owner login, product image editing, customer support inbox, manual fulfilment and tracking.
 - Keep Production checkout, order creation, payments and transactional email disabled until all release checks pass and live activation is separately authorised.
 - Cut over shopnexsora.store and www only after the approved Production deployment and owner-session checks are complete.
