@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
-const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="overview")loadOverview();if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="messages")loadMessages();if(name==="settings")loadHomepageMedia();}
+const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages","email-notifications":"Email delivery",trust:"Trust centre",settings:"Store settings"};
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="overview")loadOverview();if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="messages")loadMessages();if(name==="email-notifications")loadEmailNotifications();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
@@ -949,3 +949,37 @@ supportList.addEventListener("click",event=>{const item=event.target.closest("[d
 document.querySelector("#support-thread-status").addEventListener("change",async event=>{if(!selectedSupportThreadId)return;try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"status",threadId:selectedSupportThreadId,status:event.target.value})});showSupportMessage("Message status updated.");await loadMessages();}catch(error){showSupportMessage("Could not update the message status.",true);}});
 supportReplyForm.addEventListener("submit",async event=>{event.preventDefault();if(!selectedSupportThreadId)return;const button=document.querySelector("#support-save-reply");button.disabled=true;button.textContent="Saving draft…";try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"reply",threadId:selectedSupportThreadId,message:document.querySelector("#support-reply-body").value})});document.querySelector("#support-reply-body").value="";showSupportMessage("Reply draft saved. Open the email draft and send it manually.");await openSupportThread(selectedSupportThreadId);}catch(error){showSupportMessage(error.status===401?"Your owner session has expired. Sign in again.":"Reply draft could not be saved.",true);}finally{button.disabled=false;button.textContent="Save reply draft";}});
 supportMessageList.addEventListener("click",async event=>{const button=event.target.closest("[data-support-mark-sent]");if(!button||!selectedSupportThreadId)return;button.disabled=true;try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"mark_sent",threadId:selectedSupportThreadId,messageId:button.dataset.supportMarkSent})});showSupportMessage("Reply marked as sent.");await loadMessages();}catch(error){showSupportMessage("Could not mark this reply as sent. Refresh the thread and retry.",true);button.disabled=false;}});
+
+
+async function loadEmailNotifications(){
+ const rows=document.querySelector("#email-notification-rows");
+ const message=document.querySelector("#email-notifications-message");
+ if(!rows||!message)return;
+ rows.innerHTML='<tr><td colspan="6">Loading…</td></tr>';
+ message.hidden=true;
+ try{
+  const data=await request("/api/admin/email-notifications");
+  const summary=data.summary||{};
+  document.querySelector("#email-uncertain-count").textContent=summary.uncertain??0;
+  document.querySelector("#email-failed-count").textContent=summary.failed??0;
+  document.querySelector("#email-retryable-count").textContent=summary.retryable??0;
+  if(!data.exceptions?.length){
+   rows.innerHTML='<tr><td colspan="6">No email delivery exceptions found.</td></tr>';
+   message.textContent="No pending, failed or uncertain notification records.";
+   message.hidden=false;
+   return;
+  }
+  rows.innerHTML=data.exceptions.map(item=>{
+   const labels={uncertain:"Uncertain — verify provider",failed:"Failed",retryable:"Pending / retryable"};
+   const updated=item.updated_at?new Date(item.updated_at).toLocaleString():"—";
+   return '<tr><td>'+escapeHtml(item.order_number||item.order_id)+'</td><td>'+escapeHtml(item.event_type)+'</td><td>'+escapeHtml(labels[item.exception_type]||item.status)+'</td><td>'+escapeHtml(item.attempts)+'</td><td>'+escapeHtml(updated)+'</td><td>'+escapeHtml(item.last_error||"—")+'</td></tr>';
+  }).join("");
+  message.textContent="Showing "+data.exceptions.length+" exception record(s). Uncertain records are intentionally excluded from automatic retry.";
+  message.hidden=false;
+ }catch(error){
+  rows.innerHTML='<tr><td colspan="6">Could not load email delivery records.</td></tr>';
+  message.textContent=error.status===401?"Your owner session has expired. Sign in again.":"Email delivery monitoring is temporarily unavailable.";
+  message.hidden=false;
+ }
+}
+document.querySelector("#refresh-email-notifications")?.addEventListener("click",loadEmailNotifications);
