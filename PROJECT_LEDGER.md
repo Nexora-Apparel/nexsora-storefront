@@ -1871,3 +1871,21 @@ Updated: 2026-12-12
 - The expected endpoint remains `ep-polished-night-aw8loktb` (Neon `main`), but the effective Production runtime endpoint is not yet proven. No credentials were decrypted or printed.
 - Branch row-count audit confirms the existing owner account is present on populated Preview, while observed Production `main` and its replacement backup contain zero admin users, products, orders and policies. No owner reset, account copy or Production data write was performed.
 - The diagnostic must be run before any Production migration. After it succeeds, disable the diagnostic flag and remove its token before public launch.
+
+
+## 10. Replacement backup branch audit — 2026-12-15
+
+- The branch previously used as `staging/release-migration-rehearsal-20261211` (`br-small-art-awox8h70`) is no longer in the active Neon branch inventory.
+- Its replacement, `backup/pre-migration-production-20261213` (`br-icy-tree-awuah3s1`), is READY and was restored from snapshot `snap-solitary-mouse-aw1rk1dx` of Production `main`. Neon reports restore status `restored` and restored-as `br-sparkling-scene-aw9rrrrt`.
+- Read-only schema comparison between the replacement and Production `main` returned an empty diff. Counts for admin users, products, product images, orders, order items, reviews, store policies, support threads, support messages and audit events are all zero on both branches.
+- The older `backup/pre-production-release-20261211` (`br-falling-term-awn0m8fz`) remains untouched as a separate earlier recovery point. Neither backup was deleted or repurposed.
+- Neon reports 10 active branches; the Free-plan branch limit remains full. The Neon protection operation was rejected because protected branches are not available on this plan. No branch protection setting changed.
+- Do not use either backup as a rehearsal target without explicit authorization. CI's ephemeral PostgreSQL 18 rehearsal is green, but a Neon-specific disposable-branch rehearsal remains blocked by branch capacity.
+
+
+## 2026-12-15 — Latest release-gate verification
+
+- Commit `a9ea2cb94643e00f5dd7e6834d697c1ea01993d7` passed both CI jobs: 119/119 Node tests passed; all 19 migration source files verified; migrations 0001–0019 applied successfully on ephemeral PostgreSQL 18; all 15 release deltas 0005–0019 classified `applied_and_verified`.
+- Latest engineering Preview deployment `nexsora-storefront-a761ldo4i-nexora-apparel.vercel.app` is READY. No Production deployment or domain alias was changed.
+- The replacement backup audit confirmed it is a schema-identical, empty restore of Production main. The older Dec11 backup remains unchanged. No branch was deleted, renamed, reset, protected or repurposed in this audit.
+- The Neon Free plan rejected branch protection; branch limit is still 10/10. No upgrade was attempted.

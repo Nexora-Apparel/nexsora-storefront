@@ -158,3 +158,13 @@ Expected endpoint is currently `ep-polished-night-aw8loktb` (Neon `main`). If th
 After the identity check is complete, set `NEXSORA_PRODUCTION_DB_IDENTITY_DIAGNOSTIC_ENABLED=false`, remove the diagnostic token from Production environment variables, and redeploy the Production branch. Do not leave the temporary diagnostic enabled for public launch.
 
 The existing owner account is present on populated Preview branches, while the observed Production `main` baseline has zero admin users. If the diagnostic confirms Production uses `main`, do not reset or overwrite the Preview owner account. A separate, owner-approved credential-preserving transfer or controlled first-owner bootstrap is required before launch.
+
+
+## 10. Replacement backup branch audit — 2026-12-15
+
+- The branch previously used as `staging/release-migration-rehearsal-20261211` (`br-small-art-awox8h70`) is no longer in the active Neon branch inventory.
+- Its replacement, `backup/pre-migration-production-20261213` (`br-icy-tree-awuah3s1`), is READY and was restored from snapshot `snap-solitary-mouse-aw1rk1dx` of Production `main`. Neon reports restore status `restored` and restored-as `br-sparkling-scene-aw9rrrrt`.
+- Read-only schema comparison between the replacement and Production `main` returned an empty diff. Counts for admin users, products, product images, orders, order items, reviews, store policies, support threads, support messages and audit events are all zero on both branches.
+- The older `backup/pre-production-release-20261211` (`br-falling-term-awn0m8fz`) remains untouched as a separate earlier recovery point. Neither backup was deleted or repurposed.
+- Neon reports 10 active branches; the Free-plan branch limit remains full. The Neon protection operation was rejected because protected branches are not available on this plan. No branch protection setting changed.
+- Do not use either backup as a rehearsal target without explicit authorization. CI's ephemeral PostgreSQL 18 rehearsal is green, but a Neon-specific disposable-branch rehearsal remains blocked by branch capacity.
