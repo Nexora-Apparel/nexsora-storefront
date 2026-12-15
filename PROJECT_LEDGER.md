@@ -1957,3 +1957,10 @@ Updated: 2026-12-12
 - Runtime HTTP checks on that exact deployment confirmed: five policies returned; Shipping policy states 1–14 days and contains no 1–7 day estimate; FAQ states 1–14 days once, has no duplicated delivery sentence, and correctly states customer-paid approved-return shipping; the policy API's Returns text matches the FAQ.
 - Checkout status remains Preview sandbox/test mode only. No order, real payment or email was created/sent.
 - Production database, owner account, live payment/email flags, custom-domain aliases, Cloudflare DNS and Neon backups remain unchanged.
+
+## 2026-12-15 — Payment replay and duplicate reconciliation hardening
+
+- Static review found that checkout idempotency replay could return an old hosted checkout URL even after the order had been paid, or reinitialize a provider session when a prior initialization had not persisted its URL. Added a strict reusable-attempt predicate: only a pending order with a pending/initiated payment attempt and a persisted HTTPS checkout URL may be replayed. Paid/terminal/incomplete attempts now fail closed with HTTP 409 instead of creating or reopening another payment session.
+- Static review also found that the already-successful webhook fast path classified any later transaction ID as a duplicate without comparing it to the transaction ID already stored. It now rejects a different transaction ID as a payment state-transition conflict; callbacks without a transaction ID remain safely idempotent.
+- Added regression tests for reusable checkout eligibility and mismatched transaction IDs. CI run #929 (49496448885) passed syntax/import validation and **126/126 Node tests**; PostgreSQL 18 migration rehearsal also passed. Pull-request workflow run #930 completed successfully.
+- These changes do not create orders, initiate payments, call payment providers or send email during tests. Production remains disabled and untouched.
