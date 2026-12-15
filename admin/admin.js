@@ -756,8 +756,9 @@ function renderCJVariantMappings(product){
   return '<div class="cj-map-row"><div><strong>'+escapeHtml(store.label||"Default product option")+'</strong><small>'+(storeId?"Store variant: "+escapeHtml(storeId):"Product has no separate variants")+'</small></div><label>Matching CJ variant<select data-cj-variant-select data-store-variant="'+escapeHtml(storeId)+'"><option value="">Choose exact CJ variant</option>'+options+'</select></label></div>';
  }).join("");
  cjSaveMappingButton.disabled=cjExistingMappings.length>0;
- if(cjExistingMappings.length)cjLinkStatus("This product already has a CJ mapping. Existing links are read-only here; no duplicate mapping was created.");
+ if(cjExistingMappings.length)cjLinkStatus("Existing CJ mappings are shown below. Refresh stock and freight per variant; mappings remain pending until reviewed.");
  else cjLinkStatus("Loaded "+cjOptions.length+" CJ variant(s). Match every NEXSORA option before saving a pending mapping.");
+ renderCJExistingMappings(product);
 }
 const cjExistingMappingsContainer=document.querySelector("#cj-existing-mappings");
 function renderCJExistingMappings(product){
@@ -862,8 +863,11 @@ cjSaveMappingButton.addEventListener("click",async()=>{
  cjSaveMappingButton.disabled=true;cjSaveMappingButton.textContent="Saving…";
  try{
   const data=await request("/api/admin/cj/mappings",{method:"POST",body:JSON.stringify({productId,mappings})});
-  cjExistingMappings=data.mappings||[];
-  cjLinkStatus("Pending CJ mapping saved. Stock and destination shipping still require verification before fulfilment.");
+  const existing=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
+  cjExistingMappings=existing.mappings||[];
+  const product=productCache.find(p=>p.id===productId);
+  if(product)renderCJVariantMappings(product);
+  cjLinkStatus("Pending CJ mapping saved. Refresh stock and destination freight for each mapped variant before fulfilment.");
  }catch(error){
   const messages={400:"The variant selection is incomplete or does not match the product's variants.",401:"Your owner session has expired. Sign in again.",409:"One or more CJ variants are already mapped to another NEXSORA product.",503:"The CJ mapping migration is not applied to this Preview database yet."};
   cjLinkStatus(messages[error.status]||"Mapping could not be saved. Refresh and retry after checking the database.",true);
