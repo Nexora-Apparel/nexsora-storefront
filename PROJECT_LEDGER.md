@@ -1833,3 +1833,10 @@ Updated: 2026-12-12
 - Added owner-authenticated inbox listing, thread history, status updates, reply drafts and explicit manual-send acknowledgement. Drafts are not sent automatically; the dashboard opens a prefilled email draft and only records `sent_at` after the owner marks the email as sent.
 - Added a database-backed Store Manager overview for published products, payment-verified orders, pending/flagged reviews and open support threads.
 - Added validation tests for support submission, reply and thread status rules. This feature is not launch-certified until CI, Preview form submission, owner inbox and mobile layout checks pass.
+
+
+## 2026-12-15 — Support and migration gate test corrections
+
+- CI run `49487317814` exposed two independent test-gate defects after the support inbox integration. The support email validator regex was over-escaped in the generated source, causing valid email addresses to fail; corrected it to the standard whitespace-aware email expression.
+- The migration runner correctly applies and verifies all 18 source files (0001–0018), but the read-only classifier covers only the 14 schema deltas 0005–0018. Its sequence gate was incorrectly changed to expect 18 classified rows. Restored the correct 14/14 classifier count; the runner continues to verify all 18 migration file blobs and all 18 migrations.
+- Neither failure involved a database migration error or production data. No Neon Production write, payment, email send, or domain change occurred.

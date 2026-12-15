@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema, migrations 0005-0018.
+-- Scope: public schema, migrations 0005-0018 (14 schema deltas). The runner separately verifies all 18 source files 0001-0018.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -207,9 +207,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 18
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 14
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 18
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 14
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
