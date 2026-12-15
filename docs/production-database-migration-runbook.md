@@ -141,3 +141,20 @@ Use a one-time, tightly scoped Production diagnostic in a controlled release: se
 ### No changes made during this investigation
 
 No environment variables were decrypted, edited, or redeployed. No database queries, DDL, DML, branch mutations, domain changes, or Production deployment were performed.
+
+
+## 9. Production runtime database identity check
+
+The protected Production diagnostic is available only on the Production deployment running the `main` branch:
+
+`https://nexsora-storefront-git-main-nexora-apparel.vercel.app/api/internal/production-db-identity`
+
+It requires the existing Production environment variable `NEXSORA_PRODUCTION_DB_IDENTITY_DIAGNOSTIC_TOKEN` as a Bearer token. The endpoint verifies a live database connection and returns only the actual Neon endpoint ID, expected endpoint ID and match status. It does not return the connection string or credentials.
+
+On Windows PowerShell, run `scripts/verify-production-db-identity.ps1`. When prompted, paste the token from the Vercel Production environment. The script uses a hidden secure prompt, sends the token only in the HTTPS Authorization header, prints the sanitized diagnostic response, and clears the temporary token from the PowerShell session.
+
+Expected endpoint is currently `ep-polished-night-aw8loktb` (Neon `main`). If the returned endpoint differs, stop and map that endpoint to its exact Neon branch before changing any database or environment configuration.
+
+After the identity check is complete, set `NEXSORA_PRODUCTION_DB_IDENTITY_DIAGNOSTIC_ENABLED=false`, remove the diagnostic token from Production environment variables, and redeploy the Production branch. Do not leave the temporary diagnostic enabled for public launch.
+
+The existing owner account is present on populated Preview branches, while the observed Production `main` baseline has zero admin users. If the diagnostic confirms Production uses `main`, do not reset or overwrite the Preview owner account. A separate, owner-approved credential-preserving transfer or controlled first-owner bootstrap is required before launch.

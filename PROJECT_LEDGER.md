@@ -1863,3 +1863,11 @@ Updated: 2026-12-12
 - Vercel Production flags remain fail-closed: checkout, order creation, Paystack NGN, Flutterwave USD/NGN and transactional email are all disabled. Production has a Flutterwave secret key but no `FLW_WEBHOOK_SECRET_HASH`; it has no `RESEND_API_KEY`. Do not enable live providers or email until these are configured and verified.
 - Resend has one verified `notifications.shopnexsora.store` sending domain and a second failed record with the same domain name. The verified domain is active; the failed duplicate was not deleted because domain removal is irreversible and requires explicit owner confirmation. The existing API key list contains a Preview transactional key and an onboarding key; no Production sending key exists.
 - The public domain `shopnexsora.store` still points to the older Coming Soon deployment. The current Production deployment is READY but has not been assigned the custom domain. DNS records remain unchanged.
+
+
+## 2026-12-15 — Production identity diagnostic prepared
+
+- Added `scripts/verify-production-db-identity.ps1` for the protected Production-only diagnostic. It prompts for the existing bearer token without echoing it, calls the current Production branch alias, and returns sanitized endpoint identity only.
+- The expected endpoint remains `ep-polished-night-aw8loktb` (Neon `main`), but the effective Production runtime endpoint is not yet proven. No credentials were decrypted or printed.
+- Branch row-count audit confirms the existing owner account is present on populated Preview, while observed Production `main` and its replacement backup contain zero admin users, products, orders and policies. No owner reset, account copy or Production data write was performed.
+- The diagnostic must be run before any Production migration. After it succeeds, disable the diagnostic flag and remove its token before public launch.
