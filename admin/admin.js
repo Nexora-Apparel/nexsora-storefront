@@ -792,6 +792,7 @@ cjSaveMappingButton.addEventListener("click",async()=>{
    cjProductSku:String(cjLoadedDetail.productSku||""),
    cjVariantId:String(variant?.vid||variant?.id||""),
    cjVariantSku:String(variant?.variantSku||variant?.sku||""),
+   supplierCostUsdCents:Number.isFinite(Number(variant?.variantSellPrice))&&Number(variant.variantSellPrice)>=0?Math.round(Number(variant.variantSellPrice)*100):null,
    storeVariantId:select.dataset.storeVariant||null,
    warehouseCountry:cjLinkCountry.value
   };
