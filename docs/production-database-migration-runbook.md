@@ -188,3 +188,11 @@ The existing owner account is present on populated Preview branches, while the o
 - No Production policy records were changed.
 - Current Preview deployment for commit `59545ec04066ab01871625dcbd5e3f42e469bbf0` is READY at `https://nexsora-storefront-ctyev915m-nexora-apparel.vercel.app`. Public policy API returns five policies and the corrected returns text.
 - CI on that commit: 122/122 Node tests passed; all 19 source-pinned migrations applied on ephemeral PostgreSQL 18; all 15 release deltas passed their postconditions.
+
+
+## 13. Checkout price and fee disclosure — 2026-12-15
+
+- The existing Terms policy used broad wording about possible provider fees and taxes that did not clearly reflect the owner's current zero-store-added-fee configuration.
+- Corrected the Preview Terms row and migration 0019 default: NEXSORA adds no separate delivery fee, FX markup or store-applied checkout tax under the current configuration. Bank/payment-provider charges and destination customs duties/taxes remain clearly distinguished as external charges.
+- The migration runner and state classifier now require this Terms disclosure as well as the customer-paid return-shipping statement.
+- No Production policy records were changed.

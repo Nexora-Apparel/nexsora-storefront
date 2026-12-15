@@ -69,7 +69,7 @@ We make reasonable efforts to ensure that product descriptions, images, specific
 
 If a material change affects an order, NEXSORA will contact you and explain the available options. Products remain subject to availability and destination-level delivery eligibility.
 
-Prices displayed on the website are presented for customer reference. The currency actually charged, any currency conversion, payment-provider fees, taxes, duties or other applicable charges will be identified before an order is completed, where required. A price displayed in USD does not, by itself, guarantee that a payment will be charged or settled in USD.
+The prices shown at checkout are the amounts charged by NEXSORA for the order. Under the current pricing configuration, NEXSORA does not add a separate delivery fee, foreign-exchange markup or store-applied checkout tax. Where currency conversion is required, the applicable rate and final charge currency will be shown before payment. A bank or payment provider may independently apply charges outside NEXSORA's control. Import duties, customs taxes or clearance charges imposed by destination authorities may apply as described in the Shipping & Delivery policy; these are not delivery fees charged by NEXSORA.
 
 NEXSORA offers free delivery where the selected product can be shipped to the customer's destination. Customs duties, import taxes or clearance charges may still apply as described in the Shipping & Delivery policy.
 

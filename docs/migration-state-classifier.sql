@@ -66,6 +66,9 @@ cols AS (
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='returns' AND is_published=true
         AND position('customers are responsible for return shipping costs' in lower(body)) > 0) AS returns_customer_pays_ok,
+    (SELECT count(*) = 1 FROM public.store_policies
+      WHERE policy_key='terms' AND is_published=true
+        AND position('does not add a separate delivery fee, foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0) AS terms_no_store_added_fees_ok,
     (SELECT count(*) > 0 FROM public.store_policies
       WHERE policy_key IN ('shipping','returns','privacy','terms','contact')) AS policy_defaults_any,
     (SELECT count(*) >= 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
@@ -204,7 +207,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
   UNION ALL
   SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
-    c.policy_defaults_ok AND c.returns_customer_pays_ok,c.policy_defaults_any
+    c.policy_defaults_ok AND c.returns_customer_pays_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
   FROM objects o CROSS JOIN cols c
 ),
 classified AS (

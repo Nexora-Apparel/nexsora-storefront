@@ -1924,3 +1924,6 @@ Updated: 2026-12-12
 
 
 - Follow-up commit `59545ec04066ab01871625dcbd5e3f42e469bbf0` passed both CI jobs: 122/122 Node tests; all 19 migrations source-pinned and applied on ephemeral PostgreSQL 18; all 15 release deltas passed. Its Preview deployment `nexsora-storefront-ctyev915m-nexora-apparel.vercel.app` is READY and the public policy API confirms the corrected customer-paid returns wording.
+
+
+- Follow-up policy reconciliation: corrected the Terms default and the populated Preview `terms` row to state that NEXSORA adds no separate delivery fee, FX markup or store-applied checkout tax under the current configuration. The text distinguishes bank/payment-provider charges and destination customs charges. Migration 0019's source pin and PostgreSQL/classifier postconditions now enforce this disclosure.
