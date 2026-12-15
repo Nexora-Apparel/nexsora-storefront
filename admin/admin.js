@@ -104,6 +104,8 @@ function openProductEditor(product){
  if(cjLinkEditor){
   cjLinkEditor.hidden=!product?.id;
   document.querySelector("#cj-variant-map-rows").replaceChildren();
+  document.querySelector("#cj-existing-mappings").replaceChildren();
+  cjExistingMappings=[];
   const supplierReference=String(product?.supplier_reference||"");
   document.querySelector("#cj-link-identifier").value=supplierReference.startsWith("CJ:")?supplierReference.slice(3):"";
   document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
@@ -746,6 +748,8 @@ function cjLinkStatus(message,isError=false){
  cjLinkMessage.textContent=message;cjLinkMessage.hidden=!message;cjLinkMessage.classList.toggle("error",isError);
 }
 function renderCJVariantMappings(product){
+ cjVariantMapRows.hidden=cjExistingMappings.length>0;
+ cjSaveMappingButton.hidden=cjExistingMappings.length>0;
  const storeVariants=Array.isArray(product?.variants)&&product.variants.length?product.variants:[{id:null,label:"Default product option"}];
  const cjOptions=cjLoadedVariants.map(v=>({id:String(v.vid||v.id||""),sku:String(v.variantSku||v.sku||""),label:String(v.variantNameEn||v.variantKey||v.variantSku||v.vid||"CJ variant"),price:v.variantSellPrice}));
  if(!cjOptions.length){cjLinkStatus("CJ returned no variants for this destination. Do not connect this product.",true);return;}
