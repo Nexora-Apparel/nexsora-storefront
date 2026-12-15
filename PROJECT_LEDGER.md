@@ -1972,3 +1972,11 @@ Updated: 2026-12-12
 - The admin handler now uses these atomic operations. Manual email behavior is unchanged: saving a reply only creates a draft; the owner must open the mail draft and send it from the verified mailbox before marking it sent.
 - Added two repository regression tests. Push CI run #936 and PR CI run #937 passed syntax/import validation, **128/128 Node tests**, and the full PostgreSQL 18 migration rehearsal.
 - Vercel still reports the Free-plan build-rate limit for new commits. This support-inbox code is committed and CI-verified but does not yet have a matching READY Preview deployment. Production remains untouched.
+
+## 2026-12-15 — Manual fulfilment transition concurrency and audit fix
+
+- Further order-handler review found the admin fulfilment update validated the current order status in an earlier SELECT but did not include that status in the UPDATE predicate. Two concurrent/stale owner requests could therefore overwrite a newer transition (for example, restore `processing` after another request had moved the order to `shipped`) and reset shipment timestamps.
+- Extracted a focused fulfilment repository that performs an optimistic compare-and-swap using the previously observed order status. The order mutation and its audit event now execute in one PostgreSQL statement; stale requests return a conflict without overwriting the newer state.
+- Added tests for expected-state guarding and atomic audit persistence. CI push run #943 and PR run #944 passed syntax/import validation, **130/130 Node tests**, and the full PostgreSQL 18 migration rehearsal.
+- Existing assistant fulfilment already used an expected-status guard and atomic audit CTE; it was not duplicated or changed.
+- No live order, payment, email, Production DB or domain configuration was modified. New code remains subject to the Vercel build-rate-limit blocker before Preview runtime verification.
