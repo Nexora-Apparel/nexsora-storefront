@@ -75,3 +75,11 @@ test("customer-facing FAQ and clean-database policy seed both state the 1–14 d
   assert.doesNotMatch(faqHtml, /1–7 days/i);
   assert.doesNotMatch(policySeed, /1–7 days/i);
 });
+
+test("FAQ shipping and returns answers stay aligned with the customer policy", () => {
+  const faqHtml = fs.readFileSync(path.join(__dirname, "../faq/index.html"), "utf8");
+  assert.match(faqHtml, /standard delivery estimate is 1–14 days/i);
+  assert.match(faqHtml, /customers are responsible for return shipping costs/i);
+  assert.doesNotMatch(faqHtml, /we will arrange or cover reasonable return shipping/i);
+  assert.doesNotMatch(faqHtml, /1–7 days/i);
+});
