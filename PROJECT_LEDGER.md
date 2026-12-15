@@ -1941,3 +1941,10 @@ Updated: 2026-12-12
 - Updated the existing populated Preview shipping policy row only; the targeted update confirmed the 1–14 day estimate is present and the old 1–7 day estimate is absent.
 - No Production policy row, database schema, payment configuration, domain alias, DNS record, owner account or backup branch was changed.
 - CI and a fresh Preview deployment are pending for the updated branch head.
+
+
+## 2026-12-15 — FAQ consistency correction
+
+- A live Preview page inspection caught duplicated sentence content in the delivery FAQ introduced during the 1–14 day wording edit. Replaced it with one concise, non-guaranteed delivery estimate and delay qualification.
+- The same inspection found the FAQ's return-shipping answer contradicted the published Returns policy. Corrected it to state that customers pay approved-return shipping unless mandatory consumer law or a separate written NEXSORA arrangement says otherwise.
+- Added regression assertions for both delivery and returns wording. The previous Preview deployment is superseded; the newest branch head must pass CI and receive its own READY Preview before runtime verification.
