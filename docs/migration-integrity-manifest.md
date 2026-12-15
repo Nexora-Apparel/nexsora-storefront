@@ -3,7 +3,7 @@
 Status: **design/preflight only — no migration runner is authorized by this document**.
 
 Source branch: `engineering/preview-sandbox-checkout`
-Source revision inspected: `32638a9c12957b2fe2454a94632051f4da37b1f8`
+Source revision inspected: `c23af534353cb75bbf04f4ea4f8dbc5927c34f2a`
 Migration directory: `database/migrations/`
 
 ## Integrity and execution contract
@@ -35,14 +35,18 @@ The identifiers below are Git blob SHA-1 values returned by GitHub for the exact
 | 0012 | `0012_checkout_attempt_limits.sql` | `d21a1dd1f679e10586a43725cee9db80ac774ba6` | Creates limiter table/index IF NOT EXISTS; verify PK, attempts CHECK and index definition. |
 | 0013 | `0013_customer_delivery_contact.sql` | `39e3f90dbb1cdafa4bce5480f4cec1b80306a8db` | Adds nullable customer_phone; verify type and nullability. |
 | 0014 | `0014_order_email_notifications.sql` | `233b100ebf774d87f8cc42ae0f5960ee4b2f7bfa` | Creates outbox, FK, unique order/event constraint and partial retry index; verify exact definitions. |
+| 0015 | `0015_homepage_social_links.sql` | `232b6b09e9236f22bbb79216fe354cf530a2ccf3` | Adds owner-managed social links JSONB and object CHECK; verify defaults and constraint. |
+| 0016 | `0016_cj_product_variant_mappings.sql` | `d5b3a400dead1fc50f98120e070e1bf88a02e80a` | Creates CJ product/variant mapping table and unique/index constraints; verify FK and variant uniqueness. |
+| 0017 | `0017_cj_destination_shipping_quotes.sql` | `52dc0d97c8b2840749d530fd5bda7cfe02183be1` | Creates destination-specific CJ shipping quote history and indexes; verify country, range and weight checks. |
+| 0018 | `0018_cj_inventory_source_split.sql` | `51952fbc8c15860570f88b1c5666586be5eb84e0` | Separates CJ warehouse and factory stock quantities; verify nonnegative checks and inventory timestamp index. |
 
 ## Known dependency and baseline constraints
 
-- The inspected default Neon `main` baseline contains core tables from earlier migrations, but lacks the 0005–0014 additions listed above.
-- The populated Preview schema contains the later objects. It is not a rehearsal target and must not be modified for migration testing.
+- The inspected default Neon `main` baseline contains core tables from earlier migrations, but lacks the 0005–0018 additions listed above.
+- The populated Preview schema contains the later objects through migration 0018. It is not a rehearsal target and must not be modified for migration testing.
 - Migration 0011 expects the legacy order amount columns `subtotal_usd_cents`, `shipping_usd_cents`, `tax_usd_cents`, and `total_usd_cents` to exist.
 - Migration 0009 references `admin_users(id)`; that core table must exist before execution.
-- Migrations 0008, 0010, and 0011 contain unguarded constraint/table additions. A partially applied sequence must not be replayed as a whole.
+- Migrations 0008, 0010, 0011, 0015, 0016, 0017, and 0018 contain unguarded constraint/table/column additions. A partially applied sequence must not be replayed as a whole.
 - No `schema_migrations` table or repository migration runner was found during the inspected audit. Do not add an execution ledger retroactively without reconciling existing schema state first.
 
 ## Required dry-run output
@@ -59,4 +63,4 @@ A dry-run must emit, without connecting to a write-capable Production target:
 
 ## Release gate
 
-This manifest does **not** authorize applying migrations. Production remains blocked until the endpoint identity is independently proven, a disposable rehearsal branch is available, all ten migrations pass rehearsal and postcondition checks, rollback/restore is proven, and the release owner explicitly authorizes the exact target.
+This manifest does **not** authorize applying migrations. Production remains blocked until the endpoint identity is independently proven, a disposable rehearsal branch is available, all fourteen migrations (0005–0018) pass rehearsal and postcondition checks, rollback/restore is proven, and the release owner explicitly authorizes the exact target.

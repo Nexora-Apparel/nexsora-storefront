@@ -25,7 +25,7 @@ The Neon default branch currently contains the original Store Manager schema and
 - `schema_migrations` does not exist; `package.json` defines only the Node test command and no migration runner was found.
 - Read-only row counts on the default branch: 0 admin users, 0 products, 0 orders, 0 order items, 0 reviews, 0 product images, 0 published-policy rows in the queried table count. Do not treat this as proof that this branch is Vercel Production's live database until the endpoint is matched.
 
-The populated Preview/rehearsal schema contains the later application objects. PR #3 records migrations 0007–0014 applied to isolated branch `br-raspy-breeze-awtaqco2`; its parent is Neon `main`. Engineering and integration source branches contain the canonical migration files 0001–0014.
+The populated Preview/rehearsal schema contains the later application objects through migration 0018. PR #3 records migrations 0007–0014 applied to isolated branch `br-raspy-breeze-awtaqco2`; its parent is Neon `main`. Engineering and integration source branches contain the canonical migration files 0001–0018.
 
 ## 3. Required migration sequence
 
@@ -43,6 +43,10 @@ Do not replay 0001–0004: their core schema and effects are already present on 
 | 0012 | Checkout attempt limits | Creates the database-backed checkout limiter and index |
 | 0013 | Customer delivery contact | Adds `orders.customer_phone` |
 | 0014 | Transactional email notifications | Creates the durable order email outbox and retry index |
+| 0015 | Owner-managed social links | Adds validated social profile URLs to the homepage singleton |
+| 0016 | CJ product/variant mappings | Creates internal supplier product/variant mappings and uniqueness constraints |
+| 0017 | CJ destination shipping quotes | Creates destination-specific internal supplier shipping quote history |
+| 0018 | CJ inventory source split | Separates CJ warehouse stock from factory stock; factory quantity is not dispatch-ready stock |
 
 ### Re-run hazards
 
@@ -76,6 +80,10 @@ Verify all of the following on the exact target branch:
 - `checkout_attempt_limits` exists with its primary key and updated index.
 - `homepage_content` has exactly the intended singleton row.
 - `order_email_notifications` has its primary key, unique order/event constraint, order FK, state/event checks and retry index.
+- `homepage_content.social_links` is non-null JSONB with an object-only CHECK.
+- `product_supplier_mappings` has its product FK, CJ-only supplier check, unique supplier-variant mapping and partial unique default/store-variant indexes.
+- `cj_shipping_quotes` has its mapping FK, destination/origin checks, delivery-range and positive-weight checks, plus mapping/destination and expiry indexes.
+- CJ warehouse and factory stock are stored separately with nonnegative CHECKs; the inventory checked-at index exists.
 - Existing order amounts remain unchanged in the original USD-cent columns; the 0011 backfill populates the parallel USD minor-unit snapshot.
 - Existing admin/product/order rows and counts are preserved.
 

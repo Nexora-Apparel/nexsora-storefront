@@ -5,7 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATION_DIR="$ROOT/database/migrations"
-PINNED_COMMIT="32638a9c12957b2fe2454a94632051f4da37b1f8"
+PINNED_COMMIT="c23af534353cb75bbf04f4ea4f8dbc5927c34f2a"
 
 cd "$ROOT"
 
@@ -19,7 +19,7 @@ fi
 git cat-file -e "$PINNED_COMMIT^{commit}" || { echo "Pinned migration source commit is unavailable." >&2; exit 1; }
 
 echo "Verifying migration source against pinned commit $PINNED_COMMIT"
-for name in "${MIGRATIONS[@]:0:14}"; do
+for name in "${MIGRATIONS[@]}"; do
   relative="database/migrations/$name"
   expected="$(git rev-parse "$PINNED_COMMIT:$relative")"
   actual="$(git hash-object "$relative")"
@@ -139,6 +139,18 @@ BEGIN
     WHERE table_schema='public' AND table_name='product_supplier_mappings'
       AND column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES'
   ) THEN RAISE EXCEPTION '0018 failed: factory stock column missing'; END IF;
+  SELECT count(*) INTO v_count FROM pg_constraint
+  WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND contype='c'
+    AND pg_get_constraintdef(oid) ILIKE '%supplier_cj_stock_quantity%'
+    AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
+  IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: CJ stock nonnegative CHECK missing'; END IF;
+  SELECT count(*) INTO v_count FROM pg_constraint
+  WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND contype='c'
+    AND pg_get_constraintdef(oid) ILIKE '%supplier_factory_stock_quantity%'
+    AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
+  IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: factory stock nonnegative CHECK missing'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
   ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
@@ -206,6 +218,25 @@ BEGIN
 END
 $nxsora$;
 
+DO $migration_tables$
+DECLARE v_table_count integer;
+BEGIN
+  SELECT count(*) INTO v_table_count
+  FROM information_schema.tables
+  WHERE table_schema='public'
+    AND table_name IN (
+      'admin_users','admin_sessions','products','product_images','orders','order_items',
+      'reviews','support_threads','support_messages','store_policies','audit_events',
+      'review_submission_limits','admin_auth_attempt_limits','homepage_content',
+      'payment_attempts','checkout_attempt_limits','order_email_notifications',
+      'product_supplier_mappings','cj_shipping_quotes'
+    );
+  IF v_table_count <> 19 THEN
+    RAISE EXCEPTION 'Expected 19 required application tables after 0018, got %', v_table_count;
+  END IF;
+END
+$migration_tables$;
+
 SELECT 'migration_integration_passed' AS result,
        count(*) AS migration_count
 FROM information_schema.tables
@@ -214,7 +245,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications','cj_shipping_quotes'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes'
   );
 SQL
 
@@ -227,4 +258,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 18 migrations and their integration postconditions passed."
+echo "All 18 pinned migrations and their integration postconditions passed."

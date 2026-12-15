@@ -56,3 +56,15 @@ Do not:
 ## Result
 
 Expanded read-only audit completed. No database writes, migrations, branch mutations, snapshots, Vercel environment changes, DNS changes, Production deployments, or payment changes occurred.
+
+
+## Follow-up source-chain audit — 2026-12-15
+
+The original branch classification above is a historical snapshot from 2026-12-13. The application migration chain has since expanded from 0014 to 0018:
+
+- 0015 adds owner-managed social links to the homepage singleton.
+- 0016 adds CJ product and variant mappings.
+- 0017 adds destination-specific CJ shipping quote history.
+- 0018 separates CJ warehouse inventory from factory inventory.
+
+The current clean-baseline CI rehearsal must verify every migration 0001–0018, pin all 18 source blobs, and require the classifier sequence gate to report 18/18 applied. The older branch classifications in this document do not classify migrations 0015–0018 and must not be used as current branch state evidence.
