@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${DATABASE_URL:?DATABASE_URL must point to the ephemeral CI PostgreSQL service}"
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MIGRATION_DIR="$ROOT/database/migrations"
+PINNED_COMMIT="c23af534353cb75bbf04f4ea4f8dbc5927c34f2a"
+
+cd "$ROOT"
+
+mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
+
+if [[ "${#MIGRATIONS[@]}" -ne 19 ]]; then
+  echo "Expected exactly 19 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+  exit 1
+fi
+
+git cat-file -e "$PINNED_COMMIT^{commit}" || { echo "Pinned migration source commit is unavailable." >&2; exit 1; }
+
+echo "Verifying migration source against pinned commit $PINNED_COMMIT"
+for name in "${MIGRATIONS[@]:0:18}"; do
+  relative="database/migrations/$name"
+  expected="$(git rev-parse "$PINNED_COMMIT:$relative")"
+  actual="$(git hash-object "$relative")"
+  if [[ "$expected" != "$actual" ]]; then
+    echo "Migration source mismatch: $relative" >&2
+    echo "Expected $expected; got $actual" >&2
+    exit 1
+  fi
+  echo "Verified $name ($actual)"
+done
+
+relative="database/migrations/0019_seed_default_store_policies.sql"
+expected="3850d686caab675dfa9ed3350eca94ceabf46775"
+actual="$(git hash-object "$relative")"
+if [[ "$expected" != "$actual" ]]; then
+  echo "Migration source mismatch: $relative" >&2
+  echo "Expected $expected; got $actual" >&2
+  exit 1
+fi
+echo "Verified 0019_seed_default_store_policies.sql ($actual)"
+
+echo "Applying all 19 migrations to ephemeral PostgreSQL, one transaction per file."
+for name in "${MIGRATIONS[@]}"; do
+  if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
+    echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+INSERT INTO public.orders (
+  order_number,
+  customer_email,
+  subtotal_usd_cents,
+  shipping_usd_cents,
+  tax_usd_cents,
+  total_usd_cents
+) VALUES (
+  'NXS-CI-MIGRATION-BACKFILL',
+  'migration-test@example.invalid',
+  1200,
+  0,
+  0,
+  1200
+);
+SQL
+  fi
+
+  echo "Applying $name"
+  psql "$DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f "$MIGRATION_DIR/$name"
+done
+
+echo "Checking migration postconditions and synthetic backfill."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+DO $nxsora$
+DECLARE
+  v_count integer;
+  v_total integer;
+  v_subtotal integer;
+  v_shipping integer;
+  v_tax integer;
+  v_currency character(3);
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_images'
+      AND column_name='rights_source' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0005 failed: product_images.rights_source is not nullable'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.products'::regclass AND conname='products_check1'
+  ) THEN RAISE EXCEPTION '0006 failed: products_check1 still exists'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='orders'
+    AND column_name IN (
+      'supplier_order_reference','fulfillment_carrier','tracking_number',
+      'tracking_url','fulfillment_notes','shipped_at','delivered_at'
+    );
+  IF v_count <> 7 THEN RAISE EXCEPTION '0007 failed: expected 7 fulfilment columns, got %', v_count; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.products'::regclass
+      AND conname='products_supplier_stock_quantity_nonnegative'
+      AND convalidated
+  ) THEN RAISE EXCEPTION '0008 failed: supplier stock CHECK missing or unvalidated'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.homepage_content;
+  IF v_count <> 1 THEN RAISE EXCEPTION '0009 failed: expected one homepage singleton row, got %', v_count; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='homepage_content'
+      AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO'
+      AND column_default LIKE '%{}%'
+  ) THEN RAISE EXCEPTION '0015 failed: homepage social_links JSONB column/default incorrect'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.homepage_content'::regclass
+      AND conname='homepage_content_social_links_object' AND convalidated
+  ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
+
+  IF to_regclass('public.product_supplier_mappings') IS NULL
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping table missing'; END IF;
+  IF to_regclass('public.product_supplier_mappings_product_idx') IS NULL
+    OR to_regclass('public.product_supplier_mappings_store_variant_unique') IS NULL
+    OR to_regclass('public.product_supplier_mappings_default_variant_unique') IS NULL
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping indexes missing'; END IF;
+
+  IF to_regclass('public.cj_shipping_quotes') IS NULL
+    THEN RAISE EXCEPTION '0017 failed: CJ destination shipping quote table missing'; END IF;
+  IF to_regclass('public.cj_shipping_quotes_mapping_destination_idx') IS NULL
+    OR to_regclass('public.cj_shipping_quotes_expiry_idx') IS NULL
+    THEN RAISE EXCEPTION '0017 failed: CJ shipping quote indexes missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='cj_shipping_quotes'
+      AND column_name='quote_roles' AND data_type='ARRAY' AND is_nullable='NO'
+  ) THEN RAISE EXCEPTION '0017 failed: shipping quote roles column incorrect'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_supplier_mappings'
+      AND column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0018 failed: CJ warehouse stock column missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_supplier_mappings'
+      AND column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0018 failed: factory stock column missing'; END IF;
+  SELECT count(*) INTO v_count FROM pg_constraint
+  WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND contype='c'
+    AND pg_get_constraintdef(oid) ILIKE '%supplier_cj_stock_quantity%'
+    AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
+  IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: CJ stock nonnegative CHECK missing'; END IF;
+  SELECT count(*) INTO v_count FROM pg_constraint
+  WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND contype='c'
+    AND pg_get_constraintdef(oid) ILIKE '%supplier_factory_stock_quantity%'
+    AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
+  IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: factory stock nonnegative CHECK missing'; END IF;
+  SELECT count(*) INTO v_count FROM public.store_policies
+  WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
+    AND is_published = true AND length(btrim(body)) > 0;
+  IF v_count <> 5 THEN RAISE EXCEPTION '0019 failed: expected five published default policies, got %', v_count; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='shipping' AND is_published=true
+      AND position('standard delivery estimate is 1–14 days' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: shipping policy must state the 1–14 day delivery estimate'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='returns' AND is_published=true
+      AND position('customers are responsible for return shipping costs' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: returns policy must state customer responsibility for return shipping'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='terms' AND is_published=true
+      AND position('does not add a separate delivery fee, foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: terms must disclose no store-added delivery, FX or checkout tax charges'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
+  ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='products'
+      AND column_name='variants' AND data_type='jsonb'
+      AND is_nullable='NO' AND column_default LIKE '%[]%'
+  ) THEN RAISE EXCEPTION '0010 failed: variants JSONB column/default incorrect'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.products'::regclass
+      AND conname='products_variants_array_check' AND convalidated
+  ) THEN RAISE EXCEPTION '0010 failed: variants array CHECK missing or unvalidated'; END IF;
+
+  SELECT payment_total_minor, payment_subtotal_minor, payment_shipping_minor, payment_tax_minor, payment_currency
+    INTO v_total, v_subtotal, v_shipping, v_tax, v_currency
+  FROM public.orders
+  WHERE order_number='NXS-CI-MIGRATION-BACKFILL';
+  IF v_total IS DISTINCT FROM 1200 OR v_subtotal IS DISTINCT FROM 1200 OR v_shipping IS DISTINCT FROM 0 OR v_tax IS DISTINCT FROM 0 OR v_currency IS DISTINCT FROM 'USD'
+    THEN RAISE EXCEPTION '0011 failed: legacy payment backfill mismatch (total %, subtotal %, shipping %, tax %, currency %)', v_total, v_subtotal, v_shipping, v_tax, v_currency;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='payment_attempts';
+  IF v_count <> 14 THEN RAISE EXCEPTION '0011 failed: expected 14 payment_attempts columns, got %', v_count; END IF;
+  IF to_regclass('public.payment_attempts_order_created_idx') IS NULL
+    OR to_regclass('public.payment_attempts_provider_status_created_idx') IS NULL
+    THEN RAISE EXCEPTION '0011 failed: payment_attempts indexes missing'; END IF;
+
+  IF to_regclass('public.checkout_attempt_limits') IS NULL
+    OR to_regclass('public.checkout_attempt_limits_updated_idx') IS NULL
+    THEN RAISE EXCEPTION '0012 failed: checkout limiter table/index missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='orders'
+      AND column_name='customer_phone' AND data_type='text' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0013 failed: customer_phone column incorrect'; END IF;
+
+  SELECT count(*) INTO v_count FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='order_email_notifications';
+  IF v_count <> 12 THEN RAISE EXCEPTION '0014 failed: expected 12 email outbox columns, got %', v_count; END IF;
+  IF to_regclass('public.order_email_notifications_retry_idx') IS NULL
+    THEN RAISE EXCEPTION '0014 failed: email retry index missing'; END IF;
+
+  -- Prove the supplier-stock CHECK rejects negative inventory.
+  BEGIN
+    INSERT INTO public.products (slug,name,description,category,price_usd_cents,supplier_stock_quantity)
+    VALUES ('ci-negative-stock','CI negative stock','synthetic migration test','home',100,-1);
+    RAISE EXCEPTION '0008 failed: negative supplier stock was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- Prove the variants CHECK rejects non-array JSON.
+  BEGIN
+    INSERT INTO public.products (slug,name,description,category,price_usd_cents,variants)
+    VALUES ('ci-invalid-variants','CI invalid variants','synthetic migration test','home',100,'{}'::jsonb);
+    RAISE EXCEPTION '0010 failed: non-array variants were accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$nxsora$;
+
+DO $migration_tables$
+DECLARE v_table_count integer;
+BEGIN
+  SELECT count(*) INTO v_table_count
+  FROM information_schema.tables
+  WHERE table_schema='public'
+    AND table_name IN (
+      'admin_users','admin_sessions','products','product_images','orders','order_items',
+      'reviews','support_threads','support_messages','store_policies','audit_events',
+      'review_submission_limits','admin_auth_attempt_limits','homepage_content',
+      'payment_attempts','checkout_attempt_limits','order_email_notifications',
+      'product_supplier_mappings','cj_shipping_quotes'
+    );
+  IF v_table_count <> 19 THEN
+    RAISE EXCEPTION 'Expected 19 required application tables after 0019, got %', v_table_count;
+  END IF;
+END
+$migration_tables$;
+
+SELECT 'migration_integration_passed' AS result,
+       count(*) AS migration_count
+FROM information_schema.tables
+WHERE table_schema='public'
+  AND table_name IN (
+    'admin_users','admin_sessions','products','product_images','orders','order_items',
+    'reviews','support_threads','support_messages','store_policies','audit_events',
+    'review_submission_limits','admin_auth_attempt_limits','homepage_content',
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes'
+  );
+SQL
+
+
+echo "Running the read-only migration-state classifier against the migrated CI database."
+classifier_output="$(psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -f "$ROOT/docs/migration-state-classifier.sql")"
+printf '%s\n' "$classifier_output"
+if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$classifier_output"; then
+  echo "Migration-state classifier did not confirm the complete ordered chain." >&2
+  exit 1
+fi
+
+echo "All 19 source-pinned migrations and their integration postconditions passed."

@@ -43,6 +43,10 @@ function makeProductCard(product) {
 
   const details = document.createElement("div");
   details.className = "product-card-details";
+
+  const copy = document.createElement("div");
+  copy.className = "product-card-copy";
+
   const name = document.createElement("a");
   name.className = "product-card-name";
   name.href = link.href;
@@ -58,6 +62,8 @@ function makeProductCard(product) {
     comparePrice.setAttribute("aria-label", `Original price ${formatUsd(product.compareAtUsdCents)}`);
     price.append(comparePrice);
   }
+
+  copy.append(name, price);
 
   const add = document.createElement("button");
   add.className = "product-add-button";
@@ -77,7 +83,7 @@ function makeProductCard(product) {
     });
   }
 
-  details.append(name, price, add);
+  details.append(copy, add);
   card.append(link, details);
   return card;
 }

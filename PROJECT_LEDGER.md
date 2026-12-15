@@ -1421,14 +1421,562 @@ Updated: 2026-12-11
 - No new order/payment attempt, provider charge, email, Preview environment change, Production migration, Production deployment, or domain change was performed.
 - Next gate: a genuine NEXSORA-originated Preview checkout must create an `nxp-` payment reference and matching pending order/payment_attempt before Paystack test payment. The current Preview release flags intentionally block that flow. Do not enable checkout/provider flags or Production gates without explicit release approval; standalone Paystack payment-link events may only test webhook signature handling and must not be used as reconciliation tests.
 
-## 2026-12-12 — Paystack and Flutterwave webhook reconciliation verified
 
-- Owner supplied the actual Paystack Preview webhook response for an existing NEXSORA order: `{"ok":true,"payment":"verified","duplicate":true,"orderId":"417d5ee6-62e8-4735-945a-3abc6c372a0b"}`. This confirms signature/handler acceptance, provider payment verification, and idempotent duplicate handling for the existing order. No second payment or new order was required.
-- Flutterwave's existing Test Mode order `NX-20261212-7931A6B0F0` was already confirmed paid, with one successful payment attempt; a repeat webhook was observed in Preview runtime logs as `duplicate:true`. The concurrency regression fix distinguishes same-transaction duplicate delivery from a conflicting transaction ID.
-- Paystack and Flutterwave sandbox checkout and webhook reconciliation scenarios are therefore verified on Preview for the tested cases. This does not certify Live Mode, settlement, refunds, chargebacks, or Production readiness.
-- Latest engineering Preview deployment: `dpl_BMxHVPu8S2YhCN365uqmZzZnHVc7`, READY, branch `engineering/preview-sandbox-checkout`, source SHA `a5e3930472e90aeb512b938712753ea9c059aec3`; URL: https://nexsora-storefront-hpaede1t0-nexora-apparel.vercel.app.
-- GitHub Actions push validation run `49022769901` (run #645) for the same source SHA completed SUCCESS. Pull-request-event lookup returned no run; the successful push run is the recorded CI evidence.
-- PR #4 remains open/unmerged. Its description contains obsolete earlier webhook instructions and deployment details and must be reconciled with the current Preview evidence before release review.
-- PR #5 remains draft and scoped to Preview-only Paystack sandbox checkout. It is not approved for merge.
-- No Production deployment, domain/DNS change, Production database migration/import, Live payment activation, checkout release switch, email sending, or PR merge occurred.
-- Next: reconcile PR #4's stale description and compare the PR head/base commits against the verified engineering Preview branch; inspect all release gates before any merge or Production action. Keep Production fail-closed.
+## 2026-12-12 — Preview-only Paystack sandbox checkout implementation
+
+- Created isolated engineering branch `engineering/preview-sandbox-checkout` and draft PR #5 targeting `integration/release-reconciliation`: https://github.com/Nexora-Apparel/nexsora-storefront/pull/5.
+- Added `lib/payments/preview-sandbox.js`: sandbox mode requires `VERCEL_ENV=preview`, explicit `NEXSORA_PREVIEW_SANDBOX_CHECKOUT=true`, a Paystack `sk_test_` key, and a configured Paystack webhook secret. Production can never satisfy this predicate.
+- Wired checkout handler, checkout service, provider configuration and provider adapter to permit the isolated path only; sandbox provider availability and initialization are restricted to Paystack NGN. Normal production release flags remain unchanged.
+- Preview callback URL is derived from Vercel's deployment-specific `VERCEL_URL` and points to `/api/payment-return`; checkout handler rejects a callback hostname that does not exactly match the active Preview deployment host.
+- Added `tests/preview-sandbox.test.js` covering Preview environment enforcement, explicit flag, test-key requirement, webhook-secret requirement, NGN-only provider exposure, Flutterwave rejection, and live-key/Production rejection.
+- GitHub Actions push run `48951470166`, job `150559485992`, on source SHA `a0486ecc0424c319b99999167b5c2f367f138d8a`: SUCCESS; syntax checks, browser module checks, relative import checks across 37 server files, and complete Node suite **87 passed, 0 failed, 0 skipped**.
+- Follow-up callback derivation fix source SHA `ff62f18c014f8b02ee22d8574b4555b8002a0e1d`; CI run `48951537694` was queued at ledger update time.
+- Added Vercel Preview-only, branch-scoped environment flag `NEXSORA_PREVIEW_SANDBOX_CHECKOUT=true` for branch `engineering/preview-sandbox-checkout` only. Existing global Preview checkout/order/provider flags remain false; no Production environment variables were modified.
+- Preview deployment requested from exact branch SHA `ff62f18c014f8b02ee22d8574b4555b8002a0e1d`: deployment `dpl_75CpvJDH6M86PU4xsUm6VkCYYF4y`, URL `https://nexsora-storefront-9x3qsb37k-nexora-apparel.vercel.app`. Deployment was still BUILDING at ledger update time; checkout-status and runtime verification remain pending.
+- No Paystack payment was initiated, no order/payment attempt was created, no email was sent, no database schema/data changed, no Production deployment/domain change occurred, and neither PR #4 nor draft PR #5 was merged.
+- Next: confirm final CI and deployment readiness; verify checkout-status exposes only Paystack NGN on this branch deployment; then perform a controlled Preview checkout to create a genuine `nxp-` reference before any Paystack Test Mode transaction. Do not test with a standalone payment link.
+
+
+## 2026-12-12 — Preview sandbox database isolation and seeded Preview verification
+
+- The first engineering Preview deployment was automatically assigned Neon branch `br-green-boat-awyhoibv`, whose parent was Production default `br-sparkling-scene-aw9rrrrt`. This branch was empty for storefront operations: `/api/products` returned 503 and Store Manager setup status returned initialized=false. No order or payment was created there.
+- Created a dedicated isolated Neon sandbox branch `br-odd-violet-awjrhy0d` from the populated Preview database branch `br-orange-breeze-awq3191t`. Read-only audit confirms 7 products, 6 published, 1 admin user, 0 orders, and 0 payment attempts.
+- Added a branch-scoped sensitive `NEXSORA_DATABASE_URL` for `engineering/preview-sandbox-checkout`, and updated `lib/admin-auth.js` to prefer it over the integration-provided `DATABASE_URL`. This keeps sandbox database writes isolated from the shared Preview database while retaining the populated catalogue and existing Store Manager owner account.
+- Latest database-isolated Preview deployment: `dpl_9PrE5JSgNgZCdHk237cNBuGLUk5K`, URL `https://nexsora-storefront-c3km9ieix-nexora-apparel.vercel.app`, source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`, READY.
+- HTTP smoke checks on that deployment: `/api/checkout-status` 200 with Paystack NGN available and Flutterwave disabled; `/api/products` 200 with the populated catalogue; `/api/admin/auth/setup-status` 200 with initialized=true; `/api/payment-return` GET 400 `payment_reference_required` (expected without a provider reference).
+- GitHub Actions run `48951958848` for source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`: SUCCESS. Prior complete suite: 87 passed, 0 failed, 0 skipped; this commit passed syntax, import and test workflow.
+- No checkout POST has yet been executed because the available deployment fetch interface is GET-only. No order/payment attempt or Paystack transaction has been created. No email, shared Preview DB mutation, Production DB change, Production deployment, domain change, or PR merge occurred.
+- Next gate: execute one browser-originated Preview checkout on the isolated sandbox deployment, confirm an `nxp-` reference and pending order/payment_attempt in `br-odd-violet-awjrhy0d`, then complete Paystack Test Mode payment and signed webhook reconciliation. Keep the shared Preview and Production release flags false.
+
+
+## 2026-12-12 — First genuine NEXSORA Paystack Preview transaction reconciled
+
+- After the user confirmed the Paystack Test Mode webhook destination was updated to the isolated Preview deployment, the isolated Neon sandbox database `br-odd-violet-awjrhy0d` contained one NEXSORA order and one payment attempt.
+- Verified joined order/payment-attempt record: order `NX-20261212-2C8E941245`; reference `nxp-8d413fb903714b149c23bd5f685079a6`; provider Paystack; provider transaction ID `6853042534`; attempt status `successful`; order status `paid`; charged currency NGN; amount `4,151,927` minor units; provider verification timestamp `2026-12-12T08:36:12.686Z`.
+- The payment attempt and order share the same NEXSORA provider reference and verification timestamp. This confirms the first real NEXSORA Preview checkout completed provider verification and reconciliation; it is not the prior standalone Paystack payment-link event.
+- Isolated sandbox database now has one paid order and one successful payment attempt. Production and shared Preview databases remain untouched.
+- Next: exercise duplicate webhook delivery for this same transaction and verify idempotency (no duplicate order, payment attempt, or state transition); then test invalid signature and amount/currency mismatch rejection. Keep all Production release gates closed.
+
+
+## 2026-12-12 — Paystack duplicate-delivery verification
+- User resent the genuine NEXSORA Paystack Test Mode `charge.success` event for transaction `6853042534`; webhook endpoint returned HTTP-success JSON: `{"ok":true,"payment":"verified","duplicate":false,"orderId":"4d8a3907-73cb-46b4-97bf-664fb08d9a80"}`.
+- Read-only Neon verification on isolated sandbox branch `br-odd-violet-awjrhy0d`: exactly 1 order and 1 payment attempt remain. Joined record still maps order ID `4d8a3907-73cb-46b4-97bf-664fb08d9a80` / order number `NX-20261212-2C8E941245` to reference `nxp-8d413fb903714b149c23bd5f685079a6` and Paystack transaction ID `6853042534`; order remains `paid`, attempt remains `successful`, and both retain the original verification timestamp `2026-12-12T08:36:12.686Z`.
+- No duplicate order or payment-attempt row was created; no state regression occurred. The response's `duplicate:false` indicates the handler did not classify this delivery as a duplicate at its response layer, so this test verifies repeated-event safety at the database outcome level, but does **not** prove the explicit duplicate-short-circuit/idempotency branch was exercised.
+- Next: inspect event/reconciliation code path and add a deterministic repeated-event test using isolated fixtures/mocks to prove the duplicate branch, then test invalid-signature and amount/currency mismatch rejection. Production release gates remain closed.
+
+
+## 2026-12-12 — Webhook idempotency and provider mismatch regression audit
+- Re-audited the exact deployed Preview source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`. Its `reconcilePayment` implementation already short-circuits an attempt whose persisted status is `successful`, returning `duplicate:true` without another provider API verification or database state write.
+- Existing deterministic test `tests/payment-reconciliation.test.js` explicitly verifies that duplicate successful webhook handling returns `duplicate:true`, does not call the provider verifier, and does not write again. Existing `tests/provider-adapters.test.js` also verifies amount and currency mismatch rejection for Paystack and Flutterwave v3, and rejects Flutterwave amounts with excess decimal precision.
+- GitHub Actions push run `48954047030` for ledger commit `615dc873a70ca5a2edf7c6aa8549e9626831ebb2`: SUCCESS; syntax, browser module, relative-import and complete Node test-suite steps all completed successfully.
+- Important response discrepancy retained for investigation: the user's repeated delivery response reported `duplicate:false`, although the isolated sandbox DB already showed the same attempt as `successful` before the resend and the deployed source SHA contains the duplicate-success short-circuit. This means the supplied response cannot be accepted as proof that the explicit duplicate branch ran. Possible explanations include delivery to a different deployment/database, response originating from a first-time reconciliation rather than the resend, or timing/source mismatch. No secrets were inspected and no additional charge was created.
+- The Preview deployment remains `dpl_9PrE5JSgNgZCdHk237cNBuGLUk5K`, source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`. Its branch-scoped DB override and explicit Paystack sandbox flag are present. Global Preview release flags remain false; Production gates remain false.
+- Flutterwave Preview metadata audit confirms the Preview `FLW_SECRET_KEY` and `FLW_WEBHOOK_SECRET_HASH` variables are configured (sensitive metadata only; values were not decrypted). `FLUTTERWAVE_USD_ENABLED=false` and `FLUTTERWAVE_NGN_ENABLED=false`; Flutterwave remains unavailable in checkout. The code defaults to v3 unless `FLW_API_VERSION=v4`; no account key mode or merchant settlement capability is inferred from metadata.
+- Vercel runtime-log query for the previous 60-minute window failed because Hobby retention did not include the requested time range. This is a logging-retention limitation, not evidence that no webhook logs exist.
+- Next: isolate the `duplicate:false` response's actual delivery target and time if provider event details remain available; then enable a separate Preview-only Flutterwave v3 sandbox path guarded by a Test Mode credential predicate, and complete a genuine Flutterwave sandbox payment/webhook reconciliation. Keep global Preview and all Production gates closed.
+
+
+## 2026-12-12 — Flutterwave v3 Preview sandbox implementation
+- Added independent Preview-only Flutterwave sandbox gate in `lib/payments/preview-sandbox.js`. It requires `VERCEL_ENV=preview`, explicit branch-scoped `NEXSORA_PREVIEW_FLUTTERWAVE_SANDBOX=true`, a Test Mode key matching `FLWSECK_TEST-...`, a configured webhook secret hash, and `FLW_API_VERSION` not set to v4.
+- Added provider-specific sandbox isolation in `lib/payments/provider-config.js` and `lib/payments/provider-adapters.js`: Paystack sandbox remains NGN-only; Flutterwave sandbox is USD-only; each requires its own explicit flag and test credential predicate. Neither sandbox can activate Production or bypass global release flags outside its own Preview branch.
+- Added regression coverage in `tests/preview-sandbox.test.js` for Flutterwave Test Mode key gating, webhook secret requirement, v4 rejection, USD-only provider exposure, and cross-provider isolation.
+- Added branch-scoped Vercel Preview variable `NEXSORA_PREVIEW_FLUTTERWAVE_SANDBOX=true` for `engineering/preview-sandbox-checkout` only. This flag alone cannot activate checkout: application requires the matching Test Mode key prefix and webhook hash. No secret was decrypted or modified.
+- First CI run `48954364230` exposed two incorrect test expectation regexes (not application defects); corrected both assertions.
+- Final CI run `48954455996`, job `150569043332`, for commit `5dabac091deb5b1c00b887b50170549b65ff2119`: SUCCESS; **89 tests passed, 0 failed**, syntax checks passed, relative imports validated across 37 server files.
+- Preview deployment of the new source was blocked by Vercel HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No plan, billing, or quota settings were changed. The previous READY Preview remains on source SHA `ab0ae2ec73fbb6f3938f0a4c9ec2ed73574a2022`; the new Flutterwave sandbox code is committed but not deployed or runtime-tested.
+- Flutterwave Preview secret metadata exists, but the actual key mode was not inspected. If it is not an `FLWSECK_TEST-` key, the new sandbox stays disabled even with the branch flag true.
+- Next: after deployment quota clears, deploy exact branch head `5dabac091deb5b1c00b887b50170549b65ff2119`, inspect `/api/checkout-status` to confirm whether Flutterwave USD is available (without exposing secrets), and perform a controlled Flutterwave Test Mode transaction/webhook only if the Test Mode credential predicate passes. Production remains untouched.
+
+
+## 2026-12-12 — Collection product-card action alignment
+- Updated `src/shop.js` to wrap each product title and price in `.product-card-copy`, leaving the existing button behavior and product data unchanged.
+- Appended scoped rules to `src/styles/catalogue.css`: product cards are full-height flex columns; the details section is a flex column; the title/price wrapper grows; and the action button uses `margin-top:auto;width:100%`. Product image sizing is kept fixed. No colors, fonts, payment settings, products, or unrelated layout sections were changed.
+- Code commits: `8cdb1bf0938d4e3a2b1bd99719cca7ee2d3b3a8d` (shop renderer) and `f9e8a28dd07a7bf26cda8a0667aee61e22d252df` (catalogue CSS).
+- GitHub Actions push run `48957606788`, job `150579157165`: SUCCESS. Browser-module syntax checks, server syntax checks, relative imports, and complete Node test suite passed; **89 tests passed, 0 failed**.
+- Preview redeploy was attempted against exact branch source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`. Vercel returned HTTP 402 `api-deployments-free-per-day`, retry after 86400 seconds. No deployment was created; no plan, billing, quota, Production, domain, DNS, or payment settings were changed.
+- Current release blocker: Vercel's daily deployment API quota. The CSS fix is committed and CI-verified but is not yet deployed or visually runtime-verified. Retry the Preview deployment after the quota window resets; do not bypass the limit or deploy to Production.
+
+
+## 2026-12-12 — Checkout-status sandbox provider messaging correction
+- Audited the READY Preview deployment `dpl_Bd8oTjbPV7Wd31omod4HMkhGzAHm` at source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`. Its source ancestry includes the Flutterwave v3 sandbox implementation; live `/api/checkout-status` reports Paystack NGN and Flutterwave USD as available.
+- The endpoint's explanatory message incorrectly said “Paystack Test Mode only” while listing both providers. Updated `lib/handlers/config.js` to generate the message from the enabled provider list and currencies, avoiding stale provider-specific wording.
+- Added `tests/checkout-status.test.js` to assert that simultaneous Paystack NGN and Flutterwave USD Preview sandbox availability is reported accurately.
+- This is a code correction only. No payment was initiated, no credentials were read or changed, and no Production settings, database, domain, DNS, or deployment target were changed.
+- Next: run CI for the correction, deploy to Preview when Vercel allows, verify the corrected live status response, then proceed with a genuine Flutterwave Test Mode checkout and webhook reconciliation.
+
+- Checkout-status correction CI run `48958112260` (run 609): SUCCESS. Server/browser syntax checks, relative imports, and the complete Node.js test suite passed, including the new multi-provider status-message regression test.
+- Attempted a Preview deployment of branch head `939d3dcd923701fe8ab0b39d3439f63b772499d5` after CI passed. Vercel again returned HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400`. No deployment object was created. This is a Vercel account/team daily deployment quota, not an application-code defect; it cannot be fixed by changing source code or deleting old deployments. No quota, billing, plan, Production, database, domain, DNS, or payment settings were changed.
+- Current deployment remains READY on source SHA `f9e8a28dd07a7bf26cda8a0667aee61e22d252df`; the corrected status message is not live yet. Next action is to retry Preview deployment after the quota reset (or have the Vercel account owner resolve the plan/team deployment limit). Do not route this change to Production.
+
+
+## 2026-12-12 — International checkout footer correction and Flutterwave reconciliation audit
+
+- Corrected the stale footer claim on both `index.html` and `shop/index.html`: replaced “International checkout coming soon” with “International payment options available”. No layout, styling, product, pricing, checkout, provider, or Production settings changed.
+- Footer correction commits: Shop page `ddea63ee4fa920cf25bae71af070bc616414c5c6`; homepage `b35df67b4f7e99d984e6dfe66c8d80aefb8a531b`.
+- Read-only audit of isolated Neon Preview branch `br-odd-violet-awjrhy0d` confirms Flutterwave transaction `10670051` belongs to order `NX-20261212-B483EF42F9`; order status `paid`, payment attempt status `successful`, amount 1499 minor units USD, one order and exactly one payment attempt. No duplicate payment-attempt row exists.
+- Reconciliation implementation short-circuits an already-successful payment attempt before provider re-verification or database write, returning `duplicate:true`. Existing deterministic test `tests/payment-reconciliation.test.js` asserts this behavior.
+- A provider-originated Flutterwave webhook replay has not yet been independently confirmed. The checkout return/reconciliation produced the successful database state, but no provider event-delivery record or webhook audit row is retained in the current schema, and Vercel runtime logs for this deployment returned no records. Do not claim webhook delivery or duplicate replay was proven.
+- No additional payment, webhook replay, email, Production database write, Production deployment, DNS change, or live payment was performed.
+- Next: confirm Flutterwave dashboard delivery history for the exact transaction/reference, then use its resend control once; verify the response is `duplicate:true` and the same single order/payment attempt remains unchanged. Run CI for the footer correction and deploy only to Preview.
+
+
+- Completion update: footer fix CI run `48967958092` (run 614) completed SUCCESS; syntax, browser module, relative-import, and full Node.js test-suite steps all passed.
+- Preview deployment `dpl_H3Lo5ipBPRPcbtapU4RejPt4P4gH` is READY at `https://nexsora-storefront-4daymqar0-nexora-apparel.vercel.app`, source SHA `77901f14d583f5f205a0de2eb7efde05c8b47ff2`.
+- Runtime smoke checks: homepage `/` HTTP 200 and Shop `/shop/` HTTP 200; both now display “International payment options available” and neither contains the stale “International checkout coming soon” copy. `/api/checkout-status` HTTP 200 reports Preview sandbox Paystack NGN and Flutterwave USD available, with Flutterwave recommended.
+- Footer blocker is fixed and deployed to Preview. This deployment remains Preview-only; Production domain and settings are unchanged.
+
+
+## Stage: Payment webhook observability hardening
+
+Updated: 2026-12-12
+
+- Added privacy-safe structured observability to the existing monolithic Paystack and Flutterwave webhook handler.
+- Emits distinct events for signature rejection, ignored event types, accepted webhook receipt, reconciliation result, and processing failure.
+- Provider references and transaction IDs are SHA-256 fingerprinted (16 hex characters); raw values, webhook bodies, signatures, secret hashes, customer details, and SQL error text are not logged.
+- Reconciliation outcomes record verified/not-verified and duplicate state, allowing duplicate delivery behaviour to be distinguished from first-time payment transitions.
+- No schema migration, new serverless function, payment-state change, email behaviour change, or Production configuration change was introduced.
+- Added unit tests for deterministic fingerprinting and log-field privacy.
+- Commits:
+  - `877e3d243720aef83c0ffab55ad2b54cea6bbf81` — add privacy-safe webhook observability helper.
+  - `bf5d3bc5c188f297d36e9aed036d7a95815555fd` — test observability helper.
+  - `cd01c6c6f709e03896c5cc26fdd254fee7b4fb89` — instrument Paystack and Flutterwave webhook processing.
+- GitHub Actions validation run `48976641077` (run #619) completed successfully, including server syntax, relative imports, browser syntax and the complete Node.js test suite.
+- Vercel Preview deployment `dpl_5UyWXrD9KCxKVuDhF3y1E1pFjnSj` is READY for ledger commit `bebf33b6e67ed71930b2c344058886fe03d67a4a`; the webhook instrumentation itself is present in its parent commit `cd01c6c6f709e03896c5cc26fdd254fee7b4fb89` and also deployed independently as READY deployment `dpl_2z3yCRChN1X5pFVhgmuSRsKU3zTd`.
+- Preview `/api/checkout-status` returned HTTP 200 with Paystack NGN and Flutterwave USD Test Mode enabled. The stable engineering Preview alias also returned HTTP 200.
+- Runtime receipt/reconciliation log verification is still pending a new provider webhook delivery after this deployment.
+- Production remains untouched.
+
+### Next
+1. Confirm CI passes for the branch.
+2. Confirm a Preview deployment is READY and contains the instrumentation.
+3. Replay a Flutterwave test webhook and inspect structured runtime events for receipt and reconciliation outcome.
+4. Confirm the Preview database still has one order and one successful payment attempt.
+
+
+## Follow-up: Flutterwave webhook delivery diagnostic
+
+Updated: 2026-12-12
+
+- A Flutterwave resend was reported by Flutterwave as delivered.
+- Vercel runtime log on deployment `dpl_F19gDvWodYbvZiegZdBrqHJ9emt6` confirmed a POST reached `/api/webhooks/flutterwave`.
+- The handler returned the ignored-event path with reason `event_not_actionable`; this is not a successful payment reconciliation.
+- Database recheck still shows the existing Flutterwave order paid, with one successful payment attempt and no duplicate attempt.
+- Added allowlisted `providerEvent` and `providerStatus` fields (length-limited) to structured logs so the next delivery identifies the exact provider event/status mismatch without exposing raw payloads, secrets, customer data, references or transaction IDs.
+- Commits: `34e3e1db4543c29053029c94fb0e5d785477bb8b`, `ad6cd534ede88614d9abf70823f02649dcb5ac9f`.
+- No schema change, payment-state change, or Production modification.
+- Next: CI, Preview deployment, then one more Test Mode webhook resend and inspect event/status fields before changing event acceptance rules.
+
+
+### Diagnostic deployment gate
+
+- The safe provider event/status diagnostic code passed GitHub Actions run `48977011350` (run #622), including the full Node.js test suite.
+- Vercel did not deploy handler commit `ad6cd534ede88614d9abf70823f02649dcb5ac9f`; its status is failed with the Vercel build-rate-limit response.
+- Latest READY deployment `dpl_99RL1Jn6dC7F4j8YwHbQEvvDfynX` contains the observability helper but predates the handler change, so it must not be used to claim the new provider event/status fields are live.
+- Do not replay the Flutterwave webhook again until a READY Preview deployment containing handler commit `ad6cd534ede88614d9abf70823f02649dcb5ac9f` exists.
+- Production remains untouched.
+
+
+## 2026-12-12 — Flutterwave v3 flat webhook parser and regression coverage
+
+- Confirmed a real Flutterwave Test Mode resend reached the Preview webhook handler with a flat payload (top-level `id`, `txRef`, `status`; no `event` or nested `data`). The prior handler expected nested v3 `event/data` fields and ignored this delivery.
+- Updated the Preview handler to accept either the documented nested `charge.completed` / `data.status=successful` structure or the observed flat resend structure only when its top-level status is `successful` and no event discriminator is present.
+- Flat and nested payloads both require a numeric transaction ID and a non-empty transaction reference before reconciliation. All payments continue through server-side Flutterwave transaction verification against the persisted reference, amount and currency; payload data alone never marks an order paid.
+- Extracted the v3 payload parser into `lib/payments/provider-adapters.js` and added deterministic tests for flat resend acceptance, nested event acceptance, failed status, unknown event, malformed ID, missing reference and null payload.
+- Existing `tests/provider-adapters.test.js` coverage already verifies server-side Flutterwave transaction ID, reference, successful status, exact amount and currency, including mismatches. Existing `tests/payment-reconciliation.test.js` covers first-time successful reconciliation, failed verification (no DB write), provider mismatch and duplicate idempotency.
+- Commits: `aec3a73c495872e1432e0bf2d220a6d6ac8dda57` (extract parser), `b1414d91717646adeb474b31525b43db84dc691d` (use parser in handler), `e69f2eecfe5978944e2bc054881e328def567a4d` (parser regression tests).
+- Runtime verification on Preview deployment `dpl_57gE4cg7j9BHY94bTpsAhgKAYQvD`: Flutterwave webhook receipt accepted; reconciliation outcome `verified`, `duplicate:true`. Read-only Neon check on isolated branch `br-odd-violet-awjrhy0d` confirmed order `NX-20261212-B483EF42F9` remains paid with exactly one payment attempt and one successful Flutterwave attempt.
+- The parser extraction commit `aec3a73...` received a READY Preview deployment `dpl_7Cyo9dxeEvtgzyHXdf54xpHDC9Hs`; the subsequent handler/test commit `e69f2ee...` currently has a Vercel status failure linking to the team build-rate-limit page. It is not deployed or runtime-verified. GitHub Actions workflow-run lookup returned no run for the latest commit, so the new tests must not be described as passed.
+- No Production deployment, database migration, DNS change, live payment, secret read/change, or PR merge occurred.
+- Next: resolve/await Vercel deployment quota availability, validate the exact latest branch head with the full Node test suite and Preview deployment, then exercise an isolated pending Flutterwave payment for first-time webhook reconciliation. Follow with invalid-signature and amount/currency mismatch rejection tests. Keep Production release gates closed.
+
+
+- Follow-up source review caught and corrected an over-escaped numeric transaction-ID regex in the new parser; latest code commit is `2440a6d55944752663f21ef959a3d4ed95e4247c`. The regex now accepts numeric IDs as intended. The regression tests have not yet run against this corrected commit.
+- Release blocker: Vercel reports the team's deployment build-rate limit for commits after `aec3a73...`; GitHub Actions lookup currently returns no run for the latest commit. Do not replay against the older deployment as proof of the corrected parser. Retry full CI and Preview deployment when the platform limit clears.
+
+
+## 2026-12-12 — Preview checkout conversion and storefront polish
+
+- Implemented a server-owned USD/NGN quote exposed through Preview checkout status. Optional private Vercel variable `NEXSORA_USD_NGN_RATE` can pin a configured rate; when unset, the existing daily ExchangeRate-API policy remains the fallback. Invalid configured values fail closed.
+- Checkout UI previews the rate using decimal half-up conversion, then prepares the order/payment link and displays the exact `amountMinor` returned by the server before the final Paystack redirect.
+- Paystack Preview activation now requires both `pk_test_` and `sk_test_` credentials plus the webhook secret. Production gates and keys were not changed.
+- Removed internal checkout/debug paragraphs and obsolete coming-soon copy. Standardized delivery/payment wording across product detail, cart and checkout.
+- Added editorial display names and descriptions for the published catalogue without changing admin/source records, IDs, pricing, variants or stock.
+- Standardized product cards to 4:5 images with aligned card actions; compacted mobile WhatsApp and added Instagram, TikTok and X footer placeholders.
+- Added regression coverage for configured FX override and Paystack public Test Mode key requirement.
+- Source update remains Preview-only on `engineering/preview-sandbox-checkout`; no Production deployment, DNS change, migration, or credential update.
+- Pending: CI, Preview deployment, live checkout-status FX check, fresh Paystack Test Mode checkout and signed webhook reconciliation, plus Flutterwave signed resend against the new deployment.
+
+
+- Follow-up validation: tightened the Preview Paystack gate to require both test-key prefixes; updated the checkout-status fixture to include the public `pk_test_` key and await the async status handler. The initial CI run exposed this fixture mismatch; rerun against the corrected fixture.
+
+- UI follow-up: whenever cart or customer details invalidate a prepared checkout, the Paystack button is immediately restored with the current NGN quote so the visible amount stays in sync while the user edits.
+
+- Editorial catalogue copy is now conditional on the original supplier name/description prefixes. Later Store Manager edits to either field remain authoritative and are not overwritten by the public display polish.
+
+## 2026-12-12 — Concurrent Flutterwave webhook reconciliation fix
+
+- Root cause identified in `lib/payments/payment-reconciliation.js`: when two valid webhook deliveries raced, both could read an initiated attempt; after one committed the payment, the other conditional transition returned no row and was incorrectly surfaced as `payment_state_transition_conflict`.
+- Reconciliation now re-reads the provider-reference attempt after a failed conditional write. It classifies the race as an idempotent duplicate only when provider, successful state, and exact verified provider transaction ID all match. A different transaction ID remains a hard conflict.
+- Added regression tests for same-transaction concurrent duplicate delivery and different-transaction conflict.
+- Source commit: `e1c8cd8d4ce2435343d95b4cfc807cddcd6484b1`; regression test commit: `eb28f4e01339ae08eb781adb232938855cc25a37`.
+- GitHub Actions run #644 completed successfully; syntax/import checks and the complete Node test suite passed.
+- Preview deployment `dpl_3XoYAyYVAAi9YQgajuJ7CebuikWU` is READY at `https://nexsora-storefront-allerw7sm-nexora-apparel.vercel.app`. Homepage and checkout-status both returned HTTP 200; checkout status reports Paystack NGN and Flutterwave USD enabled in Test Mode.
+- Existing paid Flutterwave order `NX-20261212-7931A6B0F0` remains confirmed at $43.98 with transaction ID `10670408`. No payment records were edited and no new charge or webhook replay was generated during this fix.
+- Production remains untouched. The new race condition fix is Preview-only until a fresh same-payment duplicate-delivery test confirms the expected `duplicate:true` response on this deployment.
+
+## 2026-12-12 — Sandbox webhook verification evidence carried to engineering branch
+
+- Owner supplied Paystack Preview webhook response: `{"ok":true,"payment":"verified","duplicate":true,"orderId":"417d5ee6-62e8-4735-945a-3abc6c372a0b"}`. The existing payment was verified and repeat delivery handled idempotently; no new purchase was required.
+- Flutterwave Preview sandbox payment and repeat-webhook reconciliation were previously verified, with the order remaining paid and one successful payment attempt.
+- Latest tested engineering Preview: deployment `dpl_BMxHVPu8S2YhCN365uqmZzZnHVc7`, source SHA `a5e3930472e90aeb512b938712753ea9c059aec3`, READY.
+- CI run #645 passed for that source. The integration-branch ledger evidence commit `29f6d36ca3575d764304ca6e2bc5fd8d7144a767` passed CI run #646.
+- This is Preview sandbox evidence only; Production, Live Mode, settlement, refunds, and email delivery remain separate release gates. No Production changes or PR merges are authorized by this record.
+
+
+## 2026-12-12 — Release-gate audit: schema parity and workflow validation
+
+- GitHub Actions push run `49030931004` for engineering head `ab743ca35400af9c6851cc9de765869f05cf6a03` completed SUCCESS. The syntax job passed monolith API/handler syntax, browser module syntax, relative CommonJS import validation, and the complete Node test suite. No pull_request-event run was returned for this SHA; the recorded validation is a successful push run.
+- Git history remains diverged: engineering is 71 commits ahead and 1 behind `integration/release-reconciliation`. The sole integration-only head commit `29f6d36ca3575d764304ca6e2bc5fd8d7144a767` records the same Paystack/Flutterwave webhook evidence already carried into this engineering ledger, but branch ancestry is not reconciled. PR #5 remains draft and GitHub reports mergeable=false. No force update, merge, or rebase was performed.
+- Read-only Neon inspection of Preview branch `br-odd-violet-awjrhy0d` confirms the expected `payment_attempts`, `checkout_attempt_limits`, and `order_email_notifications` tables and the added payment-currency/FX/customer-phone columns on `orders`. This confirms the Preview schema contains the objects introduced by migrations 0011–0014; no migration was run during this audit.
+- Read-only inspection of Neon default branch `main` shows those three tables and the added order columns are absent. The default branch is not proven here to be the Vercel Production DATABASE_URL target, so treat this as a material schema-parity warning, not a definitive Production mapping. Before any release, map Production DATABASE_URL to its Neon branch without exposing credentials, then prepare and review the missing migrations on an isolated branch and obtain explicit approval before applying them.
+- Transactional email code remains explicitly gated by `NEXSORA_EMAIL_ENABLED=true`; the retry endpoint additionally requires `CRON_SECRET`. The email outbox table exists in Preview. Resend domain verification, sender readiness, and a controlled delivery test remain unverified; no email was sent and no email flag or credential was changed.
+- Vercel environment-variable inspection returned 403 Forbidden, preventing confirmation of environment flags and domain routing. No secret values were requested or read. Retry only through an authorized Vercel CLI session or restored connector access.
+- Checkout sandbox gate code remains scoped to `VERCEL_ENV=preview` plus explicit test credentials/flags. Production activation still depends on separate release flags and provider currency flags; do not change them as part of this audit.
+- No Production deployment, database mutation, DNS change, live payment, customer email, or PR merge occurred.
+
+
+## 2026-12-12 — Follow-up deployment, database routing and domain audit
+
+- Latest engineering head `d18316cbdfb4b4df8fa5cc24ee28f2bc403177db` passed GitHub Actions push run #650 (run ID `49031160321`); no pull_request-event run was returned for this SHA.
+- Latest Vercel Preview is READY: deployment `dpl_4ZbUTZ9xiE6RpfnNWxjwuFhkzVCK`, URL `https://nexsora-storefront-pb98v30nx-nexora-apparel.vercel.app`, source SHA `d18316cbdfb4b4df8fa5cc24ee28f2bc403177db`. It is a Preview deployment (target null), not Production.
+- Vercel project-domain inspection confirms `shopnexsora.store` is verified and attached to project `nexsora-storefront`. Public homepage still renders the legacy Coming Soon storefront; Production deployments remain on `main` at the repository-initialization commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`. No domain or DNS change was made.
+- Vercel environment metadata (decrypted values not requested) shows engineering Preview has branch-scoped `NEXSORA_DATABASE_URL` and `DATABASE_URL` entries. Source code in `lib/admin-auth.js` selects `NEXSORA_DATABASE_URL` before `DATABASE_URL`. The custom variable metadata describes an isolated sandbox DB cloned from populated Preview. The Neon-managed branch `br-green-boat-awyhoibv` has an older schema and lacks payment/outbox tables, while the separately seeded branch `br-odd-violet-awjrhy0d` contains migrations 0011–0014 schema. Therefore do not assume the Neon-managed branch is the application's effective DB solely from its branch name; exact endpoint-to-branch mapping remains unverified because secret values were not read.
+- Production environment metadata keeps checkout, order creation, transactional email, Paystack NGN and Flutterwave USD release flags set to false. No Production flag, credential, database, deployment, or DNS setting was changed.
+- Branch comparison remains diverged: engineering is 72 commits ahead and 1 behind `integration/release-reconciliation`. PR #4 remains open/unmerged; PR #5 remains draft/open. No merge, rebase, or force update was performed.
+- Public domain content was checked and remains Coming Soon. Latest Preview URL and deployment state are current as recorded above.
+
+
+## 2026-12-12 — Neon branch inventory and migration provenance
+
+- Read-only Neon branch inventory confirmed these relevant branches:
+  - `main` / `br-sparkling-scene-aw9rrrrt` — Production/default Neon branch.
+  - `preview/engineering/preview-sandbox-checkout` / `br-green-boat-awyhoibv` — Vercel-managed branch; its `public` schema matches `main` and does not contain `payment_attempts`, `checkout_attempt_limits`, or `order_email_notifications`.
+  - `preview/integration/release-reconciliation` / `br-orange-breeze-awq3191t` — populated schema with payment, checkout-limit and email-outbox objects.
+  - `preview/engineering/preview-sandbox-checkout-seeded` / `br-odd-violet-awjrhy0d` — schema diff against the integration Preview branch is empty; it has the same populated schema.
+  - `preview/feat/resend-transactional-email` / `br-raspy-breeze-awtaqco2` — schema contains migrations 0011–0014 objects.
+  - `staging/release-migration-rehearsal-20261211` / `br-small-art-awox8h70` — schema matches the populated migration rehearsal shape.
+- PR #3 body records that migrations 0007–0014 were applied to `br-raspy-breeze-awtaqco2` only. PR #2 contains migration files 0011–0013; PR #3 adds 0014. The current engineering tree contains 0011–0014. Migration files 0007–0010 were not found at the expected `database/migrations/0007_*.sql` through `0010_*.sql` paths and still require provenance/recovery before a Production migration plan can be complete.
+- The current Vercel engineering Preview has branch-scoped `NEXSORA_DATABASE_URL` and `DATABASE_URL` entries. Source selection prefers `NEXSORA_DATABASE_URL`; its metadata says it is an isolated clone of populated Preview. Secret values were not decrypted, so its exact Neon branch endpoint is still unverified. Do not assume it points to the Vercel-managed `br-green-boat-awyhoibv` branch.
+- Production/default Neon `main` and the Vercel-managed engineering Neon branch both lack the payment/outbox schema. No migration was run and no Production data was changed.
+- Schema inspection shows the populated Preview includes order fulfillment/tracking columns, product variant snapshots, product variants/stock fields, payment snapshots, payment attempts, checkout attempt limits, and the transactional email outbox.
+- Branch comparison remains diverged: engineering is 75 commits ahead and 1 behind integration, merge base `2a85b6fc5a5b3cee89c29f7f5338b2bac89283ff`. No merge, rebase, force update, or PR merge performed.
+- PR #2, #3 and #4 remain open; PR #3 remains draft, PR #4 remains open/not merged. PR #5 remains draft/open. PR descriptions contain older deployment references and should not be treated as current release evidence.
+- Release remains fail-closed. No Production deployment, migration, environment change, credential access, owner provisioning, email delivery, or DNS modification occurred.
+
+
+## 2026-12-12 — Migration source recovery and Production runbook
+
+- Recovered canonical migration files 0001–0014 by listing the GitHub `database/migrations/` directory on historical development/feature branches. The apparent missing 0007–0010 files were a path/ref lookup issue; they exist on the original development branch and current integration/engineering branches.
+- Canonical recovered files:
+  - 0007 `manual_fulfilment_metadata`
+  - 0008 `private_supplier_inventory`
+  - 0009 `homepage_media`
+  - 0010 `optional_product_variants`
+- Read-only inspection of Neon default `main` (`br-sparkling-scene-aw9rrrrt`) shows baseline effects 0001–0004 are present: core Store Manager tables, DSers SKU field/index, review submission limits and admin auth limits. Migration 0005 and later effects are absent from the observed default branch.
+- Default branch schema details confirm `product_images.rights_source` remains NOT NULL and `products_check1` remains present; migrations 0005 and 0006 are therefore part of the required delta, followed by 0007–0014 in numeric order.
+- Static SQL review found re-run hazards: 0008 adds its CHECK without an existence guard; 0010 adds product/order-item columns and a CHECK without existence guards; 0011 adds CHECK constraints and creates `payment_attempts` without full existence guards. Never blindly rerun a partially completed migration sequence.
+- Neon read-only counts on default `main`: 0 admin users, 0 products, 0 orders, 0 order items, 0 reviews, 0 product images, 0 store policies. These counts do not establish that this branch is the Vercel Production database until the Production connection hostname is matched.
+- No `schema_migrations` table or repository migration runner was found; `package.json` currently exposes only `npm test`. A controlled migration run must record file hashes, target branch, execution time and result in the release ledger.
+- Added `docs/production-database-migration-runbook.md` with the reviewed 0005–0014 sequence, re-run hazards, endpoint preflight, verification and backup/restore requirements. Commit `89df719d9e92d44dbddb13c5d6883a25b33ad4bd`.
+- Attempt to create a disposable Neon migration rehearsal branch was rejected because the Neon project has reached its branch limit. Existing backup/rehearsal branches were not repurposed, mutated or deleted.
+- Production Vercel database endpoint mapping remains unverified. No migration, SQL write, data import, owner provisioning, Production environment change, DNS change or Production deployment was performed.
+
+
+## 2026-12-12 — Read-only Production schema preflight added
+
+- Added `docs/production-schema-preflight.sql` at commit `32638a9c12957b2fe2454a94632051f4da37b1f8`.
+- The SQL is catalog-only/read-only: reports database/schema/version, target relation presence, required migration columns, relevant constraints and indexes. It does not query customer/admin row contents and contains no DDL/DML.
+- Reconfirmed Vercel environment metadata without decrypting values:
+  - `NEXSORA_DATABASE_URL` is scoped only to Preview branch `engineering/preview-sandbox-checkout` and takes precedence in `lib/admin-auth.js`.
+  - A single sensitive `DATABASE_URL` variable is targeted to both Preview and Production. No separate Production-only override is listed. Its value was not retrieved.
+  - Therefore metadata alone does not prove the actual Neon endpoint/branch; the exact target still requires a safe hostname-to-Neon-endpoint match without exposing the connection string.
+- Reconfirmed repository has no migration runner: `package.json` defines only `npm test`; no `schema_migrations` table exists on observed Neon main.
+- Neon currently lists 10 active branches. A temporary migration rehearsal attempt was rejected by the branch-limit service. Existing backup, staging, populated Preview, and empty backup branches are not candidates for deletion or repurposing without explicit owner instruction.
+- Static review of migrations 0005–0014 confirms 0005 drops NOT NULL on `product_images.rights_source`, 0006 removes `products_check1`, 0007 adds manual fulfilment fields, 0008 adds private supplier stock and a CHECK, 0009 creates homepage content, 0010 adds JSON variants and order-item snapshots, and 0011–0014 add payment, checkout limit, customer phone and email outbox schema.
+- No SQL write, migration, credential decryption, branch deletion, owner creation, Production setting change, DNS change or Production deployment performed.
+
+
+## 2026-12-12 — Schema preflight executed read-only; owner bootstrap audited
+
+- Executed the read-only schema preflight queries individually against Neon default `main` (`br-sparkling-scene-aw9rrrrt`) and populated Preview (`br-odd-violet-awjrhy0d`). A multi-statement prepared query was rejected by Neon; reran each SELECT separately. No data or schema changed.
+- Default `main` confirmed core tables exist, while `homepage_content`, `payment_attempts`, `checkout_attempt_limits`, and `order_email_notifications` are absent. `product_images.rights_source` is NOT NULL; `products_check1` still exists; later fulfilment/variant/payment columns are absent.
+- Populated Preview confirmed later schema objects, required order and product columns, supplier-stock nonnegative CHECK, variants JSON-array CHECK, payment amount/currency/FX CHECKs, payment-attempt unique constraints/indexes, checkout limiter, homepage singleton, and transactional email outbox constraints/indexes. It has one admin user, five payment-attempt rows and zero email-outbox rows at the time of read-only inspection. No customer row contents were queried.
+- Audited `lib/handlers/admin/auth/setup.js`: first-owner setup requires HTTPS same-origin POST, the server-side `NEXSORA_ADMIN_SETUP_TOKEN`, constant-time token comparison, IP rate limiting, valid email and a password of at least 14 characters. Owner creation is protected by an advisory transaction lock and occurs only if `admin_users` is empty; owner, session and audit creation share one SQL statement. No token was read and no account was created.
+- Extended `docs/production-database-migration-runbook.md` with first-owner bootstrap controls at commit `98584023ce83d2d3b3c95cbd193567f56b5d3ebb`.
+- Latest Vercel Preview deployment verified via deployment ID `dpl_57Nf3Km4eeuyHZim847g6RR3unor`, state READY, source SHA `32638a9c12957b2fe2454a94632051f4da37b1f8`, stable engineering Preview alias. The subsequent ledger-only commit does not contain application changes and has no separate deployment.
+- CI run #658 on ledger commit `ffc6e0a1d6c5a48655d8e79b0bda2f93c838fa14` completed successfully; the new runbook append is queued for CI.
+- Branch comparison now reports engineering 80 commits ahead and 1 behind integration; PR #5 remains draft/open/unmergeable, PR #4 remains open/unmerged. No branch integration performed.
+- Production DB endpoint identity remains unverified. Neon has 10 active branches and branch capacity blocks a new temporary rehearsal. No existing branch was deleted or repurposed. No migration, Production write, owner creation, environment mutation, DNS change, or Production deployment occurred.
+
+
+## 2026-12-13 — Preview redeploy and Store Manager smoke audit
+
+- Redeployed the latest engineering revision after the prior rate-limited build. Deployment `dpl_FAKaY8sfpfGJSaBghu6sY7jMMfUq` reached READY for source commit `cba5ca16cde2252e1ad4bc6086f31e72205a9c29`.
+- Performed read-only HTTP smoke checks against that Preview: storefront and `/admin/` returned HTTP 200; `/api/products`, `/api/homepage-content`, `/api/policies`, `/api/admin/auth/setup-status`, `/api/admin/auth/session`, `/api/config`, and `/api/checkout-status` returned JSON responses. Setup status is initialized; no login or setup credentials were submitted.
+- Preview checkout status reports available in Test Mode, with Paystack NGN and Flutterwave USD enabled and Flutterwave recommended. No new order or payment was created. Production checkout/order/email flags remain false.
+- Corrected stale Store Manager static payment notices that incorrectly described Preview checkout as disabled pending Paystack USD. New wording distinguishes Preview Test Mode from Production release gates. Commit: `0ad137a14bc2679cfe3d1091e26f64dcf07b42ef`.
+- Vercel automatically built the correction as deployment `dpl_5Ah9caxKAb94vXdatDF3BfCJ4RnT`, state READY. Verified the deployed admin HTML contains the corrected Preview Test Mode notice and no longer contains the obsolete Paystack-USD-disabled wording. Vercel commit status is success.
+- GitHub Actions returned no workflow run associated with the correction commit for either push or pull_request events; this is not reported as a CI pass. The previous classifier commit's source-validation run had passed.
+- Rechecked Vercel environment-variable metadata with decryption disabled. The shared integration-managed `PGHOST` is marked sensitive and its hostname is not exposed by the metadata API; retrieving it would require accessing a sensitive integration value. Therefore the Production DATABASE_URL/PGHOST cannot yet be matched safely to a Neon endpoint/branch from available non-secret metadata. No database URL, password, API key or webhook secret was decrypted or printed.
+- Neon still lists 10 active branches. No branch was deleted, reset, renamed or repurposed; no migration or SQL write was run. Production DB mapping, migration rehearsal capacity, and Production release authorization remain blockers. No Production deployment, domain reassignment, DNS change or Production environment change occurred.
+
+
+## 2026-12-13 — Expanded Neon migration readiness audit
+
+- Added `docs/expanded-neon-migration-readiness-audit-20261213.md` after running the existing read-only migration classifier across the remaining Neon branches.
+- Confirmed `main` and the existing Flutterwave feature Preview have clean 0005–0014 schema baselines, but neither is a disposable rehearsal target. The Flutterwave branch is an existing feature Preview and was not modified.
+- Confirmed the integration Preview and seeded Preview have the complete ordered schema; both are populated and unsuitable for rehearsal.
+- Confirmed the Resend Preview and staging branch have migrations 0007–0014 present while 0005–0006 are absent; the empty-backup Preview has 0005 and 0007–0014 present while 0006 is absent; the development Preview has 0005–0012 present while 0013–0014 are absent. These are partial/unknown sequences and must not be replayed.
+- The pre-production backup branch has no available Neon endpoint, so its schema could not be classified. Neon snapshot inventory returned no snapshots.
+- Neon remains at 10 active branches. No safe disposable rehearsal target is available without owner-approved branch deletion/repurposing or additional capacity.
+- Vercel Neon integration resource linkage to this project is confirmed for Preview and Production, but the effective Production PGHOST-to-branch mapping is still not independently proven because the integration secret remains hidden in non-decrypting metadata.
+- **Migration execution remains NO-GO.** No migration, DDL/DML, SQL data write, branch mutation, snapshot creation, credential decryption, Vercel environment change, Production deployment, DNS change, or payment change occurred.
+- Next gate: obtain a disposable rehearsal target, verify Production endpoint mapping without exposing credentials, rehearse all ten migrations and exact postconditions, then obtain separate Production release authorization.
+
+
+## 2026-12-13 — Neon branch-capacity verification
+
+- Re-read the live Neon project metadata and full active-branch inventory for project `purple-band-73189338` using read-only operations.
+- Confirmed the owning Neon organization is on the Free `free_v3` subscription with a branch allowance of 10. The project currently has exactly 10 active branches, all reporting state `ready`; no spare branch slot is available.
+- Confirmed snapshot inventory is empty (0 snapshots). Project history retention is 21,600 seconds (6 hours); branch logical-size limit is 1 GiB. These settings do not provide an existing disposable migration target.
+- Confirmed project region `aws-us-east-1` and default branch `main`. This metadata does not establish that Vercel Production's hidden `PGHOST` points to `main`; no credential was decrypted or connection string retrieved.
+- No branch was deleted, reset, renamed, unprotected, or repurposed. No snapshot, SQL write, migration, Vercel environment change, Production deployment, or DNS change occurred.
+- **Migration execution remains NO-GO.** Next safe path is additional Neon branch capacity (plan/limit increase) or explicit owner selection of a branch for disposal/repurposing, followed by a disposable migration rehearsal and independent Production endpoint verification.
+
+
+## 2026-12-13 — No-cost rehearsal alternatives and migration source verification
+
+- Recomputed Git blob SHA-1 values from the exact migration file contents fetched from `engineering/preview-sandbox-checkout` and compared them with the reviewed manifest. All ten migration files 0005–0014 matched their pinned blob IDs exactly (10/10).
+- Reviewed the migration SQL and runbook without executing SQL. Confirmed the known non-idempotent retry hazards remain concentrated in 0008, 0010, and 0011; migration 0011 includes a data backfill and multiple unguarded constraints/table/index creation. No migration was edited or applied.
+- Checked the Neon organization project inventory for an existing no-cost alternate rehearsal environment. Besides NEXSORA, the other projects are allocated to separate applications (VELTRIX databases, a gold-scalper database, and a populated ad/automation schema). Their primary branches are marked with restricted delete/endpoint actions and their schemas do not match the NEXSORA migration baseline. They are not safe or appropriate to repurpose as NEXSORA migration sandboxes.
+- Reconfirmed the NEXSORA Neon project remains at 10/10 active branches with no snapshots. No cost-free spare branch or matching isolated project was identified.
+- No SQL was executed, including no transactional DDL/rollback test. No branch, endpoint, project, snapshot, data, secret, environment variable, deployment, or DNS record was changed.
+- **Result:** migration source integrity is now independently verified, but database execution remains blocked. Safe work can continue through source-level migration hardening and automated dry-run checks; actual database rehearsal still requires an isolated target with matching baseline.
+
+
+## 2026-12-13 — Partial migration recovery checklist
+
+- Added `docs/migration-partial-state-recovery-checklist.md` on the engineering branch. It documents read-only inspection queries and conservative classification rules for migrations 0008, 0010, and 0011, including the payment backfill invariants and explicit no-auto-repair rules.
+- Re-fetched the three canonical SQL files from pinned source commit `32638a9c12957b2fe2454a94632051f4da37b1f8`; all three Git blob IDs match the integrity manifest exactly.
+- The checklist is documentation only: no application code, SQL, schema, data, Neon branch, Vercel environment, DNS, payment configuration, or Production deployment was changed.
+- Commit `44860b869cb4f170836a3d0966ff0e1097cc304c` passed GitHub Actions run #680 (all seven substantive validation steps succeeded). Its Vercel Preview deployment is `READY`: `https://nexsora-storefront-6xn3res9n-nexora-apparel.vercel.app`.
+- Migration execution remains **NO-GO**: no free branch slot or approved disposable target exists, and the Production database endpoint-to-branch mapping remains unverified.
+
+
+## 2026-12-13 — Free-plan migration rehearsal workaround
+
+- Confirmed the Neon organization is Free and managed by Vercel. A new Neon project creation attempt was rejected with `action restricted; reason: organization is managed by Vercel`; no project was created. The Neon temporary-migration workflow also rejected its temporary branch with `branches limit exceeded`.
+- Implemented `scripts/test-migrations-postgres.sh` and added the `migration-postgres` job to `.github/workflows/validate-storefront.yml`. The job provisions an ephemeral PostgreSQL 18 service inside GitHub Actions; it does not use Neon, Vercel runtime credentials, or any persistent database branch.
+- The script requires exactly 14 ordered migration files, verifies every Git blob against pinned source commit `32638a9c12957b2fe2454a94632051f4da37b1f8`, applies each migration in its own transaction, inserts one synthetic legacy USD order before migration 0011, and asserts key schema constraints plus the payment backfill result.
+- GitHub Actions run #683 passed both jobs: `syntax` and `migration-postgres`. The migration job confirmed all 14 migrations applied in order, all 14 source blobs matched the pinned commit, the 0011 backfill copied the synthetic USD total correctly, supplier-stock and variants CHECK constraints rejected invalid values, and 17 expected tables existed. The PostgreSQL service was ephemeral and removed at job cleanup.
+- Vercel Preview deployment for commit `66324ac4d09e6d70d3c5fcf26877cb52ea14d4b5` is `READY`: `https://nexsora-storefront-4wajurihw-nexora-apparel.vercel.app`.
+- This removes the need for a Neon branch to perform repeatable clean-baseline migration integration tests at PostgreSQL 18. It does **not** prove behavior against Neon-specific integration settings or the existing populated Preview dataset, and it does not resolve the hidden Production endpoint-to-branch mapping. No Neon branch, database, Production environment, DNS, payment setting, or customer data was changed.
+- Release decision remains **NO-GO for Production migration** until the actual Production database identity is independently proven, a restorable backup/recovery path is verified, and separate release authorization is given.
+
+
+- Follow-up hardening: the migration integration script now also runs the repository's read-only `docs/migration-state-classifier.sql` after applying the chain and requires the sequence result `applied_and_verified`. GitHub Actions run #685 passed both `syntax` and `migration-postgres`; the classifier reported migrations 0005–0014 individually as `applied_and_verified` and the ordered sequence as `applied_and_verified`.
+- Follow-up commit: `3f44f22c8c63674fe88957ac077a38a0d7788361`. Its Vercel Preview deployment is `READY`: `https://nexsora-storefront-1wzf6pd0e-nexora-apparel.vercel.app`.
+
+## Stage: Neon migration rehearsal and Production DB identity gate — 2026-12-13
+
+- Added ephemeral PostgreSQL 18 migration rehearsal to GitHub Actions because Neon temporary migration branches are blocked by the Free-plan branch cap and Vercel-managed Neon prevents creating a separate Neon project.
+- CI applies all 14 pinned migration files in order, tests migration-specific constraints/backfills, and runs the read-only migration-state classifier. Workflow run #685 passed the migration rehearsal and classifier; follow-up ledger-only run #686 completed successfully.
+- This permanently removes the Neon branch slot requirement for clean-baseline migration rehearsal. It does **not** increase Neon branch capacity or migrate any Neon database.
+- Fresh Vercel environment metadata inspection was performed with decryption disabled. Shared `DATABASE_URL`, `PGHOST`, `PGDATABASE`, and `PGUSER` target both Preview and Production; engineering sandbox DB overrides are branch-scoped to Preview only. The earlier assumption that `PGHOST` was Production-only is corrected.
+- Latest Production deployment remains the initial repository commit `8d93508c20dd87a1a643206d1c9c55ea727e22df`. Hobby runtime-log retention prevented obtaining historical runtime identity evidence.
+- Production Neon branch mapping remains unverified. No secret values were read, no DB query or schema change was made, and no Production deployment was performed.
+- Release remains NO-GO for migrations and owner setup until a disabled-by-default, sanitized, protected DB identity diagnostic is tested in Preview and then separately authorized for Production.
+
+
+## 2026-12-15 — CJ inventory source classification correction
+
+- Latest CI run `49475548482` passed syntax, browser-module and relative-import validation and passed the ephemeral PostgreSQL 18 migration rehearsal, but the complete Node suite reported 113 passed and 2 failed. Both failures traced to `lib/cj/inventory.js` incorrectly treating factory-only quantity as immediately dispatchable CJ warehouse stock; the exact-SKU lookup itself was returning the correct row and source.
+- Corrected `dispatchable` to depend on `cjQuantity > 0`, while preserving the separate `fulfillmentMode` value (`factory_sourcing`) so factory availability remains visible without being represented as ready-to-dispatch CJ warehouse stock.
+- Updated `tests/cj-inventory.test.js` to assert the distinct factory-sourcing mode, and updated `admin/admin.js` so the Store Manager clearly reports factory sourcing as requiring CJ sourcing before packaging and dispatch.
+- Commits: `726b66217b18d157111f1050ddcf7c76fd2c0c40` (inventory semantics), `0c93c63c2c19759b5c945e30cab9f5f3b511a02c` (regression assertion), `390b98314360c0d209cf5919cba93c14291c8063` (Store Manager messaging). PR #5 head is now `c23af534353cb75bbf04f4ea4f8dbc5927c34f2a`; it remains draft, open and unmerged.
+- GitHub Actions run `49484757959` on `c23af534353cb75bbf04f4ea4f8dbc5927c34f2a` passed both jobs: syntax/import validation and PostgreSQL 18 migration rehearsal. The Node suite passed 115/115 tests. Vercel Preview deployment `dpl_HRrMxY2B7xXyfUnVJf77yefzxcwf` reached READY. A later audit found the migration script still verified only the first 14 migration blobs and the classifier's sequence gate counted 14; this commit corrects that validation gap. No Neon database write, CJ supplier order, payment, Production migration, Production domain alias change or DNS change occurred.
+- Neon branch inventory remains at 10 active branches. The prior audit's `staging/release-migration-rehearsal-20261211` branch (`br-small-art-awox8h70`) is no longer active; the newer `backup/pre-migration-production-20261213` branch (`br-icy-tree-awuah3s1`) is present. Preserve the backup; do not repurpose it as a migration rehearsal target.
+- Production schema comparison against populated Preview confirms Production `main` is missing migrations 0005–0018 effects, including payment attempts, homepage social links, supplier mappings, destination shipping quotes, split CJ inventory and email outbox. The Production Vercel database endpoint-to-Neon-branch identity remains unproven. Migration execution remains NO-GO; do not mutate Production.
+
+
+## 2026-12-15 — Replacement backup and release routing audit
+
+- Audited replacement branch `backup/pre-migration-production-20261213` (`br-icy-tree-awuah3s1`). It was restored from snapshot `nexsora-production-pre-migration-20261213`, sourced from Production `main` at 2026-12-13 12:03 UTC. Database `neondb`, PostgreSQL 18. Its schema comparison against Production `main` is identical. Ten key table counts (admin users, products, orders, order items, images, reviews, policies, support threads/messages and audit events) match the source and are all zero. This is a valid pre-migration recovery copy, not a rehearsal database.
+- Older backup `backup/pre-production-release-20261211` (`br-falling-term-awn0m8fz`) also compares schema-identical to the replacement and was created from `main` on 2026-12-11. Both backups are preserved; no branch deletion or reset was performed. The newer backup is the designated pre-migration recovery point.
+- Cloudflare zone `shopnexsora.store` is active and contains 19 records. Apex A record points to Vercel `76.76.21.21`, `www` CNAME points to apex, and Resend/Cloudflare email records remain present. No old QuickShop DNS destination was found.
+- Vercel confirms `shopnexsora.store` is verified and attached to the correct `nexsora-storefront` project, but its active alias still points to older deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. The newer Production deployment `dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv` does not own the custom-domain alias. Keep the alias unchanged until the final Production candidate passes all release gates.
+- The Neon Production endpoint `ep-polished-night-aw8loktb` matches the expected endpoint metadata for branch `main`, but the effective Vercel Production runtime `DATABASE_URL` has not yet been proven against that endpoint using the protected diagnostic. No secrets were decrypted.
+- Production remains NO-GO for migrations, checkout activation and domain cutover. The backup branch is protected from test use.
+
+
+## 2026-12-15 — Migration classifier postcondition correction
+
+- Expanded migration CI run `49486618136` applied all 18 SQL migrations successfully on ephemeral PostgreSQL 18 and confirmed 19 required application tables. Syntax and the complete 115-test Node suite passed.
+- The new 18-migration classifier then correctly blocked certification because its 0011 postcondition incorrectly expected 18 columns in `payment_attempts`; the canonical 0011 migration creates 14 columns. Corrected the classifier to expect 14 columns while retaining the 18/18 ordered-sequence gate. No migration SQL was changed.
+- CI run `49486618136` therefore remains a failed migration-postcondition run, not a failed SQL migration. The correction is committed separately and must pass a fresh full CI run before the migration chain is certified.
+- Production schema, Neon branches, backup snapshots, Vercel environment variables, payments, custom-domain alias and Cloudflare DNS remain unchanged.
+
+
+## 2026-12-15 — Customer support inbox and live overview integration
+
+- Added a same-origin public support form with strict field validation, a honeypot, and email/IP rate limiting using the existing `review_submission_limits` table. Existing `support_threads` and `support_messages` tables are reused; no duplicate tables or migration were added.
+- Added owner-authenticated inbox listing, thread history, status updates, reply drafts and explicit manual-send acknowledgement. Drafts are not sent automatically; the dashboard opens a prefilled email draft and only records `sent_at` after the owner marks the email as sent.
+- Added a database-backed Store Manager overview for published products, payment-verified orders, pending/flagged reviews and open support threads.
+- Added validation tests for support submission, reply and thread status rules. This feature is not launch-certified until CI, Preview form submission, owner inbox and mobile layout checks pass.
+
+
+## 2026-12-15 — Support and migration gate test corrections
+
+- CI run `49487317814` exposed two independent test-gate defects after the support inbox integration. The support email validator regex was over-escaped in the generated source, causing valid email addresses to fail; corrected it to the standard whitespace-aware email expression.
+- The migration runner correctly applies and verifies all 18 source files (0001–0018), but the read-only classifier covers only the 14 schema deltas 0005–0018. Its sequence gate was incorrectly changed to expect 18 classified rows. Restored the correct 14/14 classifier count; the runner continues to verify all 18 migration file blobs and all 18 migrations.
+- Neither failure involved a database migration error or production data. No Neon Production write, payment, email send, or domain change occurred.
+
+
+## 2026-12-15 — Policy defaults and migration 0019
+
+- Confirmed the Production baseline has an existing `store_policies` table but zero policy rows; the public policies page would otherwise render empty after a code-only release.
+- Added migration 0019 to seed five published policy defaults only when their keys are missing. It is idempotent, does not create duplicate tables, and never overwrites owner-managed policy content.
+- The Preview database already contains five published policy records. Its shipping policy was updated to the standard 1–7 day estimate with clear delay qualifications. The FAQ now states the same delivery estimate and links the support form to the Privacy Notice.
+- The migration runner now expects 19 source files (0001–0019), pins the first 18 to commit `c23af534353cb75bbf04f4ea4f8dbc5927c34f2a`, and pins migration 0019 by exact blob SHA-1. The classifier covers 15 release deltas (0005–0019).
+
+
+## 2026-12-15 — Final classifier count distinction
+
+- Migration 0019 expands the classifier from 14 to 15 release deltas (0005–0019). The `payment_attempts` table remains correctly defined with 14 columns by migration 0011. These are separate counts; the classifier now checks each independently.
+
+
+## 2026-12-15 — Preview runtime and production launch controls
+
+- Latest engineering Preview deployment `nexsora-storefront-l5junga0r-nexora-apparel.vercel.app` is READY from commit `12a74cb19c6b497c65c057585015df86fab0478c`. Public runtime checks returned six published products, five published policy records, and a successful checkout-status response. With `country=NG`, the USD→NGN quote was available from ExchangeRate-API; Paystack and Flutterwave were reported in sandbox test mode.
+- Support route wiring was checked: public support POST route responds 405 to GET as expected; owner support and overview endpoints respond 401 without an admin session, confirming authentication is enforced. POST form submission and owner UI still require an interactive Preview test.
+- Production runtime identity remains unverified. The protected diagnostic is `/api/internal/production-db-identity`; it requires the Production-only bearer token already configured in Vercel. It returns only endpoint identity and connection status, not credentials. Do not decrypt or expose the token.
+- Vercel Production flags remain fail-closed: checkout, order creation, Paystack NGN, Flutterwave USD/NGN and transactional email are all disabled. Production has a Flutterwave secret key but no `FLW_WEBHOOK_SECRET_HASH`; it has no `RESEND_API_KEY`. Do not enable live providers or email until these are configured and verified.
+- Resend has one verified `notifications.shopnexsora.store` sending domain and a second failed record with the same domain name. The verified domain is active; the failed duplicate was not deleted because domain removal is irreversible and requires explicit owner confirmation. The existing API key list contains a Preview transactional key and an onboarding key; no Production sending key exists.
+- The public domain `shopnexsora.store` still points to the older Coming Soon deployment. The current Production deployment is READY but has not been assigned the custom domain. DNS records remain unchanged.
+
+
+## 2026-12-15 — Production identity diagnostic prepared
+
+- Added `scripts/verify-production-db-identity.ps1` for the protected Production-only diagnostic. It prompts for the existing bearer token without echoing it, calls the current Production branch alias, and returns sanitized endpoint identity only.
+- The expected endpoint remains `ep-polished-night-aw8loktb` (Neon `main`), but the effective Production runtime endpoint is not yet proven. No credentials were decrypted or printed.
+- Branch row-count audit confirms the existing owner account is present on populated Preview, while observed Production `main` and its replacement backup contain zero admin users, products, orders and policies. No owner reset, account copy or Production data write was performed.
+- The diagnostic must be run before any Production migration. After it succeeds, disable the diagnostic flag and remove its token before public launch.
+
+
+## 10. Replacement backup branch audit — 2026-12-15
+
+- The branch previously used as `staging/release-migration-rehearsal-20261211` (`br-small-art-awox8h70`) is no longer in the active Neon branch inventory.
+- Its replacement, `backup/pre-migration-production-20261213` (`br-icy-tree-awuah3s1`), is READY and was restored from snapshot `snap-solitary-mouse-aw1rk1dx` of Production `main`. Neon reports restore status `restored` and restored-as `br-sparkling-scene-aw9rrrrt`.
+- Read-only schema comparison between the replacement and Production `main` returned an empty diff. Counts for admin users, products, product images, orders, order items, reviews, store policies, support threads, support messages and audit events are all zero on both branches.
+- The older `backup/pre-production-release-20261211` (`br-falling-term-awn0m8fz`) remains untouched as a separate earlier recovery point. Neither backup was deleted or repurposed.
+- Neon reports 10 active branches; the Free-plan branch limit remains full. The Neon protection operation was rejected because protected branches are not available on this plan. No branch protection setting changed.
+- Do not use either backup as a rehearsal target without explicit authorization. CI's ephemeral PostgreSQL 18 rehearsal is green, but a Neon-specific disposable-branch rehearsal remains blocked by branch capacity.
+
+
+## 2026-12-15 — Latest release-gate verification
+
+- Commit `a9ea2cb94643e00f5dd7e6834d697c1ea01993d7` passed both CI jobs: 119/119 Node tests passed; all 19 migration source files verified; migrations 0001–0019 applied successfully on ephemeral PostgreSQL 18; all 15 release deltas 0005–0019 classified `applied_and_verified`.
+- Latest engineering Preview deployment `nexsora-storefront-a761ldo4i-nexora-apparel.vercel.app` is READY. No Production deployment or domain alias was changed.
+- The replacement backup audit confirmed it is a schema-identical, empty restore of Production main. The older Dec11 backup remains unchanged. No branch was deleted, renamed, reset, protected or repurposed in this audit.
+- The Neon Free plan rejected branch protection; branch limit is still 10/10. No upgrade was attempted.
+
+
+## 11. Cloudflare DNS and Vercel domain-alias audit
+
+- Cloudflare zone `shopnexsora.store` is active. The apex has one A record to Vercel (`76.76.21.21`); `www` has one CNAME to the apex. No duplicate apex A or `www` CNAME records were found.
+- The remaining MX/TXT records are distinct Cloudflare Email Routing and Resend sending/authentication records; no duplicate record with the same owner name, type and value was found.
+- Vercel project domain inventory contains only `shopnexsora.store` and `nexsora-storefront.vercel.app`; no duplicate project-domain attachment exists.
+- Both aliases currently belong to the older Coming Soon deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR`. The current Production deployment `dpl_8gaPLmh6hKyvqMTyQ9TfunwXT9Cv` has only the `nexsora-storefront-git-main-nexora-apparel.vercel.app` alias.
+- Cloudflare has a `www.shopnexsora.store` CNAME, but Vercel does not currently have `www.shopnexsora.store` attached to the project. Add it as a redirect to the apex during the approved domain cutover.
+- No Cloudflare DNS records, Vercel project domains, deployment aliases or Production targets were changed during this audit.
+
+
+## 2026-12-15 — DNS and domain attachment audit
+
+- Cloudflare DNS for `shopnexsora.store` contains one apex A record to Vercel and one `www` CNAME to apex; no duplicate apex A or www CNAME records were found. Email-routing and Resend records are distinct.
+- Vercel project domain list has two entries only: `shopnexsora.store` and `nexsora-storefront.vercel.app`. Both aliases currently point to the older Coming Soon deployment. The current Production deployment has only its `git-main` alias.
+- `www.shopnexsora.store` is not attached to Vercel despite the Cloudflare CNAME; it must be added as an apex redirect during cutover.
+- No DNS records, domain attachments or aliases were changed.
+- Latest completed CI on `910e641dc484ddf33ec5d3e79c737c3622626327`: 119/119 tests passed; all 19 migrations source-verified and applied on ephemeral PostgreSQL 18; all 15 release deltas verified. The latest Preview deployment for this commit was building at ledger time.
+
+
+## 2026-12-15 — FAQ checkout disclosure regression coverage
+
+- Added Node VM-based tests for the existing FAQ checkout-status module without introducing a browser framework or another runtime dependency.
+- Covered Preview sandbox disclosure, live checkout fail-closed messaging, and network/API failure fallback. The tests do not call payment providers or create orders.
+
+
+## 2026-12-15 — Corrected returns-cost policy
+
+- Corrected the migration 0019 default: customers are responsible for approved-return shipping costs, subject to mandatory consumer-law exceptions or a different written arrangement from NEXSORA.
+- Applied a narrowly targeted replacement to the populated Preview `returns` row only because it contained the exact conflicting seeded sentence. Verified the row now states customer responsibility. No other policy records or Production rows were changed.
+- Pinned migration 0019 to its new Git blob SHA and strengthened the PostgreSQL migration rehearsal plus state classifier to fail if the returns default no longer assigns return shipping to the customer.
+
+
+- Follow-up commit `59545ec04066ab01871625dcbd5e3f42e469bbf0` passed both CI jobs: 122/122 Node tests; all 19 migrations source-pinned and applied on ephemeral PostgreSQL 18; all 15 release deltas passed. Its Preview deployment `nexsora-storefront-ctyev915m-nexora-apparel.vercel.app` is READY and the public policy API confirms the corrected customer-paid returns wording.
+
+
+- Follow-up policy reconciliation: corrected the Terms default and the populated Preview `terms` row to state that NEXSORA adds no separate delivery fee, FX markup or store-applied checkout tax under the current configuration. The text distinguishes bank/payment-provider charges and destination customs charges. Migration 0019's source pin and PostgreSQL/classifier postconditions now enforce this disclosure.
+
+
+- Production owner bootstrap audit: the live Production setup-status route reports `initialized=false`; the Production Vercel environment has no `NEXSORA_ADMIN_SETUP_TOKEN`. A credential-preserving first-owner procedure is documented: after database identity/migrations, create a temporary Vercel secret and use the existing email/password in the one-time setup flow; then remove the token. No owner credentials were reset or copied.
+
+
+## 2026-12-15 — Customer delivery estimate updated to 1–14 days
+
+- Owner-approved customer delivery estimate changed from 1–7 days to 1–14 days.
+- FAQ wording now reads: “Our standard delivery estimate is 1–14 days. Delivery is an estimate, not a guaranteed arrival date. Actual delivery may take longer depending on the destination, supplier processing, transport, customs, carrier capacity or other delays. Any product- or destination-specific estimate shown before purchase takes precedence. Processing, dispatch and transit are separate stages.”
+- Updated migration 0019 default policy seed. Its Git blob SHA is now `3850d686caab675dfa9ed3350eca94ceabf46775`; the migration runner and integrity manifest are pinned to this exact blob.
+- Added migration rehearsal and classifier postconditions requiring the Shipping policy to contain the 1–14 day estimate; added a regression test that rejects the old 1–7 day wording in both FAQ and migration seed.
+- Updated the existing populated Preview shipping policy row only; the targeted update confirmed the 1–14 day estimate is present and the old 1–7 day estimate is absent.
+- No Production policy row, database schema, payment configuration, domain alias, DNS record, owner account or backup branch was changed.
+- CI and a fresh Preview deployment are pending for the updated branch head.
+
+
+## 2026-12-15 — FAQ consistency correction
+
+- A live Preview page inspection caught duplicated sentence content in the delivery FAQ introduced during the 1–14 day wording edit. Replaced it with one concise, non-guaranteed delivery estimate and delay qualification.
+- The same inspection found the FAQ's return-shipping answer contradicted the published Returns policy. Corrected it to state that customers pay approved-return shipping unless mandatory consumer law or a separate written NEXSORA arrangement says otherwise.
+- Added regression assertions for both delivery and returns wording. The previous Preview deployment is superseded; the newest branch head must pass CI and receive its own READY Preview before runtime verification.
+
+## 2026-12-15 — Delivery policy regression suite and Preview verification
+
+- GitHub Actions run #920 (49495863359) completed successfully on code commit 1e4df4e7513c554a2ec3e49e08aa41fa45176e22: syntax/import validation passed, the complete Node suite passed 124/124 tests, and the ephemeral PostgreSQL 18 migration rehearsal passed.
+- The migration runner verified migration 0019 against exact Git blob SHA 3850d686caab675dfa9ed3350eca94ceabf46775; the ordered migration chain and all postconditions passed, including the 1–14 day Shipping policy requirement.
+- Fresh Preview deployment for that code commit is READY: https://nexsora-storefront-gb2h5a5i3-nexora-apparel.vercel.app.
+- Runtime HTTP checks on that exact deployment confirmed: five policies returned; Shipping policy states 1–14 days and contains no 1–7 day estimate; FAQ states 1–14 days once, has no duplicated delivery sentence, and correctly states customer-paid approved-return shipping; the policy API's Returns text matches the FAQ.
+- Checkout status remains Preview sandbox/test mode only. No order, real payment or email was created/sent.
+- Production database, owner account, live payment/email flags, custom-domain aliases, Cloudflare DNS and Neon backups remain unchanged.
+
+## 2026-12-15 — Payment replay and duplicate reconciliation hardening
+
+- Static review found that checkout idempotency replay could return an old hosted checkout URL even after the order had been paid, or reinitialize a provider session when a prior initialization had not persisted its URL. Added a strict reusable-attempt predicate: only a pending order with a pending/initiated payment attempt and a persisted HTTPS checkout URL may be replayed. Paid/terminal/incomplete attempts now fail closed with HTTP 409 instead of creating or reopening another payment session.
+- Static review also found that the already-successful webhook fast path classified any later transaction ID as a duplicate without comparing it to the transaction ID already stored. It now rejects a different transaction ID as a payment state-transition conflict; callbacks without a transaction ID remain safely idempotent.
+- Added regression tests for reusable checkout eligibility and mismatched transaction IDs. CI run #929 (49496448885) passed syntax/import validation and **126/126 Node tests**; PostgreSQL 18 migration rehearsal also passed. Pull-request workflow run #930 completed successfully.
+- These changes do not create orders, initiate payments, call payment providers or send email during tests. Production remains disabled and untouched.
+
+## 2026-12-15 — Support inbox audit atomicity
+
+- Backend review found three support inbox operations wrote their primary change and audit event in separate database calls. If the audit insert failed after the primary write, the API could return 503 despite a saved draft/status change, encouraging duplicate retries.
+- Added a focused support-inbox repository. Thread status updates, reply-draft creation, and manual-sent attestations now use single PostgreSQL data-modifying CTE statements that commit the business change and audit event together. Missing threads return no result; already-sent or mismatched outbound messages remain rejected.
+- The admin handler now uses these atomic operations. Manual email behavior is unchanged: saving a reply only creates a draft; the owner must open the mail draft and send it from the verified mailbox before marking it sent.
+- Added two repository regression tests. Push CI run #936 and PR CI run #937 passed syntax/import validation, **128/128 Node tests**, and the full PostgreSQL 18 migration rehearsal.
+- Vercel still reports the Free-plan build-rate limit for new commits. This support-inbox code is committed and CI-verified but does not yet have a matching READY Preview deployment. Production remains untouched.
+
+## 2026-12-15 — Manual fulfilment transition concurrency and audit fix
+
+- Further order-handler review found the admin fulfilment update validated the current order status in an earlier SELECT but did not include that status in the UPDATE predicate. Two concurrent/stale owner requests could therefore overwrite a newer transition (for example, restore `processing` after another request had moved the order to `shipped`) and reset shipment timestamps.
+- Extracted a focused fulfilment repository that performs an optimistic compare-and-swap using the previously observed order status. The order mutation and its audit event now execute in one PostgreSQL statement; stale requests return a conflict without overwriting the newer state.
+- Added tests for expected-state guarding and atomic audit persistence. CI push run #943 and PR run #944 passed syntax/import validation, **130/130 Node tests**, and the full PostgreSQL 18 migration rehearsal.
+- Existing assistant fulfilment already used an expected-status guard and atomic audit CTE; it was not duplicated or changed.
+- No live order, payment, email, Production DB or domain configuration was modified. New code remains subject to the Vercel build-rate-limit blocker before Preview runtime verification.

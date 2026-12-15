@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
-const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="settings")loadHomepageMedia();}
+const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages","email-notifications":"Email delivery",trust:"Trust centre",settings:"Store settings"};
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="overview")loadOverview();if(name==="products")loadProducts();if(name==="orders")loadOrders();if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="messages")loadMessages();if(name==="email-notifications")loadEmailNotifications();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
@@ -99,11 +99,29 @@ function openProductEditor(product){
  form.supplierReference.value=product?.supplier_reference||"";
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
+ form.imageAlt.value=product?.image_alt||"";
+ const savedImagePreview=document.querySelector("#saved-product-image-preview");
+ const savedImageStatus=document.querySelector("#saved-product-image-status");
+ if(savedImagePreview){
+  if(product?.image_url){savedImagePreview.src=product.image_url;savedImagePreview.alt=product.image_alt||product.name||"Saved product image";savedImagePreview.hidden=false;savedImageStatus.hidden=false;}
+  else{savedImagePreview.removeAttribute("src");savedImagePreview.alt="";savedImagePreview.hidden=true;savedImageStatus.hidden=true;}
+ }
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
+ document.querySelector("#cj-link-editor").hidden=!product?.id;
+ cjInventoryPanel.hidden=!product?.id;
+ cjInventoryResults.innerHTML='<p class="table-empty">Refresh inventory to check this mapped CJ variant.</p>';
+ cjInventoryNotice("");
+ document.querySelector("#cj-variant-map-rows").replaceChildren();
+ document.querySelector("#cj-link-identifier").value="";
+ document.querySelector("#cj-link-message").hidden=true;
+ document.querySelector("#cj-save-mapping").disabled=true;
+ document.querySelector("#cj-link-identifier").value=String(product?.supplier_reference||"").replace(/^CJ:/,"");
+ document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country")?.value||"US";
+ loadCJShippingQuotes(product?.id||"");
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
 }
-function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;}
+function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;cjShippingQuotesPanel.hidden=true;}
 document.querySelector("#add-product-button").addEventListener("click",()=>openProductEditor(null));
 document.querySelector("#close-product-form").addEventListener("click",closeProductEditor);
 document.querySelector("#cancel-product-form").addEventListener("click",closeProductEditor);
@@ -376,7 +394,7 @@ function renderOrder(order){
    '<label>Tracking number<input data-tracking maxlength="160" value="'+escapeHtml(order.tracking_number||'')+'" placeholder="Tracking number"></label>'+
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
   '</div><label>Internal fulfilment notes<textarea data-fulfilment-notes rows="2" maxlength="2000" placeholder="Private supplier or fulfilment notes">'+escapeHtml(order.fulfillment_notes||'')+'</textarea></label>'+
-  (allowed?'<label>Next stage<select data-next-status><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
+  (allowed?'<label>Next stage<select data-next-status><option value="" selected>Save details only — keep '+escapeHtml(order.status)+'</option><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
   '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button></div>'+
   '<div class="policy-editor-note"><strong>Customer email drafts · manual send</strong><p>Copy a draft below and send it from your verified support mailbox. No email is sent by this workspace.</p>'+
   (order.payment_verified_at?'<label>Payment confirmation<textarea readonly rows="5" data-email-payment>'+escapeHtml(paymentEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="payment">Copy payment email</button>':'')+
@@ -461,15 +479,18 @@ orderList.addEventListener("click",async event=>{
  const button=event.target.closest("[data-save-order]");if(!button)return;
  const card=button.closest("[data-order-card]"),id=card?.dataset.orderCard;if(!id)return;
  const payload={id,supplierOrderReference:card.querySelector("[data-supplier-ref]").value,fulfillmentCarrier:card.querySelector("[data-carrier]").value,trackingNumber:card.querySelector("[data-tracking]").value,trackingUrl:card.querySelector("[data-tracking-url]").value,fulfillmentNotes:card.querySelector("[data-fulfilment-notes]").value};
- const next=card.querySelector("[data-next-status]");if(next)payload.status=next.value;
+ const next=card.querySelector("[data-next-status]");if(next&&next.value)payload.status=next.value;
  button.disabled=true;button.textContent="Saving…";
  try{await request("/api/admin/orders",{method:"PATCH",body:JSON.stringify(payload)});showOrdersMessage("Fulfilment details saved.");await loadOrders();}
- catch(error){showOrdersMessage(error.status===409?"Order update blocked. Confirm payment verification and the permitted next status.":"Could not save fulfilment details. Refresh and try again.",true);button.disabled=false;button.textContent="Save fulfilment details";}
+ catch(error){const detail=error.status?(String(error.status)+" · "+String(error.message||"request_failed")):"Network error · "+String(error.message||"request_failed");showOrdersMessage(error.status===409?"Order update blocked: "+detail:"Could not save fulfilment details: "+detail,true);button.disabled=false;button.textContent="Save fulfilment details";}
 });
 
 
 // Homepage media manager: uploads remain owner-authenticated and public URLs expose no private inventory.
 const homepageMediaForm=document.querySelector("#homepage-media-form");
+const socialLinksForm=document.querySelector("#social-links-form");
+const socialLinksMessage=document.querySelector("#social-links-message");
+const saveSocialLinksButton=document.querySelector("#save-social-links");
 const homepageMediaMessage=document.querySelector("#homepage-media-message");
 const homepageMediaButton=document.querySelector("#save-homepage-media");
 const homepageSlots=[
@@ -489,6 +510,7 @@ async function loadHomepageMedia(){
   try{
     const data=await request("/api/admin/homepage");
     const c=data.content||{};
+    loadSocialLinks(c.social_links || {});
     const fields={
       hero:["hero_image_url","hero_image_alt"],
       home:["home_collection_image_url","home_collection_image_alt"],
@@ -506,6 +528,37 @@ async function loadHomepageMedia(){
     homepageMediaNotice("");
   }catch(error){homepageMediaNotice("Homepage images could not be loaded. Check your owner session and database connection.",true);}
 }
+const socialPlatforms=["instagram","tiktok","facebook","youtube","x","linkedin","pinterest"];
+function showSocialLinksMessage(message,isError=false){
+  socialLinksMessage.textContent=message;
+  socialLinksMessage.hidden=!message;
+  socialLinksMessage.classList.toggle("error",isError);
+}
+function loadSocialLinks(links){
+  for(const platform of socialPlatforms){
+    socialLinksForm.elements[platform].value=typeof links?.[platform]==="string"?links[platform]:"";
+  }
+  showSocialLinksMessage("");
+}
+socialLinksForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  saveSocialLinksButton.disabled=true;
+  saveSocialLinksButton.textContent="Saving social links…";
+  const socialLinks={};
+  for(const platform of socialPlatforms){
+    socialLinks[platform]=String(socialLinksForm.elements[platform].value||"").trim();
+  }
+  try{
+    await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({action:"save_social_links",socialLinks})});
+    showSocialLinksMessage("Social links saved. Refresh the public homepage to view the changes.");
+  }catch(error){
+    const messages={400:"One or more URLs are invalid. Use the matching platform's official HTTPS profile URL.",401:"Your owner session has expired. Sign in again."};
+    showSocialLinksMessage(messages[error.status]||"Could not save social links. Check your connection and try again.",true);
+  }finally{
+    saveSocialLinksButton.disabled=false;
+    saveSocialLinksButton.textContent="Save social links";
+  }
+});
 function readImageAsBase64(file){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -553,3 +606,387 @@ homepageMediaForm.addEventListener("submit",async event=>{
   }catch(error){homepageMediaNotice(error.message||"Could not save homepage images. Check storage and try again.",true);}
   finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage images";}
 });
+
+
+const cjInventoryPanel=document.querySelector("#cj-inventory-panel");
+const cjInventoryResults=document.querySelector("#cj-inventory-results");
+const cjInventoryMessage=document.querySelector("#cj-inventory-message");
+const cjRefreshInventoryButton=document.querySelector("#cj-refresh-inventory");
+function cjInventoryNotice(message,isError=false){
+ cjInventoryMessage.textContent=message;
+ cjInventoryMessage.hidden=!message;
+ cjInventoryMessage.classList.toggle("error",isError);
+}
+function renderCJInventory(inventory){
+ const cjQty=Number(inventory.supplier_cj_stock_quantity||0);
+ const factoryQty=Number(inventory.supplier_factory_stock_quantity||0);
+ const checked=inventory.supplier_inventory_checked_at?new Date(inventory.supplier_inventory_checked_at).toLocaleString():"Not checked";
+ const factoryMode=cjQty===0&&factoryQty>0;
+ const state=cjQty>0?"CJ warehouse stock available — mapping still requires review":factoryMode?"Factory sourcing available — supplier processing required":"No inventory currently available";
+ cjInventoryResults.innerHTML=[
+  `<div class="cj-result-card"><div><strong>CJ-managed warehouse stock</strong><div class="cj-result-meta">${cjQty.toLocaleString("en-US")} units</div></div><span class="status-pill ${cjQty>0?"published":"draft"}">${cjQty>0?"Available now":"No warehouse stock"}</span></div>`,
+  `<div class="cj-result-card"><div><strong>Factory inventory</strong><div class="cj-result-meta">${factoryQty.toLocaleString("en-US")} units · ${factoryQty>0?"available for fulfilment via factory sourcing":"no factory stock"}</div></div><span class="status-pill ${factoryQty>0?"published":"draft"}">${factoryQty>0?"Factory available":"Unavailable"}</span></div>`,
+  `<div class="cj-result-card"><div><strong>Warehouse / country</strong><div class="cj-result-meta">${escapeHtml(inventory.supplier_inventory_warehouse_name||"Not provided")} · ${escapeHtml(inventory.supplier_inventory_country||"Unknown")}</div><small>Last checked: ${escapeHtml(checked)}</small></div><span class="status-pill ${cjQty>0||factoryQty>0?"published":"draft"}">${escapeHtml(state)}</span></div>`
+ ].join("");
+}
+async function refreshCJInventory(productId){
+ if(!productId)return;
+ cjRefreshInventoryButton.disabled=true;
+ cjRefreshInventoryButton.textContent="Checking CJ…";
+ cjInventoryNotice("Checking the exact mapped variant against CJ's live inventory endpoint.");
+ try{
+  const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId})});
+  renderCJInventory(data.inventory);
+  cjInventoryNotice(data.fulfillmentMode==="factory_sourcing"?"Factory inventory is available for fulfilment. CJ must source it before packaging and dispatch; it is not immediately dispatchable CJ warehouse stock. Mapping remains pending review.":data.dispatchable?"CJ warehouse stock is available. Mapping remains pending review.":"No CJ or factory inventory is available. Fulfilment is unavailable.");
+ }catch(error){
+  const knownErrors={inventory_refresh_requires_one_supplier_variant_mapping:"Inventory refresh requires exactly one mapped CJ variant.",cj_api_key_missing:"CJ API credentials are not configured on this deployment.",cj_authentication_failed:"CJ rejected the API credentials. Reconnect the CJ API account.",cj_api_request_failed:"CJ rejected the inventory request. Check the CJ API account and variant visibility.",cj_variant_inventory_not_returned:"CJ did not return stock for this exact variant or SKU.",cj_inventory_schema_not_applied:"The active database is missing the CJ inventory migration.",cj_inventory_unavailable:"The inventory service could not complete the refresh."};
+  const stageLabels={request_validation:"request validation",admin_authentication:"admin authentication",database_mapping_lookup:"CJ mapping lookup in the database",cj_inventory_lookup:"live CJ inventory lookup",database_inventory_update:"saving inventory to the database",audit_write:"writing the audit record"}; const baseMessage=error.status===401?"Your owner session has expired. Sign in again.":knownErrors[error.message]||"CJ inventory could not be refreshed. The previous saved inventory has not been changed."; const stageMessage=stageLabels[error.stage]||""; cjInventoryNotice(stageMessage?baseMessage+" (Failed during "+stageMessage+").":baseMessage,true);
+ }finally{
+  cjRefreshInventoryButton.disabled=false;
+  cjRefreshInventoryButton.textContent="Refresh CJ inventory";
+ }
+}
+cjRefreshInventoryButton.addEventListener("click",()=>refreshCJInventory(productForm.elements.id.value));
+
+const cjShippingQuotesPanel=document.querySelector("#cj-shipping-quotes-panel");
+const cjShippingQuotesResults=document.querySelector("#cj-shipping-quotes-results");
+const cjShippingQuotesMessage=document.querySelector("#cj-shipping-quotes-message");
+const cjShippingCountryNames={US:"United States",GB:"United Kingdom",DE:"Germany",AU:"Australia",CA:"Canada"};
+function cjQuoteMessage(message,isError=false){
+ cjShippingQuotesMessage.textContent=message;
+ cjShippingQuotesMessage.hidden=!message;
+ cjShippingQuotesMessage.classList.toggle("error",isError);
+}
+async function loadCJShippingQuotes(productId){
+ cjShippingQuotesPanel.hidden=!productId;
+ if(!productId)return;
+ cjShippingQuotesResults.innerHTML='<p class="table-empty">Loading saved destination quotes…</p>';
+ cjQuoteMessage("");
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes?productId="+encodeURIComponent(productId));
+  const quotes=Array.isArray(data.quotes)?data.quotes:[];
+  if(!quotes.length){
+   cjShippingQuotesResults.innerHTML='<p class="table-empty">No saved CJ shipping quotes exist for this product yet.</p>';
+   cjQuoteMessage("Shipping quotes have not been saved for this product.");
+   return;
+  }
+  const groups=new Map();
+  for(const quote of quotes){
+   const key=String(quote.destination_country||"");
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(quote);
+  }
+  cjShippingQuotesResults.innerHTML=[...groups.entries()].map(([country,items])=>{
+   const rows=items.map(q=>{
+    const roles=Array.isArray(q.quote_roles)?q.quote_roles:[];
+    const roleText=roles.map(role=>({recommended:"Recommended",cheapest:"Lowest cost",fastest:"Fastest",balanced:"Balanced"}[role]||role)).join(" · ");
+    const stale=Boolean(q.is_expired);
+    const days=Number(q.estimated_delivery_min_days)+"–"+Number(q.estimated_delivery_max_days)+" days";
+    return '<div class="cj-result-card"><div><strong>'+escapeHtml(q.logistics_name)+'</strong><div class="cj-result-meta">'+usd.format(Number(q.shipping_cost_usd_cents)/100)+' · '+days+' · '+escapeHtml(roleText||"Available")+'</div><small>'+(stale?'Expired quote':'Quote valid')+' · '+escapeHtml(new Date(q.quoted_at).toLocaleString())+'</small></div>'+(roles.includes("recommended")?'<span class="status-pill published">Recommended</span>':'')+'</div>';
+   }).join("");
+   return '<section class="cj-quote-country"><h4>'+escapeHtml(cjShippingCountryNames[country]||country)+'</h4>'+rows+'</section>';
+  }).join("");
+  const expired=quotes.filter(q=>q.is_expired).length;
+  cjQuoteMessage(expired===quotes.length?"All saved quotes have expired. Recheck rates in CJ before placing an order.":expired?"Some saved quotes have expired. Recheck those rates in CJ before placing an order.":"Saved estimates loaded. Confirm the live rate and product availability in CJ before ordering.");
+ }catch(error){
+  cjShippingQuotesResults.innerHTML='<p class="table-empty">Shipping quotes could not be loaded.</p>';
+  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not retrieve saved shipping quotes. Check the admin API and Preview database.",true);
+ }
+}
+const cjRefreshShippingQuotesButton=document.querySelector("#cj-refresh-shipping-quotes");
+async function refreshCJShippingQuotes(productId){
+ if(!productId)return;
+ cjRefreshShippingQuotesButton.disabled=true;
+ cjRefreshShippingQuotesButton.textContent="Refreshing CJ rates…";
+ cjQuoteMessage("Requesting current CJ freight options. No order or payment will be created.");
+ try{
+  const data=await request("/api/admin/cj/shipping-quotes/refresh",{
+   method:"POST",
+   body:JSON.stringify({productId})
+  });
+  await loadCJShippingQuotes(productId);
+  const unavailable=Array.isArray(data.unavailableDestinations)?data.unavailableDestinations:[];
+  cjQuoteMessage("Live CJ rates refreshed: "+Number(data.quoteCount||0)+" options saved for "+(Array.isArray(data.refreshedDestinations)?data.refreshedDestinations.join(", "):"selected destinations")+(unavailable.length? ". No usable rate returned for: "+unavailable.join(", "):".")+" Estimates expire after 24 hours; verify dispatchable stock before ordering.");
+ }catch(error){
+  cjQuoteMessage(error.status===401?"Your owner session has expired. Sign in again.":error.message==="refresh_requires_one_supplier_variant_mapping"?"Live refresh currently requires exactly one CJ supplier-variant mapping for this product.":"Live CJ rate refresh failed. Existing saved quotes have not been replaced.",true);
+ }finally{
+  cjRefreshShippingQuotesButton.disabled=false;
+  cjRefreshShippingQuotesButton.textContent="Refresh live CJ rates";
+ }
+}
+cjRefreshShippingQuotesButton.addEventListener("click",()=>{
+ refreshCJShippingQuotes(productForm.elements.id.value);
+});
+document.querySelector("#cj-reload-shipping-quotes").addEventListener("click",()=>{
+ const productId=productForm.elements.id.value;
+ if(productId)loadCJShippingQuotes(productId);
+});
+
+/* CJ catalogue discovery. Search results never create, publish, connect or order products automatically. */
+const cjSearchForm=document.querySelector("#cj-search-form");
+const cjSearchResults=document.querySelector("#cj-search-results");
+const cjSearchMessage=document.querySelector("#cj-search-message");
+const cjSearchButton=document.querySelector("#cj-search-button");
+let cjSearchCache=[];
+function cjMessage(message,isError=false){
+ cjSearchMessage.textContent=message;cjSearchMessage.hidden=!message;cjSearchMessage.classList.toggle("error",isError);
+}
+function cjFirstValue(item,keys){
+ for(const key of keys){const value=item?.[key];if(value!==undefined&&value!==null&&String(value).trim()!=="")return value;}
+ return null;
+}
+function cjFindArray(value,depth=0){
+ if(depth>4||value==null)return [];
+ if(Array.isArray(value)){for(const item of value){const nested=cjFindArray(item,depth+1);if(nested.length)return nested;}return value.filter(item=>item&&typeof item==="object");}
+ if(typeof value!=="object")return [];
+ for(const key of ["list","productList","records","content","items","data"]){
+  const found=cjFindArray(value[key],depth+1);if(found.length)return found;
+ }
+ return [];
+}
+function cjMoney(value){
+ const n=Number(String(value??"").replace(/[^0-9.]/g,""));
+ return Number.isFinite(n)&&n>0?n:null;
+}
+function cjProductFields(item){
+ const id=String(cjFirstValue(item,["pid","productId","id"])||"");
+ const sku=String(cjFirstValue(item,["productSku","sku","spu"])||"");
+ const name=String(cjFirstValue(item,["productName","nameEn","name","title"])||"CJ product");
+ const price=cjMoney(cjFirstValue(item,["sellPrice","productSellPrice","price","productPrice","nowPrice"]));
+ const stockRaw=cjFirstValue(item,["warehouseInventoryNum","inventoryNum","stock","inventory"]);
+ const stock=stockRaw==null?null:Number(stockRaw);
+ const description=String(cjFirstValue(item,["description","productDescription","productDesc"])||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim();
+ return {id,sku,name,price,stock:Number.isSafeInteger(stock)&&stock>=0?stock:null,description};
+}
+function renderCJResults(items){
+ cjSearchCache=items.map(cjProductFields).filter(p=>p.id||p.sku);
+ if(!cjSearchCache.length){
+  cjSearchResults.innerHTML='<p class="table-empty">CJ returned no readable product records. Refine the keyword or inspect the CJ API response.</p>';return;
+ }
+ cjSearchResults.innerHTML=cjSearchCache.map((p,index)=>'<article class="cj-result-card"><div><strong>'+escapeHtml(p.name)+'</strong><div class="cj-result-meta">'+
+  (p.id?'CJ ID: '+escapeHtml(p.id):'')+(p.sku?' · SKU: '+escapeHtml(p.sku):'')+
+  (p.price?' · CJ price: '+usd.format(p.price):' · Price not supplied')+
+  (p.stock!==null?' · Reported stock: '+p.stock.toLocaleString("en-US"):' · Stock not supplied')+
+  '</div><small>Search result only. Variant availability, exact landed cost, destination shipping, specifications and image rights still require verification.</small></div>'+
+  '<button class="secondary" type="button" data-cj-prepare="'+index+'">Prepare draft</button></article>').join("");
+}
+cjSearchForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const q=document.querySelector("#cj-search-query").value.trim();
+ const country=document.querySelector("#cj-search-country").value;
+ const maxPrice=document.querySelector("#cj-search-max-price").value;
+ if(q.length<2){cjMessage("Enter at least two characters.",true);return;}
+ cjSearchButton.disabled=true;cjSearchButton.textContent="Searching…";
+ cjSearchResults.innerHTML='<p class="table-empty">Searching CJ catalogue…</p>';cjMessage("");
+ const params=new URLSearchParams({q,countryCode:country});
+ if(maxPrice)params.set("maxPrice",maxPrice);
+ try{
+  const data=await request("/api/admin/cj/catalog?"+params.toString());
+  const items=cjFindArray(data.catalog);
+  renderCJResults(items);
+  cjMessage(items.length?("Found "+items.length+" CJ catalogue result(s)."): "Search completed; no usable results were returned.");
+ }catch(error){
+  const messages={401:"Your owner session has expired. Sign in again.",502:"CJ catalogue is unavailable. Check the CJ API connection and credentials."};
+  cjMessage(messages[error.status]||"CJ search failed. Retry after checking the connection.",true);
+  cjSearchResults.innerHTML='<p class="table-empty">No catalogue data loaded.</p>';
+ }finally{cjSearchButton.disabled=false;cjSearchButton.textContent="Search CJ";}
+});
+cjSearchResults.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-cj-prepare]");
+ if(!button)return;
+ const product=cjSearchCache[Number(button.dataset.cjPrepare)];
+ if(!product)return;
+ button.disabled=true;button.textContent="Loading variants…";
+ try{
+  const params=new URLSearchParams({countryCode:document.querySelector("#cj-search-country").value});
+  if(product.id)params.set("pid",product.id);else params.set("productSku",product.sku);
+  const detailData=await request("/api/admin/cj/product?"+params.toString());
+  const detail=detailData.product||{};
+  const variants=Array.isArray(detail.variants)?detail.variants:[];
+  const supplierPrices=variants.map(v=>Number(v.variantSellPrice)).filter(n=>Number.isFinite(n)&&n>0);
+  const supplierStock=variants.length&&variants.every(v=>Number.isSafeInteger(Number(v.inventoryNum))&&Number(v.inventoryNum)>=0)
+   ?variants.reduce((sum,v)=>sum+Number(v.inventoryNum),0):product.stock;
+  openProductEditor(null);
+  const form=productForm.elements;
+  const name=String(detail.productNameEn||detail.productName||product.name).slice(0,180);
+  form.name.value=name;
+  form.slug.value=name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150);
+  form.description.value=String(detail.description||product.description||"Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim().slice(0,5000);
+  if(form.description.value.length<10)form.description.value="Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.";
+  form.category.value="home";
+  form.price.value="";
+  form.compareAt.value="";
+  form.stockStatus.value="out-of-stock";
+  form.publishStatus.value="draft";
+  form.supplierReference.value=detail.pid?"CJ:"+String(detail.pid):"";
+  form.supplierCost.value=(supplierPrices.length?Math.min(...supplierPrices):product.price)?.toFixed(2)||"";
+  form.supplierStockQuantity.value=supplierStock===null?"":String(supplierStock);
+  setVariantEditor(variants.map(v=>({
+   label:String(v.variantNameEn||v.variantKey||v.variantSku||"CJ variant").slice(0,120),
+   sku:String(v.variantSku||"").slice(0,100),
+   stockStatus:"out-of-stock"
+  })));
+  document.querySelector("#cj-link-identifier").value=detail.pid||detail.productSku||"";
+  document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country").value;
+  productFormError.textContent="CJ draft prepared with "+variants.length+" supplier variant(s). Retail pricing remains blank for review. Save as a draft, then reopen it to create the pending CJ mapping. Nothing has been published or ordered.";
+  productFormError.hidden=false;
+  productForm.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){
+  cjMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not load the selected CJ product details. Retry after checking the CJ connection.",true);
+ }finally{button.disabled=false;button.textContent="Prepare draft";}
+});
+
+
+/* Explicit CJ-to-store variant mapping. No supplier order or payment actions exist in this panel. */
+const cjLinkIdentifier=document.querySelector("#cj-link-identifier");
+const cjLinkCountry=document.querySelector("#cj-link-country");
+const cjLinkMessage=document.querySelector("#cj-link-message");
+const cjVariantMapRows=document.querySelector("#cj-variant-map-rows");
+const cjLoadVariantsButton=document.querySelector("#cj-load-variants");
+const cjSaveMappingButton=document.querySelector("#cj-save-mapping");
+let cjLoadedDetail=null;
+let cjLoadedVariants=[];
+let cjExistingMappings=[];
+function cjLinkStatus(message,isError=false){
+ cjLinkMessage.textContent=message;cjLinkMessage.hidden=!message;cjLinkMessage.classList.toggle("error",isError);
+}
+function renderCJVariantMappings(product){
+ const storeVariants=Array.isArray(product?.variants)&&product.variants.length?product.variants:[{id:null,label:"Default product option"}];
+ const cjOptions=cjLoadedVariants.map(v=>({id:String(v.vid||v.id||""),sku:String(v.variantSku||v.sku||""),label:String(v.variantNameEn||v.variantKey||v.variantSku||v.vid||"CJ variant"),price:v.variantSellPrice}));
+ if(!cjOptions.length){cjLinkStatus("CJ returned no variants for this destination. Do not connect this product.",true);return;}
+ const existingByStore=new Map(cjExistingMappings.map(m=>[String(m.store_variant_id||""),String(m.supplier_variant_id||"")]));
+ cjVariantMapRows.innerHTML=storeVariants.map((store,index)=>{
+  const storeId=String(store.id||"");
+  const options=cjOptions.map(option=>'<option value="'+escapeHtml(option.id)+'" '+(existingByStore.get(storeId)===option.id?"selected":"")+'>'+escapeHtml(option.label)+(option.sku?" · "+escapeHtml(option.sku):"")+(Number.isFinite(Number(option.price))?" · "+usd.format(Number(option.price)):"")+'</option>').join("");
+  return '<div class="cj-map-row"><div><strong>'+escapeHtml(store.label||"Default product option")+'</strong><small>'+(storeId?"Store variant: "+escapeHtml(storeId):"Product has no separate variants")+'</small></div><label>Matching CJ variant<select data-cj-variant-select data-store-variant="'+escapeHtml(storeId)+'"><option value="">Choose exact CJ variant</option>'+options+'</select></label></div>';
+ }).join("");
+ cjSaveMappingButton.disabled=cjExistingMappings.length>0;
+ if(cjExistingMappings.length)cjLinkStatus("This product already has a CJ mapping. Existing links are read-only here; no duplicate mapping was created.");
+ else cjLinkStatus("Loaded "+cjOptions.length+" CJ variant(s). Match every NEXSORA option before saving a pending mapping.");
+}
+cjLoadVariantsButton.addEventListener("click",async()=>{
+ const identifier=cjLinkIdentifier.value.trim();
+ if(!identifier){cjLinkStatus("Enter a CJ product ID or product SKU.",true);return;}
+ cjLoadVariantsButton.disabled=true;cjLoadVariantsButton.textContent="Loading…";cjSaveMappingButton.disabled=true;cjLoadedDetail=null;cjLoadedVariants=[];cjExistingMappings=[];
+ try{
+  const params=new URLSearchParams({countryCode:cjLinkCountry.value});
+  if(/^\d+$/.test(identifier))params.set("pid",identifier);else params.set("productSku",identifier);
+  const data=await request("/api/admin/cj/product?"+params.toString());
+  cjLoadedDetail=data.product||null;
+  cjLoadedVariants=Array.isArray(cjLoadedDetail?.variants)?cjLoadedDetail.variants:[];
+  const productId=productForm.elements.id.value;
+  const existing=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
+  cjExistingMappings=existing.mappings||[];
+  const product=productCache.find(p=>p.id===productId);
+  if(!product){cjLinkStatus("Product record is not in the current catalogue cache. Refresh the product list and reopen it.",true);return;}
+  renderCJVariantMappings(product);
+ }catch(error){
+  const messages={401:"Your owner session has expired. Sign in again.",502:"CJ product details could not be loaded.",503:"CJ mapping schema is not available yet. The mapping migration must be applied to the verified Preview database."};
+  cjLinkStatus(messages[error.status]||"Could not load CJ variants or existing mappings. Check the database and CJ connection.",true);
+ }finally{cjLoadVariantsButton.disabled=false;cjLoadVariantsButton.textContent="Load CJ variants";}
+});
+cjSaveMappingButton.addEventListener("click",async()=>{
+ const productId=productForm.elements.id.value;
+ if(!productId||!cjLoadedDetail){cjLinkStatus("Save the NEXSORA product first, then load its CJ variants.",true);return;}
+ const selects=[...cjVariantMapRows.querySelectorAll("[data-cj-variant-select]")];
+ if(!selects.length||selects.some(s=>!s.value)){cjLinkStatus("Select one CJ variant for every NEXSORA variant.",true);return;}
+ const mappings=selects.map(select=>{
+  const variant=cjLoadedVariants.find(v=>String(v.vid||v.id||"")===select.value);
+  return {
+   cjProductId:String(cjLoadedDetail.pid||""),
+   cjProductSku:String(cjLoadedDetail.productSku||""),
+   cjVariantId:String(variant?.vid||variant?.id||""),
+   cjVariantSku:String(variant?.variantSku||variant?.sku||""),
+   storeVariantId:select.dataset.storeVariant||null,
+   warehouseCountry:cjLinkCountry.value
+  };
+ });
+ if(mappings.some(m=>!m.cjProductId||!m.cjVariantId)){cjLinkStatus("CJ returned incomplete product or variant identifiers. Mapping was not saved.",true);return;}
+ cjSaveMappingButton.disabled=true;cjSaveMappingButton.textContent="Saving…";
+ try{
+  const data=await request("/api/admin/cj/mappings",{method:"POST",body:JSON.stringify({productId,mappings})});
+  cjExistingMappings=data.mappings||[];
+  cjLinkStatus("Pending CJ mapping saved. Stock and destination shipping still require verification before fulfilment.");
+ }catch(error){
+  const messages={400:"The variant selection is incomplete or does not match the product's variants.",401:"Your owner session has expired. Sign in again.",409:"One or more CJ variants are already mapped to another NEXSORA product.",503:"The CJ mapping migration is not applied to this Preview database yet."};
+  cjLinkStatus(messages[error.status]||"Mapping could not be saved. Refresh and retry after checking the database.",true);
+  cjSaveMappingButton.disabled=false;
+ }finally{cjSaveMappingButton.textContent="Save pending mapping";}
+});
+
+
+/* Database-backed overview and owner support inbox. Replies are sent manually, never silently. */
+async function loadOverview(){
+ const ids={live:document.querySelector("#overview-live-products"),liveNote:document.querySelector("#overview-live-products-note"),orders:document.querySelector("#overview-verified-orders"),ordersNote:document.querySelector("#overview-verified-orders-note"),reviews:document.querySelector("#overview-reviews-to-answer"),reviewsNote:document.querySelector("#overview-reviews-note"),messages:document.querySelector("#overview-customer-messages"),messagesNote:document.querySelector("#overview-messages-note")};
+ try{
+  const data=await request("/api/admin/overview"),o=data.overview||{};
+  ids.live.textContent=Number(o.live_products||0).toLocaleString();ids.liveNote.textContent="Published catalogue entries";
+  ids.orders.textContent=Number(o.verified_orders||0).toLocaleString();ids.ordersNote.textContent=Number(o.orders_awaiting_fulfilment||0).toLocaleString()+" awaiting fulfilment";
+  ids.reviews.textContent=Number(o.reviews_to_answer||0).toLocaleString();ids.reviewsNote.textContent="Pending or flagged submissions";
+  ids.messages.textContent=Number(o.customer_messages||0).toLocaleString();ids.messagesNote.textContent="Open support threads";
+ }catch(error){for(const el of [ids.live,ids.orders,ids.reviews,ids.messages])el.textContent="—";ids.liveNote.textContent="Overview data unavailable";ids.ordersNote.textContent="Check database connection";ids.reviewsNote.textContent="Check database connection";ids.messagesNote.textContent="Check database connection";}
+}
+const supportList=document.querySelector("#support-thread-list"),supportMessage=document.querySelector("#support-message"),supportThreadEmpty=document.querySelector("#support-thread-empty"),supportThreadContent=document.querySelector("#support-thread-content"),supportMessageList=document.querySelector("#support-message-list"),supportReplyForm=document.querySelector("#support-reply-form");
+let selectedSupportThreadId="",supportRequestSequence=0,supportThreadsCache=[];
+function showSupportMessage(message,isError=false){supportMessage.textContent=message;supportMessage.hidden=!message;supportMessage.classList.toggle("error",isError);}
+function renderSupportThreads(threads){
+ supportThreadsCache=threads||[];
+ if(!supportThreadsCache.length){supportList.innerHTML='<div class="empty-state"><span>✉</span><h3>No customer messages</h3><p>New website enquiries will appear here.</p></div>';return;}
+ supportList.innerHTML=supportThreadsCache.map(t=>'<button type="button" class="support-thread-item '+(t.id===selectedSupportThreadId?"active":"")+'" data-support-thread="'+escapeHtml(t.id)+'"><span class="support-thread-top"><strong>'+escapeHtml(t.customer_name||"Customer")+'</strong><small>'+escapeHtml(t.status)+'</small></span><span class="support-thread-subject">'+escapeHtml(t.subject)+'</span><span class="support-thread-preview">'+escapeHtml(t.last_message||"No message content")+'</span><small>'+escapeHtml(t.customer_email)+' · '+Number(t.message_count||0)+' message(s)</small></button>').join("");
+}
+async function loadMessages(){
+ const sequence=++supportRequestSequence;supportList.innerHTML='<div class="empty-state"><h3>Loading inbox…</h3></div>';
+ const params=new URLSearchParams(),q=document.querySelector("#support-search").value.trim(),status=document.querySelector("#support-status").value;
+ if(q)params.set("q",q);if(status)params.set("status",status);
+ try{const data=await request("/api/admin/support?"+params.toString());if(sequence!==supportRequestSequence)return;renderSupportThreads(data.threads||[]);if(selectedSupportThreadId&&!supportThreadsCache.some(t=>t.id===selectedSupportThreadId)){selectedSupportThreadId="";supportThreadContent.hidden=true;supportThreadEmpty.hidden=false;}if(selectedSupportThreadId)await openSupportThread(selectedSupportThreadId);}
+ catch(error){if(sequence!==supportRequestSequence)return;supportList.innerHTML='<div class="empty-state"><h3>Inbox unavailable</h3><p>Could not load customer messages. Check your owner session and database connection.</p></div>';showSupportMessage(error.status===401?"Your owner session has expired. Sign in again.":"Customer inbox could not be loaded.",true);}
+}
+async function openSupportThread(threadId){
+ selectedSupportThreadId=threadId;renderSupportThreads(supportThreadsCache);
+ try{
+  const data=await request("/api/admin/support?threadId="+encodeURIComponent(threadId)),t=data.thread;if(!t)return;
+  supportThreadEmpty.hidden=true;supportThreadContent.hidden=false;document.querySelector("#support-thread-title").textContent=t.subject;document.querySelector("#support-thread-meta").textContent=(t.customer_name||"Customer")+" · "+t.customer_email+" · "+t.source;document.querySelector("#support-thread-status").value=t.status;
+  supportMessageList.innerHTML=(data.messages||[]).map(m=>{const outbound=m.direction==="outbound",sent=Boolean(m.sent_at),mailto="mailto:"+encodeURIComponent(t.customer_email)+"?subject="+encodeURIComponent("Re: "+t.subject)+"&body="+encodeURIComponent(m.body);return '<article class="support-message '+(outbound?"outbound":"inbound")+'"><div class="support-message-heading"><strong>'+(outbound?"NEXSORA reply":"Customer")+'</strong><small>'+(sent?"Sent "+escapeHtml(new Date(m.sent_at).toLocaleString()):outbound?"Draft — not sent":escapeHtml(new Date(m.created_at).toLocaleString()))+'</small></div><p>'+escapeHtml(m.body).replace(/\\n/g,"<br>")+'</p>'+(outbound&&!sent?'<div class="support-message-actions"><a class="secondary" href="'+mailto+'">Open email draft</a><button class="table-action" type="button" data-support-mark-sent="'+escapeHtml(m.id)+'">Mark as sent</button></div>':"")+'</article>';}).join("");
+ }catch(error){showSupportMessage("Could not load this message thread.",true);}
+}
+document.querySelector("#support-search").addEventListener("input",loadMessages);
+document.querySelector("#support-status").addEventListener("change",loadMessages);
+document.querySelector("#refresh-support").addEventListener("click",loadMessages);
+supportList.addEventListener("click",event=>{const item=event.target.closest("[data-support-thread]");if(item)openSupportThread(item.dataset.supportThread);});
+document.querySelector("#support-thread-status").addEventListener("change",async event=>{if(!selectedSupportThreadId)return;try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"status",threadId:selectedSupportThreadId,status:event.target.value})});showSupportMessage("Message status updated.");await loadMessages();}catch(error){showSupportMessage("Could not update the message status.",true);}});
+supportReplyForm.addEventListener("submit",async event=>{event.preventDefault();if(!selectedSupportThreadId)return;const button=document.querySelector("#support-save-reply");button.disabled=true;button.textContent="Saving draft…";try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"reply",threadId:selectedSupportThreadId,message:document.querySelector("#support-reply-body").value})});document.querySelector("#support-reply-body").value="";showSupportMessage("Reply draft saved. Open the email draft and send it manually.");await openSupportThread(selectedSupportThreadId);}catch(error){showSupportMessage(error.status===401?"Your owner session has expired. Sign in again.":"Reply draft could not be saved.",true);}finally{button.disabled=false;button.textContent="Save reply draft";}});
+supportMessageList.addEventListener("click",async event=>{const button=event.target.closest("[data-support-mark-sent]");if(!button||!selectedSupportThreadId)return;button.disabled=true;try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"mark_sent",threadId:selectedSupportThreadId,messageId:button.dataset.supportMarkSent})});showSupportMessage("Reply marked as sent.");await loadMessages();}catch(error){showSupportMessage("Could not mark this reply as sent. Refresh the thread and retry.",true);button.disabled=false;}});
+
+
+async function loadEmailNotifications(){
+ const rows=document.querySelector("#email-notification-rows");
+ const message=document.querySelector("#email-notifications-message");
+ if(!rows||!message)return;
+ rows.innerHTML='<tr><td colspan="6">Loading…</td></tr>';
+ message.hidden=true;
+ try{
+  const data=await request("/api/admin/email-notifications");
+  const summary=data.summary||{};
+  document.querySelector("#email-uncertain-count").textContent=summary.uncertain??0;
+  document.querySelector("#email-failed-count").textContent=summary.failed??0;
+  document.querySelector("#email-retryable-count").textContent=summary.retryable??0;
+  if(!data.exceptions?.length){
+   rows.innerHTML='<tr><td colspan="6">No email delivery exceptions found.</td></tr>';
+   message.textContent="No pending, failed or uncertain notification records.";
+   message.hidden=false;
+   return;
+  }
+  rows.innerHTML=data.exceptions.map(item=>{
+   const labels={uncertain:"Uncertain — verify provider",failed:"Failed",retryable:"Pending / retryable"};
+   const updated=item.updated_at?new Date(item.updated_at).toLocaleString():"—";
+   return '<tr><td>'+escapeHtml(item.order_number||item.order_id)+'</td><td>'+escapeHtml(item.event_type)+'</td><td>'+escapeHtml(labels[item.exception_type]||item.status)+'</td><td>'+escapeHtml(item.attempts)+'</td><td>'+escapeHtml(updated)+'</td><td>'+escapeHtml(item.last_error||"—")+'</td></tr>';
+  }).join("");
+  message.textContent="Showing "+data.exceptions.length+" exception record(s). Uncertain records are intentionally excluded from automatic retry.";
+  message.hidden=false;
+ }catch(error){
+  rows.innerHTML='<tr><td colspan="6">Could not load email delivery records.</td></tr>';
+  message.textContent=error.status===401?"Your owner session has expired. Sign in again.":"Email delivery monitoring is temporarily unavailable.";
+  message.hidden=false;
+ }
+}
+document.querySelector("#refresh-email-notifications")?.addEventListener("click",loadEmailNotifications);

@@ -9,7 +9,6 @@ const empty = document.querySelector("#cart-empty");
 const summary = document.querySelector("#cart-summary");
 const subtotal = document.querySelector("#cart-subtotal");
 const checkoutButton = document.querySelector("#checkout-button");
-const checkoutNote = document.querySelector("#checkout-note");
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
 
@@ -118,6 +117,28 @@ const customerFields = {
 };
 let checkoutStatus = null;
 let selectedProvider = null;
+let preparedCheckout = null;
+let checkoutIdempotencyKey = globalThis.crypto.randomUUID();
+const testModeBadge = document.querySelector("#test-mode-badge");
+
+function formatNgnMinor(amountMinor) {
+  const hasKobo = amountMinor % 100 !== 0;
+  return new Intl.NumberFormat("en-NG", {style:"currency",currency:"NGN",minimumFractionDigits:hasKobo?2:0,maximumFractionDigits:2}).format(amountMinor/100);
+}
+function convertMinorWithRate(amountMinor, rate) {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || typeof rate !== "string" || !/^\d{1,8}(?:\.\d{1,10})?$/.test(rate)) return null;
+  const [whole,fraction=""] = rate.split(".");
+  const scale=10n**BigInt(fraction.length), numerator=BigInt(whole+fraction)*BigInt(amountMinor);
+  const rounded=(numerator+scale/2n)/scale;
+  return rounded<=2147483647n?Number(rounded):null;
+}
+function resetPreparedCheckout() {
+  preparedCheckout=null;
+  checkoutIdempotencyKey=globalThis.crypto.randomUUID();
+  paymentContinue.textContent=selectedProvider==="paystack"?"Prepare Paystack checkout":"Prepare secure payment";
+  paymentContinue.disabled=checkoutStatus?.canSubmitOrder!==true||!selectedProvider;
+  updateFinalAmount();
+}
 
 function currentCountryCode() {
   return paymentCountry.value === "OTHER" ? "" : paymentCountry.value;
@@ -147,6 +168,7 @@ function renderPaymentChoices() {
     }
     button.addEventListener("click", () => {
       selectedProvider = provider.id;
+      resetPreparedCheckout();
       renderPaymentChoices();
       renderPaymentCurrencies();
     });
@@ -193,14 +215,24 @@ function renderPaymentCurrencies() {
 }
 
 function updateFinalAmount() {
-  const currency = paymentCurrency.value;
-  if (currency === "USD") {
-    finalAmount.textContent = "Current bag subtotal: " + formatUsd(calculateCartSubtotal(cart, catalogue)) + ". Final payable amount, delivery and taxes will be recalculated by the server.";
-  } else if (currency === "NGN") {
-    finalAmount.textContent = "NGN total will be calculated by the server using an approved exchange-rate policy. No estimated rate is being displayed.";
-  } else {
-    finalAmount.textContent = "Final amount will be confirmed before payment.";
+  const currency=paymentCurrency.value, subtotalMinor=calculateCartSubtotal(cart,catalogue);
+  if(preparedCheckout&&preparedCheckout.currency===currency){
+    const exact=currency==="NGN"?formatNgnMinor(preparedCheckout.amountMinor):formatUsd(preparedCheckout.amountMinor);
+    finalAmount.textContent="Total to pay: "+exact+" "+currency;
+    paymentContinue.textContent="Pay "+exact+" with "+(selectedProvider==="paystack"?"Paystack":"Flutterwave");
+    paymentContinue.disabled=false; return;
   }
+  if(currency==="NGN"){
+    const amount=checkoutStatus?.fxRate?convertMinorWithRate(subtotalMinor,checkoutStatus.fxRate):null;
+    if(amount===null){finalAmount.textContent="The NGN total is temporarily unavailable. Please refresh the payment options.";paymentContinue.disabled=true;paymentContinue.textContent="NGN total unavailable";return;}
+    const exact=formatNgnMinor(amount);finalAmount.textContent="Total to pay: "+exact+" NGN";
+    paymentContinue.textContent="Prepare Paystack — "+exact+" NGN";paymentContinue.disabled=checkoutStatus?.canSubmitOrder!==true;return;
+  }
+  if(currency==="USD"){
+    const exact=formatUsd(subtotalMinor);finalAmount.textContent="Total to pay: "+exact+" USD";
+    paymentContinue.textContent="Prepare Flutterwave checkout";paymentContinue.disabled=checkoutStatus?.canSubmitOrder!==true;return;
+  }
+  finalAmount.textContent="Select a payment method to see your total.";paymentContinue.disabled=true;
 }
 
 async function refreshCheckoutStatus() {
@@ -208,19 +240,20 @@ async function refreshCheckoutStatus() {
     const response = await fetch("/api/checkout-status?country=" + encodeURIComponent(currentCountryCode()), { headers: { Accept: "application/json" }, cache: "no-store" });
     if (!response.ok) throw new Error("Checkout status request failed");
     checkoutStatus = await response.json();
+    testModeBadge.hidden = checkoutStatus.testMode !== true;
+    resetPreparedCheckout();
     renderPaymentChoices();
     paymentStatus.textContent = checkoutStatus.canSubmitOrder === true
-      ? "Your details will be validated and the final total confirmed before secure payment."
-      : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
-    checkoutNote.textContent = checkoutStatus.enabled === true
-      ? "Payment providers are configured, but checkout remains disabled until server-side order creation, pricing, delivery, tax and payment verification tests pass."
-      : checkoutStatus.message;
+      ? "Enter your details, review the confirmed total, then continue to secure payment."
+      : "Payment is temporarily unavailable. Your bag is unchanged; please try again later.";
+    updateFinalAmount();
   } catch {
     checkoutStatus = null;
     providerOptions.textContent = "Payment availability could not be verified. No provider can be selected.";
     paymentCurrency.disabled = true;
     paymentContinue.disabled = true;
-    checkoutNote.textContent = "Checkout status could not be verified. Payment remains disabled.";
+    testModeBadge.hidden = true;
+    finalAmount.textContent = "Payment availability could not be verified. Please try again shortly.";
   }
 }
 
@@ -230,9 +263,11 @@ checkoutButton.addEventListener("click", async () => {
     await refreshCheckoutStatus();
   }
 });
-paymentCountry.addEventListener("change", refreshCheckoutStatus);
-paymentCurrency.addEventListener("change", updateFinalAmount);
+paymentCountry.addEventListener("change", () => { resetPreparedCheckout(); refreshCheckoutStatus(); });
+paymentCurrency.addEventListener("change", () => { resetPreparedCheckout(); updateFinalAmount(); });
+Object.values(customerFields).forEach((field) => field.addEventListener("input", resetPreparedCheckout));
 paymentContinue.addEventListener("click", async () => {
+  if(preparedCheckout){globalThis.location.assign(preparedCheckout.checkoutUrl);return;}
   if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !paymentCurrency.value) {
     paymentStatus.textContent = "Checkout is not enabled yet. No order or payment has been created.";
     return;
@@ -258,36 +293,25 @@ paymentContinue.addEventListener("click", async () => {
     return;
   }
   paymentContinue.disabled = true;
-  paymentStatus.textContent = "Validating your order and preparing secure checkout…";
+  paymentStatus.textContent = "Preparing your exact total and secure payment link…";
   try {
-    const response = await fetch("/api/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        customer,
-        items,
-        provider: selectedProvider,
-        currency: paymentCurrency.value,
-        idempotencyKey: globalThis.crypto.randomUUID()
-      })
-    });
-    const result = await response.json();
-    if (!response.ok || result.ok !== true || typeof result.checkoutUrl !== "string" ||
-        !/^https:\/\//i.test(result.checkoutUrl)) {
-      throw new Error(result.error || "checkout_request_failed");
-    }
-    globalThis.location.assign(result.checkoutUrl);
-  } catch (error) {
-    paymentStatus.textContent = error.message === "checkout_not_ready" || error.message === "order_creation_release_gate_closed"
-      ? "Checkout is not enabled yet. No payment was taken."
-      : "We could not prepare checkout. Your bag is unchanged; please try again later.";
-    paymentContinue.disabled = false;
+    const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},credentials:"same-origin",body:JSON.stringify({customer,items,provider:selectedProvider,currency:paymentCurrency.value,idempotencyKey:checkoutIdempotencyKey})});
+    const result=await response.json();
+    if(!response.ok||result.ok!==true||typeof result.checkoutUrl!=="string"||!/^https:\/\//i.test(result.checkoutUrl)||!Number.isSafeInteger(result.amountMinor)||result.currency!==paymentCurrency.value)throw new Error(result.error||"checkout_request_failed");
+    preparedCheckout={checkoutUrl:result.checkoutUrl,amountMinor:result.amountMinor,currency:result.currency};
+    const exact=result.currency==="NGN"?formatNgnMinor(result.amountMinor):formatUsd(result.amountMinor);
+    finalAmount.textContent="Total to pay: "+exact+" "+result.currency;
+    paymentContinue.textContent="Pay "+exact+" with "+(result.provider==="paystack"?"Paystack":"Flutterwave");
+    paymentContinue.disabled=false;
+    paymentStatus.textContent="Your exact total is confirmed. Continue to the secure payment page when ready.";
+  } catch(error) {
+    paymentStatus.textContent=error.message==="checkout_not_ready"||error.message==="order_creation_release_gate_closed"?"Payment is temporarily unavailable. No payment was taken.":"We could not prepare payment. Your bag is unchanged; please try again.";
+    paymentContinue.disabled=false;
   }
 });
 
 
-subscribeToCart((next) => { cart = next; render(); });
+subscribeToCart((next) => { cart = next; resetPreparedCheckout(); render(); });
 loadActiveProducts().then((items) => { catalogue = items; render(); });
 refreshCheckoutStatus();
 

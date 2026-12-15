@@ -181,15 +181,18 @@ const slug = new URLSearchParams(location.search).get("slug");
     }
     info.append(category, name, price);
     if (variants.length) info.append(optionLabel);
+    const deliveryNote = document.createElement("p");
+    deliveryNote.className = "store-delivery-note";
+    deliveryNote.textContent = "Free worldwide delivery · Pay in NGN (Paystack) or USD (Flutterwave)";
     const trust = document.createElement("ul");
     trust.className = "product-trust-badges";
     trust.setAttribute("aria-label", "Shopping information");
-    ["International shipping options", "Thoughtfully selected", "USD checkout coming soon"].forEach((label) => {
+    ["Thoughtfully selected", "Secure payment options"].forEach((label) => {
       const badge = document.createElement("li");
       badge.textContent = label;
       trust.append(badge);
     });
-    info.append(description, stock, add, trust);
+    info.append(description, stock, add, deliveryNote, trust);
     renderPrice();
     layout.append(visual, info);
     content.append(layout);

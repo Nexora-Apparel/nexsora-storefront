@@ -7,6 +7,19 @@ const routes = {
   "admin/policies": require("../lib/handlers/admin/policies"),
   "admin/reviews": require("../lib/handlers/admin/reviews"),
   "admin/orders": require("../lib/handlers/admin/orders"),
+  "admin/overview": require("../lib/handlers/admin/overview"),
+  "admin/email-notifications": require("../lib/handlers/admin/email-notifications"),
+  "admin/support": require("../lib/handlers/admin/support"),
+  "support-messages": require("../lib/handlers/support-messages"),
+  "admin/cj/connection": require("../lib/handlers/admin/cj/connection"),
+  "admin/database/identity": require("../lib/handlers/admin/database-identity"),
+  "admin/cj/catalog": require("../lib/handlers/admin/cj/catalog"),
+  "admin/cj/product": require("../lib/handlers/admin/cj/product"),
+  "admin/cj/mappings": require("../lib/handlers/admin/cj/mappings"),
+  "admin/cj/inventory/refresh": require("../lib/handlers/admin/cj/inventory-refresh"),
+  "admin/cj/shipping-quotes": require("../lib/handlers/admin/cj/shipping-quotes"),
+  "admin/cj/shipping-quotes/refresh": require("../lib/handlers/admin/cj/shipping-quotes-refresh"),
+  "assistant/fulfilment": require("../lib/handlers/assistant/fulfilment"),
   "admin/dsers/export": require("../lib/handlers/admin/dsers-export"),
   "admin/products": require("../lib/handlers/admin/products/index"),
   "admin/products/image": require("../lib/handlers/admin/products/image"),
@@ -89,6 +102,7 @@ module.exports = async (req, res) => {
     req.query = { ...(req.query || {}), id: productMatch[1] };
     handler = require("../lib/handlers/admin/products/[id]");
   }
+  console.info("[nexsora-api]", { route, method: req.method });
   if (!handler) return res.status(404).json({ ok: false, error: "route_not_found" });
   return handler(req, res);
 };

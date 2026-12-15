@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const {
-  initializePayment, verifyPayment, verifyPaystackWebhook, verifyPaystackWebhookHeaders, verifyFlutterwaveWebhook, getPaystackSignatureHeader, parseMajorAmountToMinor
+  initializePayment, verifyPayment, verifyPaystackWebhook, verifyPaystackWebhookHeaders, verifyFlutterwaveWebhook, getPaystackSignatureHeader, parseMajorAmountToMinor, parseFlutterwaveV3WebhookPayload
 } = require("../lib/payments/provider-adapters");
 
 const baseEnv = {
@@ -155,6 +155,32 @@ test("Paystack timestamped webhook signature rejects stale timestamps", () => {
   const header = "t=" + timestamp + ",v1=whk_test:" + signature;
   assert.equal(verifyPaystackWebhook(raw, header, { PAYSTACK_WEBHOOK_SECRET: secret }, timestamp), true);
   assert.equal(verifyPaystackWebhook(raw, header, { PAYSTACK_WEBHOOK_SECRET: secret }, timestamp + 301), false);
+});
+
+test("Flutterwave v3 parser accepts flat resend payload and normalizes txRef", () => {
+  const parsed = parseFlutterwaveV3WebhookPayload({
+    id: 10670051, txRef: "nxf-e97d4810679d40669ab53bdaf901ba72",
+    status: "successful", flwRef: "FLW-REF", amount: 14.99, currency: "USD"
+  });
+  assert.deepEqual(parsed, {
+    reference: "nxf-e97d4810679d40669ab53bdaf901ba72",
+    transactionId: "10670051"
+  });
+});
+
+test("Flutterwave v3 parser accepts documented nested charge.completed payload", () => {
+  assert.deepEqual(parseFlutterwaveV3WebhookPayload({
+    event: "charge.completed",
+    data: { id: 789, tx_ref: "nxf-test-12345678", status: "successful" }
+  }), { reference: "nxf-test-12345678", transactionId: "789" });
+});
+
+test("Flutterwave v3 parser rejects failed, unknown-event, malformed and incomplete payloads", () => {
+  assert.equal(parseFlutterwaveV3WebhookPayload({ id: 789, txRef: "nxf-test-12345678", status: "failed" }), null);
+  assert.equal(parseFlutterwaveV3WebhookPayload({ event: "transfer.completed", id: 789, txRef: "nxf-test-12345678", status: "successful" }), null);
+  assert.equal(parseFlutterwaveV3WebhookPayload({ id: "chg_Abc12345", txRef: "nxf-test-12345678", status: "successful" }), null);
+  assert.equal(parseFlutterwaveV3WebhookPayload({ id: 789, status: "successful" }), null);
+  assert.equal(parseFlutterwaveV3WebhookPayload(null), null);
 });
 
 test("Flutterwave webhook secret hash comparison is exact", () => {

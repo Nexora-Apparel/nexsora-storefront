@@ -42,6 +42,7 @@
         <a class="nav-item" href="#orders" data-view="orders">Orders & fulfilment</a>
         <a class="nav-item" href="#reviews" data-view="reviews">Reviews & ratings</a>
         <a class="nav-item" href="#messages" data-view="messages">Customer messages</a>
+        <a class="nav-item" href="#email-notifications" data-view="email-notifications">Email delivery</a>
         <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
         <a class="nav-item" href="#settings" data-view="settings">Store settings</a>
       </nav>
@@ -55,10 +56,10 @@
       <section class="view active" id="view-overview">
         <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
         <div class="metric-grid">
-          <article class="metric"><span>Live products</span><strong>—</strong><small>Awaiting database connection</small></article>
-          <article class="metric"><span>Orders</span><strong>—</strong><small>Verified orders awaiting fulfilment</small></article>
-          <article class="metric"><span>Reviews to answer</span><strong>—</strong><small>Customer review feed not connected</small></article>
-          <article class="metric"><span>Customer messages</span><strong>—</strong><small>Inbox not connected</small></article>
+          <article class="metric"><span>Live products</span><strong id="overview-live-products">—</strong><small id="overview-live-products-note">Loading catalogue status…</small></article>
+          <article class="metric"><span>Orders</span><strong id="overview-verified-orders">—</strong><small id="overview-verified-orders-note">Payment-verified orders</small></article>
+          <article class="metric"><span>Reviews to answer</span><strong id="overview-reviews-to-answer">—</strong><small id="overview-reviews-note">Pending or flagged submissions</small></article>
+          <article class="metric"><span>Customer messages</span><strong id="overview-customer-messages">—</strong><small id="overview-messages-note">Open support threads</small></article>
         </div>
         <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Store management</h2></div></div>
         <div class="quick-grid">
@@ -73,6 +74,20 @@
       <section class="view" id="view-products">
         <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2><p>Create and maintain product records, USD prices, stock and publication status.</p></div><button class="primary" id="add-product-button" type="button">＋ Add product</button></div>
         <div class="toolbar"><input id="product-search" type="search" placeholder="Search products"><select id="product-category"><option value="">All categories</option><option value="home">Home</option><option value="lifestyle">Lifestyle</option><option value="personal-care">Personal care</option></select><select id="product-status"><option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
+        <section class="verification-panel cj-catalog-panel" aria-labelledby="cj-catalog-title">
+          <strong id="cj-catalog-title">CJdropshipping catalogue</strong>
+          <p>Search CJ products by keyword and destination. Results are research only until you prepare and save a product as a private draft. Nothing is published or ordered automatically.</p>
+          <form id="cj-search-form" class="toolbar cj-search-form">
+            <input id="cj-search-query" type="search" minlength="2" maxlength="80" placeholder="Search CJ products (e.g. cabinet light)" required>
+            <select id="cj-search-country" aria-label="Destination country">
+              <option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AU">Australia</option><option value="CA">Canada</option>
+            </select>
+            <label>Max CJ price (USD)<input id="cj-search-max-price" type="number" min="0.01" max="10000" step="0.01" value="20"></label>
+            <button class="primary" id="cj-search-button" type="submit">Search CJ</button>
+          </form>
+          <p class="inline-status" id="cj-search-message" role="status" hidden></p>
+          <div id="cj-search-results" class="cj-search-results" aria-live="polite"><p class="table-empty">Search the CJ catalogue to inspect available products.</p></div>
+        </section>
         <div class="verification-panel dsers-panel"><strong>DSers sourcing & fulfilment</strong><p>Export your catalogue to DSers, map each product SKU to its supplier and warehouse, then export eligible paid orders for manual review and fulfilment in DSers.</p><div class="editor-actions"><a class="secondary" href="/api/admin/dsers/export?type=products">Download product CSV</a><a class="secondary" href="/api/admin/dsers/export?type=orders">Download paid-order CSV</a></div><small>Order exports include only payment-verified orders with complete delivery details. Review shipping method, warehouse and address in DSers before placing supplier orders.</small></div>
         <p class="inline-status" id="product-status-message" role="status" hidden></p>
         <div class="product-table-wrap"><table class="product-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead><tbody id="product-rows"><tr><td colspan="6">Loading catalogue…</td></tr></tbody></table></div>
@@ -99,9 +114,34 @@
               <button class="secondary" id="add-variant-button" type="button">+ Add variant</button>
             </div>
           </section>
+          <section class="variant-editor-panel cj-link-editor" id="cj-link-editor" hidden aria-labelledby="cj-link-title">
+            <strong id="cj-link-title">Connect this product to CJdropshipping</strong>
+            <p>Use this for an existing NEXSORA product. Load the CJ product, then map every NEXSORA variant to one exact CJ variant. The mapping remains pending until stock and destination shipping are verified.</p>
+            <div class="editor-grid">
+              <label>CJ product ID or product SKU<input id="cj-link-identifier" maxlength="100" placeholder="CJ product ID or SKU"></label>
+              <label>Destination country<select id="cj-link-country"><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AU">Australia</option><option value="CA">Canada</option></select></label>
+            </div>
+            <div class="editor-actions"><button class="secondary" id="cj-load-variants" type="button">Load CJ variants</button></div>
+            <p class="inline-status" id="cj-link-message" role="status" hidden></p>
+            <div id="cj-variant-map-rows" class="cj-search-results"></div>
+            <div class="editor-actions"><button class="primary" id="cj-save-mapping" type="button" disabled>Save pending mapping</button></div>
+          </section>
+          <section class="variant-editor-panel cj-inventory-panel" id="cj-inventory-panel" hidden aria-labelledby="cj-inventory-title">
+            <div class="editor-heading"><div><strong id="cj-inventory-title">CJ inventory verification</strong><p>Live inventory is split by source. Only positive CJ-managed warehouse stock is dispatchable; factory inventory is not counted as ready stock.</p></div><button class="secondary" id="cj-refresh-inventory" type="button">Refresh CJ inventory</button></div>
+            <p class="inline-status" id="cj-inventory-message" role="status" hidden></p>
+            <div id="cj-inventory-results" class="cj-search-results"><p class="table-empty">Refresh inventory to check this mapped CJ variant.</p></div>
+          </section>
+          <section class="variant-editor-panel cj-shipping-quotes-panel" id="cj-shipping-quotes-panel" hidden aria-labelledby="cj-shipping-quotes-title">
+            <div class="editor-heading"><div><strong id="cj-shipping-quotes-title">Destination shipping quotes</strong><p>Saved CJ estimates for this exact supplier variant. These are internal fulfilment costs; customer delivery remains free.</p></div><div class="button-row"><button class="secondary" id="cj-refresh-shipping-quotes" type="button">Refresh live CJ rates</button><button class="secondary" id="cj-reload-shipping-quotes" type="button">Reload saved quotes</button></div></div>
+            <p class="inline-status" id="cj-shipping-quotes-message" role="status" hidden></p>
+            <div id="cj-shipping-quotes-results" class="cj-search-results"><p class="table-empty">Loading saved destination quotes…</p></div>
+            <small>Rates are estimates, expire after 24 hours and may change with stock, postcode, parcel dimensions and supplier availability. No supplier order is placed from this panel.</small>
+          </section>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
             <strong>Product image</strong>
+            <p id="saved-product-image-status" class="saved-product-image-status" hidden>Currently saved image</p>
+            <img id="saved-product-image-preview" class="saved-product-image-preview" alt="" hidden>
             <p>Upload a JPEG, PNG or WebP image up to 3 MB. Only upload images you own or are authorised to use.</p>
             <label class="full-label">Choose image<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
             <div class="editor-grid">
@@ -139,8 +179,32 @@
       </section>
 
       <section class="view" id="view-messages">
-        <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>A shared inbox for customer enquiries and order support.</p></div></div>
-        <div class="empty-state"><span>✉</span><h3>Customer inbox awaiting connection</h3><p>The inbox will support customer identity and order context, message history, status, internal notes and replies. Email or WhatsApp replies will be sent only after the relevant channel is configured and verified.</p></div>
+        <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>Website enquiries are stored in the owner inbox. Replies are drafted here and sent manually through your email account.</p></div></div>
+        <div class="toolbar support-toolbar">
+          <input id="support-search" type="search" placeholder="Search name, email or subject">
+          <select id="support-status"><option value="all">All messages</option><option value="open">Open</option><option value="waiting">Waiting for customer</option><option value="closed">Closed</option></select>
+          <button class="secondary" id="refresh-support" type="button">Refresh inbox</button>
+        </div>
+        <p class="inline-status" id="support-message" role="status" hidden></p>
+        <div class="support-layout">
+          <div class="support-thread-list" id="support-thread-list"><div class="empty-state"><h3>Loading inbox…</h3></div></div>
+          <section class="support-thread-detail" id="support-thread-detail">
+            <div class="empty-state" id="support-thread-empty"><span>✉</span><h3>Select a customer message</h3><p>Choose a thread to read its history and prepare a reply.</p></div>
+            <div id="support-thread-content" hidden>
+              <div class="support-thread-heading">
+                <div><h3 id="support-thread-title"></h3><p id="support-thread-meta"></p></div>
+                <label>Status<select id="support-thread-status"><option value="open">Open</option><option value="waiting">Waiting for customer</option><option value="closed">Closed</option></select></label>
+              </div>
+              <div class="support-message-list" id="support-message-list"></div>
+              <form id="support-reply-form" class="support-reply-form">
+                <label for="support-reply-body">Reply draft</label>
+                <textarea id="support-reply-body" rows="5" maxlength="4000" required placeholder="Write a response to the customer…"></textarea>
+                <p class="policy-editor-note">Saving a reply does not send it. Open the prepared email, send it from your email account, then mark it as sent here.</p>
+                <button class="primary" type="submit" id="support-save-reply">Save reply draft</button>
+              </form>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="view" id="view-trust">
@@ -160,9 +224,22 @@
           <div class="editor-actions"><button class="primary" id="save-policy-button" type="submit">Save policy</button></div>
         </form>
         <div class="trust-grid">
-          <article><span>01</span><h3>Payment transparency</h3><p>Checkout remains disabled until Paystack USD acceptance and settlement are verified.</p><em>Verification pending</em></article>
+          <article><span>01</span><h3>Payment transparency</h3><p>Preview checkout is available in Test Mode through Paystack (NGN) and Flutterwave (USD). Production checkout remains disabled pending live merchant, settlement and release verification.</p><em>Verification pending</em></article>
           <article><span>02</span><h3>Genuine customer ratings</h3><p>Only authentic customer submissions can contribute to public product ratings.</p><em>Review system not connected</em></article>
         </div>
+      </section>
+
+      <section class="view" id="view-email-notifications">
+        <div class="section-heading"><div><p class="eyebrow">TRANSACTIONAL EMAIL</p><h2>Email delivery exceptions</h2><p>Read-only monitoring for order confirmations, shipment updates and delivery notifications. This view never sends or retries an email.</p></div><button class="secondary" id="refresh-email-notifications" type="button">Refresh</button></div>
+        <div class="metric-grid">
+          <article class="metric"><span>Uncertain delivery</span><strong id="email-uncertain-count">—</strong><small>Provider outcome needs manual verification</small></article>
+          <article class="metric"><span>Failed</span><strong id="email-failed-count">—</strong><small>Retryable if still eligible</small></article>
+          <article class="metric"><span>Pending</span><strong id="email-retryable-count">—</strong><small>Waiting for an eligible retry</small></article>
+          <article class="metric"><span>Automatic sending</span><strong>Off</strong><small>Requires production release gates</small></article>
+        </div>
+        <p class="inline-status" id="email-notifications-message" role="status">Loading email delivery records…</p>
+        <div class="product-table-wrap"><table class="product-table"><thead><tr><th>Order</th><th>Event</th><th>State</th><th>Attempts</th><th>Last updated</th><th>Last error</th></tr></thead><tbody id="email-notification-rows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+        <div class="verification-panel"><strong>Important: uncertain does not mean failed</strong><p>An email left in “sending” beyond the provider idempotency window may already have been accepted by the email provider. Do not resend it blindly. Verify the provider's delivery record first; only then decide on a manual recovery. This monitor does not change notification records.</p></div>
       </section>
 
       <section class="view" id="view-settings">
@@ -177,8 +254,22 @@
           <p class="inline-status" id="homepage-media-message" role="status" hidden></p>
           <div class="editor-actions"><button class="primary" id="save-homepage-media" type="submit">Save homepage images</button></div>
         </form>
+        <div class="section-heading"><div><p class="eyebrow">PUBLIC PROFILES</p><h2>Social links</h2><p>Manage the social profile URLs shown in the public website footer. Leave a field empty to hide that social link.</p></div></div>
+        <form class="product-editor" id="social-links-form">
+          <div class="editor-grid">
+            <label>Instagram profile URL<input name="instagram" type="url" inputmode="url" maxlength="2048" placeholder="https://www.instagram.com/your-account/"></label>
+            <label>TikTok profile URL<input name="tiktok" type="url" inputmode="url" maxlength="2048" placeholder="https://www.tiktok.com/@your-account"></label>
+            <label>Facebook page URL<input name="facebook" type="url" inputmode="url" maxlength="2048" placeholder="https://www.facebook.com/your-page"></label>
+            <label>YouTube channel URL<input name="youtube" type="url" inputmode="url" maxlength="2048" placeholder="https://www.youtube.com/@your-channel"></label>
+            <label>X profile URL<input name="x" type="url" inputmode="url" maxlength="2048" placeholder="https://x.com/your-account"></label>
+            <label>LinkedIn page URL<input name="linkedin" type="url" inputmode="url" maxlength="2048" placeholder="https://www.linkedin.com/company/your-page"></label>
+            <label>Pinterest profile URL<input name="pinterest" type="url" inputmode="url" maxlength="2048" placeholder="https://www.pinterest.com/your-account/"></label>
+          </div>
+          <p class="inline-status" id="social-links-message" role="status" hidden></p>
+          <div class="editor-actions"><button class="primary" id="save-social-links" type="submit">Save social links</button></div>
+        </form>
         <div class="section-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>Store settings</h2><p>Core store configuration and owner access.</p></div></div>
-        <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Active · protected server-side sessions</span></div><div><strong>Payment status</strong><span>Checkout disabled pending Paystack USD verification</span></div></div>
+        <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Active · protected server-side sessions</span></div><div><strong>Payment status</strong><span>Preview Test Mode active · Production disabled pending release verification</span></div></div>
       </section>
       <footer> NEXSORA STORE MANAGER <span>Private owner tools · Never share admin credentials</span></footer>
     </main>

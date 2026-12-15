@@ -19,9 +19,21 @@
     .faq-item p{font-size:13px;line-height:1.85;color:#555950;margin:0}
     .faq-item a,.faq-contact a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
     .faq-contact{margin-top:34px;padding:24px;background:#e9ebe4;border-radius:8px;font-size:13px;line-height:1.8}
-    @media(max-width:600px){.faq-page{padding-top:54px}.faq-item{padding:17px}}
+    .support-form{display:grid;gap:14px;margin-top:22px;padding-top:20px;border-top:1px solid #d4d9d0}
+    .support-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .support-form label{display:grid;gap:6px;font-weight:600;font-size:12px}
+    .support-form input,.support-form textarea{width:100%;padding:11px;border:1px solid #cbd1c7;border-radius:5px;background:#fff;font:inherit;font-weight:400}
+    .support-form textarea{min-height:120px;resize:vertical}
+    .support-form button{justify-self:start;border:0;border-radius:4px;padding:12px 18px;background:#14261c;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+    .support-form button:disabled{opacity:.6;cursor:wait}
+    .support-form-status{margin:0;font-size:12px}
+    .support-honeypot{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+    @media(max-width:600px){.faq-page{padding-top:54px}.faq-item{padding:17px}.support-form-grid{grid-template-columns:1fr}}
   </style>
   <script type="module" src="/src/navigation.js"></script>
+  <script type="module" src="/src/lib/social-links.js"></script>
+  <script type="module" src="/src/support-form.js"></script>
+  <script type="module" src="/src/faq-checkout-status.js"></script>
 </head>
 <body>
   <div class="announcement">CUSTOMER CARE <span>·</span> NEXSORA</div>
@@ -52,9 +64,9 @@
     <section class="faq-group" aria-labelledby="orders-heading">
       <h2 id="orders-heading">Orders & payment</h2>
       <div class="faq-list">
-        <article class="faq-item"><h3>Can I place an order on the website now?</h3><p>Online checkout is not currently enabled on this store preview. We will open ordering after payment processing and fulfilment arrangements have been confirmed. Please do not send payment to an unofficial account or place an order through an unverified link.</p></article>
-        <article class="faq-item"><h3>Which payment methods do you accept?</h3><p>Payment options have not yet been activated for customer checkout. Available methods and the currency to be charged will be shown clearly before orders open. Never share your card PIN, password, one-time passcode or full card security details with anyone claiming to be NEXSORA support.</p></article>
-        <article class="faq-item"><h3>Will I receive an order confirmation?</h3><p>Once ordering is active, customers should receive an order confirmation through the contact details supplied at checkout. If you have placed an order and cannot find its confirmation, contact us with the email address used and any available order reference. Do not send payment-card details.</p></article>
+        <article class="faq-item"><h3>Can I place an order on the website now?</h3><p id="faq-order-status">Online checkout availability is checked for this store environment. Please do not send payment to an unofficial account or place an order through an unverified link.</p></article>
+        <article class="faq-item"><h3>Which payment methods do you accept?</h3><p id="faq-payment-status">Available payment methods and the currency to be charged will be shown clearly before payment. Never share your card PIN, password, one-time passcode or full card security details with anyone claiming to be NEXSORA support.</p></article>
+        <article class="faq-item"><h3>Will I receive an order confirmation?</h3><p id="faq-confirmation-status">Order confirmation availability depends on the active store email settings. If you have placed an order and cannot find its confirmation, contact us with the email address used and any available order reference. Do not send payment-card details.</p></article>
         <article class="faq-item"><h3>Can I change or cancel an order?</h3><p>Contact us as soon as possible with your order number and the change you need. We will check whether the order has already entered fulfilment. Changes or cancellations may not be possible after dispatch, but your rights under applicable consumer law remain unaffected.</p></article>
       </div>
     </section>
@@ -64,7 +76,7 @@
       <div class="faq-list">
         <article class="faq-item"><h3>Is delivery free?</h3><p>Yes. NEXSORA offers free delivery, so customers will not be charged a separate delivery fee where the selected product can be shipped to their destination.</p></article>
         <article class="faq-item"><h3>Do you deliver internationally?</h3><p>We aim to serve customers in the United States, Europe, Australia, Africa and other international markets. However, delivery depends on the product, destination and available supplier or carrier service. Not every product can be shipped to every country or address. Confirm availability before purchase.</p></article>
-        <article class="faq-item"><h3>How long will delivery take?</h3><p>Delivery estimates vary by product, destination, fulfilment location and carrier. Any estimate shown for an item is an estimate, not a guaranteed arrival date unless we expressly confirm otherwise. Processing, dispatch and transit are separate stages.</p></article>
+        <article class="faq-item"><h3>How long will delivery take?</h3><p>Our standard delivery estimate is 1–14 days. This is an estimate, not a guaranteed arrival date. Actual delivery may take longer depending on the destination, supplier processing, transport, customs, carrier capacity, weather, public holidays or other delays. Any product- or destination-specific estimate shown before purchase takes precedence. Processing, dispatch and transit are separate stages.</p></article>
         <article class="faq-item"><h3>Will I receive a tracking number?</h3><p>Where tracking is available for your shipment, we will share the tracking details after they are provided by the fulfilment partner or carrier. Tracking updates may take time to appear while a parcel moves between facilities or is processed by customs.</p></article>
         <article class="faq-item"><h3>Will I have to pay customs duty or import taxes?</h3><p>Possibly. Your destination country may charge import duties, taxes or customs-clearance fees. These are separate from NEXSORA's free-delivery offer. Any applicable charges and who is responsible for paying them will be communicated before purchase where required by law.</p></article>
         <article class="faq-item"><h3>What if my parcel is late, lost or tracking stops updating?</h3><p>Contact us with your order number and tracking reference. We will review the available carrier and fulfilment information and explain the next steps. Customs checks, carrier disruption, weather and public holidays can affect delivery progress.</p></article>
@@ -76,7 +88,7 @@
       <div class="faq-list">
         <article class="faq-item"><h3>What if my item arrives damaged, faulty or incorrect?</h3><p>Contact NEXSORA promptly with your order number, a description of the issue and clear photos where relevant. We will review the details and explain the available next steps and remedies under our policy and applicable consumer law.</p></article>
         <article class="faq-item"><h3>How do I return an item?</h3><p>Contact NEXSORA before sending anything back. We will review your request and provide the correct return procedure and destination. Do not send an item directly to a supplier or warehouse without our instructions.</p></article>
-        <article class="faq-item"><h3>Who pays for return shipping?</h3><p>For returns approved by NEXSORA, we will arrange or cover reasonable return shipping and explain how to send the item. Please wait for our instructions before paying for or arranging a return yourself.</p></article>
+        <article class="faq-item"><h3>Who pays for return shipping?</h3><p>For returns approved by NEXSORA, customers are responsible for return shipping costs unless applicable consumer law requires NEXSORA to cover them or NEXSORA confirms a different arrangement in writing. Please contact us and wait for return instructions before sending an item.</p></article>
         <article class="faq-item"><h3>How long do I have to request a return or refund?</h3><p>Our current customer-service request period is 30 days from delivery. This does not reduce or replace any longer cancellation, return, repair, replacement or refund rights provided by the consumer laws that apply to you.</p></article>
         <article class="faq-item"><h3>How long does a refund take?</h3><p>If a refund is approved, we will confirm the amount and refund method. Where supported, refunds are generally sent to the original payment method. The time for funds to appear depends on the payment provider or bank.</p></article>
       </div>
@@ -91,7 +103,17 @@
       </div>
     </section>
 
-    <section class="faq-contact"><strong>Still have a question?</strong><br>Send the product name, page link or order reference to <a href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>, or <a href="https://wa.me/message/A5TPV2TKDRZVG1" target="_blank" rel="noopener noreferrer">contact us on WhatsApp</a>. Never send passwords, card PINs or one-time codes.</section>
+    <section class="faq-contact"><strong>Still have a question?</strong><br>Send the product name, page link or order reference to <a href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>, or <a href="https://wa.me/message/A5TPV2TKDRZVG1" target="_blank" rel="noopener noreferrer">contact us on WhatsApp</a>. Never send passwords, card PINs or one-time codes.
+      <form id="support-form" class="support-form">
+        <div class="support-form-grid"><label>Your name<input name="name" autocomplete="name" maxlength="80" required></label><label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div>
+        <label>Subject<input name="subject" maxlength="120" required></label>
+        <label>Message<textarea name="message" minlength="20" maxlength="4000" required placeholder="Tell us how we can help. Include an order number if relevant."></textarea></label>
+        <label class="support-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="support-form-status">By sending this message, you agree that NEXSORA may use your contact details and message to respond. Read our <a href="/policies/#privacy">Privacy Notice</a>.</p>
+        <button type="submit" id="support-submit">Send message</button>
+        <p class="support-form-status" id="support-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
   <footer class="site-footer">
   <div class="footer-main">
@@ -117,8 +139,8 @@
       <a href="/faq/">FAQs</a>
     </nav>
   </div>
-  <div class="footer-bottom">
-    <p class="footer-payments">USD ($) pricing <span aria-hidden="true">•</span> International checkout coming soon</p>
+  <nav class="footer-socials" id="footer-socials" aria-label="Follow NEXSORA" hidden></nav><div class="footer-bottom">
+    <p class="footer-payments">Free worldwide delivery · Pay in NGN (Paystack) or USD (Flutterwave)</p>
     <p class="footer-copyright">© 2026 NEXSORA. All rights reserved.</p>
   </div>
 </footer>

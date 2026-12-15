@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/src/styles/storefront.css"><link rel="stylesheet" href="/src/styles/catalogue.css">
 <script type="module" src="/src/cart-page.js"></script>
   <script type="module" src="/src/navigation.js"></script>
+  <script type="module" src="/src/lib/social-links.js"></script>
 </head>
 <body>
 <div class="announcement">Thoughtful finds for everyday living <span aria-hidden="true">✳</span> Made for your everyday</div>
@@ -20,14 +21,16 @@
 <div class="cart-heading"><p class="eyebrow">YOUR SELECTION</p><h1>Your shopping bag.</h1></div>
 <div id="cart-lines" class="cart-lines"></div>
 <section id="cart-empty" class="catalogue-empty" hidden><span class="empty-mark">N.</span><p class="eyebrow">A LITTLE SPACE FOR SOMETHING USEFUL</p><h2>Your bag is<br><em>currently empty.</em></h2><p>Explore the collection to find something that makes everyday living a little better.</p><a class="primary-link" href="/shop/">Explore the collection <span aria-hidden="true">↗</span></a></section>
-<aside id="cart-summary" class="cart-summary" hidden><div><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div><p>Shipping and applicable taxes are calculated after delivery details are available.</p><button id="checkout-button" class="primary-link" type="button">Choose payment method</button><p id="checkout-note" class="checkout-note" aria-live="polite">Payment options can be reviewed here. Payments are not yet enabled.</p></aside>
+<aside id="cart-summary" class="cart-summary" hidden><div><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div><p class="store-delivery-note">Free worldwide delivery · Pay in NGN (Paystack) or USD (Flutterwave)</p><button id="checkout-button" class="primary-link" type="button">Choose payment method</button></aside>
 </main>
 <dialog id="payment-method-dialog" class="payment-dialog" aria-labelledby="payment-dialog-title">
   <form method="dialog" class="payment-dialog-panel">
     <button class="payment-dialog-close" type="submit" aria-label="Close">×</button>
     <p class="eyebrow">SECURE CHECKOUT</p>
     <h2 id="payment-dialog-title">Choose your payment method</h2>
+    <span id="test-mode-badge" class="test-mode-badge" hidden>TEST MODE</span>
     <p class="payment-dialog-intro">Choose either available provider. The recommendation is guidance only; it does not restrict your choice.</p>
+    <p class="store-delivery-note">Free worldwide delivery · Pay in NGN (Paystack) or USD (Flutterwave)</p>
     <section class="checkout-customer-details" aria-labelledby="customer-details-title">
       <p class="eyebrow">DELIVERY DETAILS</p>
       <h3 id="customer-details-title">Where should we send your order?</h3>
@@ -51,8 +54,8 @@
     <label class="payment-currency-label" for="payment-currency">Payment currency</label>
     <select id="payment-currency" disabled><option value="">Select a provider first</option></select>
     <p id="payment-final-amount" class="payment-final-amount">Final amount will be confirmed before payment.</p>
-    <p id="payment-dialog-status" class="payment-dialog-status" role="status">Payments are disabled while checkout integration is being completed.</p>
-    <button id="payment-continue" class="primary-link payment-continue" type="button" disabled>Continue — Coming Soon</button>
+    <p id="payment-dialog-status" class="payment-dialog-status" role="status">Enter your delivery details to prepare secure payment.</p>
+    <button id="payment-continue" class="primary-link payment-continue" type="button" disabled>Prepare secure payment</button>
   </form>
 </dialog>
 <footer class="site-footer">
@@ -79,8 +82,8 @@
       <a href="/faq/">FAQs</a>
     </nav>
   </div>
-  <div class="footer-bottom">
-    <p class="footer-payments">USD ($) pricing <span aria-hidden="true">•</span> International checkout coming soon</p>
+  <nav class="footer-socials" id="footer-socials" aria-label="Follow NEXSORA" hidden></nav><div class="footer-bottom">
+    <p class="footer-payments">Free worldwide delivery · Pay in NGN (Paystack) or USD (Flutterwave)</p>
     <p class="footer-copyright">© 2026 NEXSORA. All rights reserved.</p>
   </div>
 </footer>
