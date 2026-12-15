@@ -9,7 +9,7 @@ BASELINE_COMMIT="e54387c3775ba14ef1b2128878d176aa454e5feb"
 
 cd "$ROOT"
 
-mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\\n' | sort)
+mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
 if [[ "${#MIGRATIONS[@]}" -ne 19 ]]; then
   echo "Expected exactly 19 ordered migrations; found ${#MIGRATIONS[@]}." >&2
