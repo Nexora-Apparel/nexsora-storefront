@@ -209,3 +209,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .order-attention-flags ul{margin:0;padding-left:18px}
 .order-attention-flags li+li{margin-top:3px}
 @media(max-width:700px){.order-attention-toggle{flex:1 1 100%;min-width:0!important}}
+
+
+/* CJ catalogue research and pending variant mapping */
+.cj-catalog-panel{margin:18px 0 22px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:9px}
+.cj-catalog-panel>p{font-size:12px;color:var(--muted);line-height:1.6;max-width:900px}
+.cj-search-form{display:grid;grid-template-columns:minmax(180px,1fr) 160px 170px auto;gap:9px;align-items:end;margin:15px 0}
+.cj-search-form label{display:grid;gap:6px;color:var(--muted);font-size:11px}
+.cj-search-results{display:grid;gap:9px;margin-top:12px}
+.cj-result-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:8px}
+.cj-result-card strong{display:block;font-size:13px}
+.cj-result-card small{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:5px}
+.cj-result-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;color:#67675e;font-size:11px}
+.cj-result-card button{white-space:nowrap}
+.cj-result-card button:disabled{opacity:.6;cursor:wait}
+.cj-link-editor{margin:18px 0;padding:18px;border:1px solid #d8d8ce;border-radius:9px;background:#f7f7f2}
+.cj-link-editor>strong{font:700 14px Manrope,sans-serif}
+.cj-link-editor>p{font-size:12px;line-height:1.6;color:var(--muted)}
+.cj-map-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.cj-map-row strong{font-size:12px}
+.cj-map-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.cj-map-row label{display:grid;gap:5px;color:var(--muted);font-size:11px}
+@media(max-width:760px){.cj-search-form{grid-template-columns:1fr 1fr}.cj-search-form input[type=search]{grid-column:1/-1}.cj-result-card{grid-template-columns:1fr}.cj-result-card button{width:100%}}
+@media(max-width:700px){.cj-map-row{grid-template-columns:1fr}}
