@@ -7,11 +7,11 @@
   <meta name="theme-color" content="#171714">
   <title>Store Manager — NEXSORA</title>
   <link rel="stylesheet" href="/admin/admin.css">
-  <script type="module" src="/admin/admin.js?v=20261214-9"></script>
+  <script type="module" src="/admin/admin.js"></script>
 </head>
 <body>
   <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
-    <form class="auth-card" id="login-form" onsubmit="return false">
+    <form class="auth-card" id="login-form">
       <a class="brand auth-brand" href="/"><span class="brand-mark">N</span><span>NEXSORA <small>STORE MANAGER</small></span></a>
       <p class="eyebrow">PRIVATE OWNER ACCESS</p><h1 id="auth-title">Sign in to your store</h1>
       <p class="auth-copy">Use the owner account created during secure setup.</p>
@@ -125,17 +125,6 @@
             <div id="cj-variant-map-rows" class="cj-search-results"></div>
             <div class="editor-actions"><button class="primary" id="cj-save-mapping" type="button" disabled>Save pending mapping</button></div>
           </section>
-          <section class="variant-editor-panel cj-inventory-panel" id="cj-inventory-panel" hidden aria-labelledby="cj-inventory-title">
-            <div class="editor-heading"><div><strong id="cj-inventory-title">CJ inventory verification</strong><p>Live inventory is split by source. Only positive CJ-managed warehouse stock is dispatchable; factory inventory is not counted as ready stock.</p></div><button class="secondary" id="cj-refresh-inventory" type="button">Refresh CJ inventory</button></div>
-            <p class="inline-status" id="cj-inventory-message" role="status" hidden></p>
-            <div id="cj-inventory-results" class="cj-search-results"><p class="table-empty">Refresh inventory to check this mapped CJ variant.</p></div>
-          </section>
-          <section class="variant-editor-panel cj-shipping-quotes-panel" id="cj-shipping-quotes-panel" hidden aria-labelledby="cj-shipping-quotes-title">
-            <div class="editor-heading"><div><strong id="cj-shipping-quotes-title">Destination shipping quotes</strong><p>Saved CJ estimates for this exact supplier variant. These are internal fulfilment costs; customer delivery remains free.</p></div><div class="button-row"><button class="secondary" id="cj-refresh-shipping-quotes" type="button">Refresh live CJ rates</button><button class="secondary" id="cj-reload-shipping-quotes" type="button">Reload saved quotes</button></div></div>
-            <p class="inline-status" id="cj-shipping-quotes-message" role="status" hidden></p>
-            <div id="cj-shipping-quotes-results" class="cj-search-results"><p class="table-empty">Loading saved destination quotes…</p></div>
-            <small>Rates are estimates, expire after 24 hours and may change with stock, postcode, parcel dimensions and supplier availability. No supplier order is placed from this panel.</small>
-          </section>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
             <strong>Product image</strong>
@@ -234,6 +223,5 @@
       <footer> NEXSORA STORE MANAGER <span>Private owner tools · Never share admin credentials</span></footer>
     </main>
   </div>
-  
 </body>
 </html>
