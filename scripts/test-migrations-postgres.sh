@@ -187,6 +187,10 @@ BEGIN
     WHERE policy_key='terms' AND is_published=true
       AND position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
   ) THEN RAISE EXCEPTION '0019 failed: terms must disclose no store-added FX markup or checkout tax charges'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key IN ('shipping','terms') AND body ~* '(free delivery|delivery fee)'
+  ) THEN RAISE EXCEPTION '0019 failed: delivery pricing must not be mentioned in policy defaults'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
   ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
