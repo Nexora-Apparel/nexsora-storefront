@@ -13,7 +13,7 @@ Our standard delivery estimate is 1–14 days. Actual delivery may take longer d
 
 Some orders are processed and dispatched by an external supplier or fulfilment partner. Processing, dispatch and transit are separate stages. Where tracking is available, NEXSORA will share the tracking details once they have been provided.
 
-Depending on the destination country's rules, an order may be subject to import duties, taxes or customs-clearance charges. These charges are imposed by destination authorities and are not fees collected by NEXSORA. Any applicable charges and responsibility for payment will be communicated before purchase where required by law.
+Depending on the destination country's rules, an order may be subject to import duties, taxes or customs-clearance charges. These charges are imposed by destination authorities and are not collected by NEXSORA. Any applicable charges and responsibility for payment will be communicated before purchase where required by law.
 
 If your order is delayed, appears to be lost, arrives damaged, or its tracking information stops updating, contact NEXSORA and include your order number. We will review the available order and carrier information and advise you on the next steps.
 
