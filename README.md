@@ -55,13 +55,15 @@ The server-side payment paths include provider initialization, callbacks/webhook
 
 ## Current deployment links
 
-Current READY Production deployment from `main`:
+Current READY build from the Production `main` branch (Vercel Preview target; **not yet promoted to Production**):
 - Storefront: https://nexsora-storefront-git-main-nexora-apparel.vercel.app/
 - Existing Store Manager: https://nexsora-storefront-git-main-nexora-apparel.vercel.app/admin/
 - Source commit: `e54387c3775ba14ef1b2128878d176aa454e5feb`.
 
-**Custom-domain status:** `shopnexsora.store` and `www.shopnexsora.store` have not been cut over to this deployment; they still resolve to the legacy Coming Soon deployment. Do not advertise the custom domain as the live storefront until the approved domain cutover is completed.
+**Active Production target:** Vercel still identifies the older Coming Soon deployment as the project's Production deployment. The `main` branch build above is READY but has only its Git-branch Preview alias; it is not serving the Production aliases yet.
 
-**Checkout status:** Production checkout, order creation, Paystack and Flutterwave activation remain disabled. This deployment is not yet accepting live customer orders.
+**Custom-domain status:** `shopnexsora.store` is verified and attached to this Vercel project. `www.shopnexsora.store` is verified and configured to redirect to the apex with HTTP 308. Both currently route through the older Production target. The remaining cutover is a controlled promotion of the reviewed `main` build to Vercel Production; no DNS change is currently required.
+
+**Checkout status:** Production checkout, order creation, Paystack and Flutterwave activation remain disabled. The store must not accept live customer orders until the release checks and production promotion are complete.
 
 Preview URLs are temporary and must be taken from the latest Vercel deployment record. Do not reuse historical Preview URLs from older commits.
