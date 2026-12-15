@@ -1948,3 +1948,12 @@ Updated: 2026-12-12
 - A live Preview page inspection caught duplicated sentence content in the delivery FAQ introduced during the 1–14 day wording edit. Replaced it with one concise, non-guaranteed delivery estimate and delay qualification.
 - The same inspection found the FAQ's return-shipping answer contradicted the published Returns policy. Corrected it to state that customers pay approved-return shipping unless mandatory consumer law or a separate written NEXSORA arrangement says otherwise.
 - Added regression assertions for both delivery and returns wording. The previous Preview deployment is superseded; the newest branch head must pass CI and receive its own READY Preview before runtime verification.
+
+## 2026-12-15 — Delivery policy regression suite and Preview verification
+
+- GitHub Actions run #920 (49495863359) completed successfully on code commit 1e4df4e7513c554a2ec3e49e08aa41fa45176e22: syntax/import validation passed, the complete Node suite passed 124/124 tests, and the ephemeral PostgreSQL 18 migration rehearsal passed.
+- The migration runner verified migration 0019 against exact Git blob SHA 3850d686caab675dfa9ed3350eca94ceabf46775; the ordered migration chain and all postconditions passed, including the 1–14 day Shipping policy requirement.
+- Fresh Preview deployment for that code commit is READY: https://nexsora-storefront-gb2h5a5i3-nexora-apparel.vercel.app.
+- Runtime HTTP checks on that exact deployment confirmed: five policies returned; Shipping policy states 1–14 days and contains no 1–7 day estimate; FAQ states 1–14 days once, has no duplicated delivery sentence, and correctly states customer-paid approved-return shipping; the policy API's Returns text matches the FAQ.
+- Checkout status remains Preview sandbox/test mode only. No order, real payment or email was created/sent.
+- Production database, owner account, live payment/email flags, custom-domain aliases, Cloudflare DNS and Neon backups remain unchanged.
