@@ -69,7 +69,7 @@ We make reasonable efforts to ensure that product descriptions, images, specific
 
 If a material change affects an order, NEXSORA will contact you and explain the available options. Products remain subject to availability and destination-level delivery eligibility.
 
-The prices shown at checkout are the amounts charged by NEXSORA for the order. Under the current pricing configuration, NEXSORA does not add a foreign-exchange markup or store-applied checkout tax. Where currency conversion is required, the applicable rate and final charge currency will be shown before payment. A bank or payment provider may independently apply charges outside NEXSORA's control. Import duties, customs taxes or clearance charges imposed by destination authorities may apply as described in the Shipping & Delivery policy; these are not delivery fees charged by NEXSORA.
+The prices shown at checkout are the amounts charged by NEXSORA for the order. Under the current pricing configuration, NEXSORA does not add a foreign-exchange markup or store-applied checkout tax. Where currency conversion is required, the applicable rate and final charge currency will be shown before payment. A bank or payment provider may independently apply charges outside NEXSORA's control. Import duties, customs taxes or clearance charges imposed by destination authorities may apply as described in the Shipping & Delivery policy; these charges are imposed by destination authorities.
 
 
 Orders are subject to product availability, delivery eligibility, payment authorisation and order confirmation. An order acknowledgement does not necessarily mean that payment has been accepted or that the order has been dispatched.
