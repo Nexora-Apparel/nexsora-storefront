@@ -99,6 +99,13 @@ function openProductEditor(product){
  form.supplierReference.value=product?.supplier_reference||"";
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
+ form.imageAlt.value=product?.image_alt||"";
+ const savedImagePreview=document.querySelector("#saved-product-image-preview");
+ const savedImageStatus=document.querySelector("#saved-product-image-status");
+ if(savedImagePreview){
+  if(product?.image_url){savedImagePreview.src=product.image_url;savedImagePreview.alt=product.image_alt||product.name||"Saved product image";savedImagePreview.hidden=false;savedImageStatus.hidden=false;}
+  else{savedImagePreview.removeAttribute("src");savedImagePreview.alt="";savedImagePreview.hidden=true;savedImageStatus.hidden=true;}
+ }
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
