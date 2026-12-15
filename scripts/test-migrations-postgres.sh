@@ -5,23 +5,23 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATION_DIR="$ROOT/database/migrations"
-PINNED_COMMIT="32638a9c12957b2fe2454a94632051f4da37b1f8"
+BASELINE_COMMIT="e54387c3775ba14ef1b2128878d176aa454e5feb"
 
 cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 15 ]]; then
-  echo "Expected exactly 15 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 19 ]]; then
+  echo "Expected exactly 19 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
-git cat-file -e "$PINNED_COMMIT^{commit}" || { echo "Pinned migration source commit is unavailable." >&2; exit 1; }
+git cat-file -e "$BASELINE_COMMIT^{commit}" || { echo "Production-main migration baseline is unavailable." >&2; exit 1; }
 
-echo "Verifying migration source against pinned commit $PINNED_COMMIT"
-for name in "${MIGRATIONS[@]:0:14}"; do
+echo "Verifying migrations 0001–0015 against Production main $BASELINE_COMMIT"
+for name in "${MIGRATIONS[@]:0:15}"; do
   relative="database/migrations/$name"
-  expected="$(git rev-parse "$PINNED_COMMIT:$relative")"
+  expected="$(git rev-parse "$BASELINE_COMMIT:$relative")"
   actual="$(git hash-object "$relative")"
   if [[ "$expected" != "$actual" ]]; then
     echo "Migration source mismatch: $relative" >&2
@@ -31,7 +31,24 @@ for name in "${MIGRATIONS[@]:0:14}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 15 migrations to ephemeral PostgreSQL, one transaction per file."
+check_blob() {
+  local relative="$1"
+  local expected="$2"
+  local actual
+  actual="$(git hash-object "$relative")"
+  if [[ "$expected" != "$actual" ]]; then
+    echo "Migration source mismatch: $relative" >&2
+    echo "Expected $expected; got $actual" >&2
+    exit 1
+  fi
+  echo "Verified $relative ($actual)"
+}
+check_blob "database/migrations/0016_cj_product_variant_mappings.sql" "d5b3a400dead1fc50f98120e070e1bf88a02e80a"
+check_blob "database/migrations/0017_cj_destination_shipping_quotes.sql" "52dc0d97c8b2840749d530fd5bda7cfe02183be1"
+check_blob "database/migrations/0018_cj_inventory_source_split.sql" "51952fbc8c15860570f88b1c5666586be5eb84e0"
+check_blob "database/migrations/0019_seed_default_store_policies.sql" "fc45bf979ea3d23a7d2dc086e2c0e6ce83f6fb47"
+
+echo "Applying all 19 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -111,6 +128,73 @@ BEGIN
       AND conname='homepage_content_social_links_object' AND convalidated
   ) THEN RAISE EXCEPTION '0015 failed: social_links object CHECK missing or unvalidated'; END IF;
 
+  IF to_regclass('public.product_supplier_mappings') IS NULL
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping table missing'; END IF;
+  IF to_regclass('public.product_supplier_mappings_product_idx') IS NULL
+    OR to_regclass('public.product_supplier_mappings_store_variant_unique') IS NULL
+    OR to_regclass('public.product_supplier_mappings_default_variant_unique') IS NULL
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping indexes missing'; END IF;
+
+  IF to_regclass('public.cj_shipping_quotes') IS NULL
+    THEN RAISE EXCEPTION '0017 failed: CJ destination shipping quote table missing'; END IF;
+  IF to_regclass('public.cj_shipping_quotes_mapping_destination_idx') IS NULL
+    OR to_regclass('public.cj_shipping_quotes_expiry_idx') IS NULL
+    THEN RAISE EXCEPTION '0017 failed: CJ shipping quote indexes missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='cj_shipping_quotes'
+      AND column_name='quote_roles' AND data_type='ARRAY' AND is_nullable='NO'
+  ) THEN RAISE EXCEPTION '0017 failed: shipping quote roles column incorrect'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_supplier_mappings'
+      AND column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0018 failed: CJ warehouse stock column missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='product_supplier_mappings'
+      AND column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES'
+  ) THEN RAISE EXCEPTION '0018 failed: factory stock column missing'; END IF;
+  SELECT count(*) INTO v_count FROM pg_constraint
+  WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND contype='c'
+    AND pg_get_constraintdef(oid) ILIKE '%supplier_cj_stock_quantity%'
+    AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
+  IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: CJ stock nonnegative CHECK missing'; END IF;
+  SELECT count(*) INTO v_count FROM pg_constraint
+  WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND contype='c'
+    AND pg_get_constraintdef(oid) ILIKE '%supplier_factory_stock_quantity%'
+    AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
+  IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: factory stock nonnegative CHECK missing'; END IF;
+  SELECT count(*) INTO v_count FROM public.store_policies
+  WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
+    AND is_published = true AND length(btrim(body)) > 0;
+  IF v_count <> 5 THEN RAISE EXCEPTION '0019 failed: expected five published default policies, got %', v_count; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='shipping' AND is_published=true
+      AND position('standard delivery estimate is 1–14 days' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: shipping policy must state the 1–14 day delivery estimate'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='returns' AND is_published=true
+      AND position('customers are responsible for return shipping costs' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: returns policy must state customer responsibility for return shipping'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='terms' AND is_published=true
+      AND position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: terms must disclose no store-added FX markup or checkout tax charges'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key IN ('shipping','terms') AND body ~* '(free delivery|delivery fee)'
+  ) THEN RAISE EXCEPTION '0019 failed: delivery pricing must not be mentioned in policy defaults'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
+  ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='products'
@@ -174,6 +258,25 @@ BEGIN
 END
 $nxsora$;
 
+DO $migration_tables$
+DECLARE v_table_count integer;
+BEGIN
+  SELECT count(*) INTO v_table_count
+  FROM information_schema.tables
+  WHERE table_schema='public'
+    AND table_name IN (
+      'admin_users','admin_sessions','products','product_images','orders','order_items',
+      'reviews','support_threads','support_messages','store_policies','audit_events',
+      'review_submission_limits','admin_auth_attempt_limits','homepage_content',
+      'payment_attempts','checkout_attempt_limits','order_email_notifications',
+      'product_supplier_mappings','cj_shipping_quotes'
+    );
+  IF v_table_count <> 19 THEN
+    RAISE EXCEPTION 'Expected 19 required application tables after 0019, got %', v_table_count;
+  END IF;
+END
+$migration_tables$;
+
 SELECT 'migration_integration_passed' AS result,
        count(*) AS migration_count
 FROM information_schema.tables
@@ -182,11 +285,22 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes'
   );
 SQL
 
 
+echo "Diagnosing seeded policy postconditions."
+psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "
+SELECT policy_key, is_published,
+  position('standard delivery estimate is 1–14 days' in lower(body)) > 0,
+  position('customers are responsible for return shipping costs' in lower(body)) > 0,
+  position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0,
+  body ~* '(free delivery|delivery fee)'
+FROM public.store_policies
+WHERE policy_key IN ('shipping','returns','terms')
+ORDER BY policy_key;
+"
 echo "Running the read-only migration-state classifier against the migrated CI database."
 classifier_output="$(psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -f "$ROOT/docs/migration-state-classifier.sql")"
 printf '%s\n' "$classifier_output"
@@ -195,4 +309,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 15 migrations and their integration postconditions passed."
+echo "All 19 source-pinned migrations and their integration postconditions passed."
