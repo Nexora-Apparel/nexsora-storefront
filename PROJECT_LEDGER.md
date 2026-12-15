@@ -1914,3 +1914,10 @@ Updated: 2026-12-12
 
 - Added Node VM-based tests for the existing FAQ checkout-status module without introducing a browser framework or another runtime dependency.
 - Covered Preview sandbox disclosure, live checkout fail-closed messaging, and network/API failure fallback. The tests do not call payment providers or create orders.
+
+
+## 2026-12-15 — Corrected returns-cost policy
+
+- Corrected the migration 0019 default: customers are responsible for approved-return shipping costs, subject to mandatory consumer-law exceptions or a different written arrangement from NEXSORA.
+- Applied a narrowly targeted replacement to the populated Preview `returns` row only because it contained the exact conflicting seeded sentence. Verified the row now states customer responsibility. No other policy records or Production rows were changed.
+- Pinned migration 0019 to its new Git blob SHA and strengthened the PostgreSQL migration rehearsal plus state classifier to fail if the returns default no longer assigns return shipping to the customer.

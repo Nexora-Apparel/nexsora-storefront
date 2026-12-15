@@ -39,7 +39,7 @@ The identifiers below are Git blob SHA-1 values returned by GitHub for the exact
 | 0016 | `0016_cj_product_variant_mappings.sql` | `d5b3a400dead1fc50f98120e070e1bf88a02e80a` | Creates CJ product/variant mapping table and unique/index constraints; verify FK and variant uniqueness. |
 | 0017 | `0017_cj_destination_shipping_quotes.sql` | `52dc0d97c8b2840749d530fd5bda7cfe02183be1` | Creates destination-specific CJ shipping quote history and indexes; verify country, range and weight checks. |
 | 0018 | `0018_cj_inventory_source_split.sql` | `51952fbc8c15860570f88b1c5666586be5eb84e0` | Separates CJ warehouse and factory stock quantities; verify nonnegative checks and inventory timestamp index. |
-| 0019 | `0019_seed_default_store_policies.sql` | `f75c162576fe13bf0027bbb085c13a47973b2028` | Inserts five published customer-policy defaults only when their keys are absent; never overwrites owner-managed policy content. |
+| 0019 | `0019_seed_default_store_policies.sql` | `cc53e07a752374022be0f88f7e7386670c80dbc4` | Inserts five published customer-policy defaults only when their keys are absent; never overwrites owner-managed policy content. The returns default assigns return shipping to the customer, subject to mandatory consumer law. |
 
 ## Known dependency and baseline constraints
 

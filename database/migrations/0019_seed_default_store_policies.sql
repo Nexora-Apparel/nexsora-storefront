@@ -27,7 +27,7 @@ NEXSORA welcomes customers from the United States, Europe, Australia, Africa and
 
 Do not send an item directly to a supplier, warehouse or other address without receiving return instructions from NEXSORA. Return locations may vary, so a return address will be provided individually when required.
 
-For returns approved by NEXSORA, we will arrange or cover the reasonable return shipping cost and explain how the item should be sent back. Please do not pay for return shipping or arrange a return independently before contacting us and receiving instructions.
+For returns approved by NEXSORA, customers are responsible for return shipping costs unless applicable consumer law requires NEXSORA to cover them or NEXSORA confirms a different arrangement in writing. Please contact NEXSORA and wait for return instructions before sending an item.
 
 To request a return or refund, contact NEXSORA with your order number, a brief explanation of the issue or reason for the request, and clear photographs or other supporting information where relevant, particularly for damaged, faulty, incomplete or incorrect items.
 

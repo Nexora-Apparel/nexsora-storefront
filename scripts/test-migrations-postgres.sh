@@ -32,7 +32,7 @@ for name in "${MIGRATIONS[@]:0:18}"; do
 done
 
 relative="database/migrations/0019_seed_default_store_policies.sql"
-expected="f75c162576fe13bf0027bbb085c13a47973b2028"
+expected="cc53e07a752374022be0f88f7e7386670c80dbc4"
 actual="$(git hash-object "$relative")"
 if [[ "$expected" != "$actual" ]]; then
   echo "Migration source mismatch: $relative" >&2
@@ -165,6 +165,11 @@ BEGIN
   WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
     AND is_published = true AND length(btrim(body)) > 0;
   IF v_count <> 5 THEN RAISE EXCEPTION '0019 failed: expected five published default policies, got %', v_count; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.store_policies
+    WHERE policy_key='returns' AND is_published=true
+      AND position('customers are responsible for return shipping costs' in lower(body)) > 0
+  ) THEN RAISE EXCEPTION '0019 failed: returns policy must state customer responsibility for return shipping'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
   ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;

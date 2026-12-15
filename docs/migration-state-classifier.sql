@@ -63,6 +63,9 @@ cols AS (
     (SELECT count(*) = 5 FROM public.store_policies
       WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
         AND is_published = true AND length(btrim(body)) > 0) AS policy_defaults_ok,
+    (SELECT count(*) = 1 FROM public.store_policies
+      WHERE policy_key='returns' AND is_published=true
+        AND position('customers are responsible for return shipping costs' in lower(body)) > 0) AS returns_customer_pays_ok,
     (SELECT count(*) > 0 FROM public.store_policies
       WHERE policy_key IN ('shipping','returns','privacy','terms','contact')) AS policy_defaults_any,
     (SELECT count(*) >= 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
@@ -201,7 +204,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
   UNION ALL
   SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
-    c.policy_defaults_ok,c.policy_defaults_any
+    c.policy_defaults_ok AND c.returns_customer_pays_ok,c.policy_defaults_any
   FROM objects o CROSS JOIN cols c
 ),
 classified AS (
