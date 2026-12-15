@@ -42,6 +42,7 @@
         <a class="nav-item" href="#orders" data-view="orders">Orders & fulfilment</a>
         <a class="nav-item" href="#reviews" data-view="reviews">Reviews & ratings</a>
         <a class="nav-item" href="#messages" data-view="messages">Customer messages</a>
+        <a class="nav-item" href="#email-notifications" data-view="email-notifications">Email delivery</a>
         <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
         <a class="nav-item" href="#settings" data-view="settings">Store settings</a>
       </nav>
@@ -224,6 +225,19 @@
           <article><span>01</span><h3>Payment transparency</h3><p>Preview checkout is available in Test Mode through Paystack (NGN) and Flutterwave (USD). Production checkout remains disabled pending live merchant, settlement and release verification.</p><em>Verification pending</em></article>
           <article><span>02</span><h3>Genuine customer ratings</h3><p>Only authentic customer submissions can contribute to public product ratings.</p><em>Review system not connected</em></article>
         </div>
+      </section>
+
+      <section class="view" id="view-email-notifications">
+        <div class="section-heading"><div><p class="eyebrow">TRANSACTIONAL EMAIL</p><h2>Email delivery exceptions</h2><p>Read-only monitoring for order confirmations, shipment updates and delivery notifications. This view never sends or retries an email.</p></div><button class="secondary" id="refresh-email-notifications" type="button">Refresh</button></div>
+        <div class="metric-grid">
+          <article class="metric"><span>Uncertain delivery</span><strong id="email-uncertain-count">—</strong><small>Provider outcome needs manual verification</small></article>
+          <article class="metric"><span>Failed</span><strong id="email-failed-count">—</strong><small>Retryable if still eligible</small></article>
+          <article class="metric"><span>Pending</span><strong id="email-retryable-count">—</strong><small>Waiting for an eligible retry</small></article>
+          <article class="metric"><span>Automatic sending</span><strong>Off</strong><small>Requires production release gates</small></article>
+        </div>
+        <p class="inline-status" id="email-notifications-message" role="status">Loading email delivery records…</p>
+        <div class="product-table-wrap"><table class="product-table"><thead><tr><th>Order</th><th>Event</th><th>State</th><th>Attempts</th><th>Last updated</th><th>Last error</th></tr></thead><tbody id="email-notification-rows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+        <div class="verification-panel"><strong>Important: uncertain does not mean failed</strong><p>An email left in “sending” beyond the provider idempotency window may already have been accepted by the email provider. Do not resend it blindly. Verify the provider's delivery record first; only then decide on a manual recovery. This monitor does not change notification records.</p></div>
       </section>
 
       <section class="view" id="view-settings">
