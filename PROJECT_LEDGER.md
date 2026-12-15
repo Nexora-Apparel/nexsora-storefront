@@ -1930,3 +1930,14 @@ Updated: 2026-12-12
 
 
 - Production owner bootstrap audit: the live Production setup-status route reports `initialized=false`; the Production Vercel environment has no `NEXSORA_ADMIN_SETUP_TOKEN`. A credential-preserving first-owner procedure is documented: after database identity/migrations, create a temporary Vercel secret and use the existing email/password in the one-time setup flow; then remove the token. No owner credentials were reset or copied.
+
+
+## 2026-12-15 — Customer delivery estimate updated to 1–14 days
+
+- Owner-approved customer delivery estimate changed from 1–7 days to 1–14 days.
+- FAQ wording now reads: “Our standard delivery estimate is 1–14 days. Delivery is an estimate, not a guaranteed arrival date. Actual delivery may take longer depending on the destination, supplier processing, transport, customs, carrier capacity or other delays. Any product- or destination-specific estimate shown before purchase takes precedence. Processing, dispatch and transit are separate stages.”
+- Updated migration 0019 default policy seed. Its Git blob SHA is now `3850d686caab675dfa9ed3350eca94ceabf46775`; the migration runner and integrity manifest are pinned to this exact blob.
+- Added migration rehearsal and classifier postconditions requiring the Shipping policy to contain the 1–14 day estimate; added a regression test that rejects the old 1–7 day wording in both FAQ and migration seed.
+- Updated the existing populated Preview shipping policy row only; the targeted update confirmed the 1–14 day estimate is present and the old 1–7 day estimate is absent.
+- No Production policy row, database schema, payment configuration, domain alias, DNS record, owner account or backup branch was changed.
+- CI and a fresh Preview deployment are pending for the updated branch head.
