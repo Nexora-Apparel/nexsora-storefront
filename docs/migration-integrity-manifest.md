@@ -21,7 +21,7 @@ Migration directory: `database/migrations/`
 
 ## Ordered source manifest
 
-The identifiers below are Git blob SHA-1 values returned by GitHub for the exact files at the inspected source revision.
+The identifiers below are Git blob SHA-1 values returned by GitHub for the exact files at the inspected source revision. The first 18 migration files are verified against the pinned commit; migration 0019 is pinned independently by its exact blob SHA-1 because it was added after that commit.
 
 | Order | Migration file | Git blob SHA-1 | Execution hazard / verification focus |
 |---:|---|---|---|
@@ -39,14 +39,15 @@ The identifiers below are Git blob SHA-1 values returned by GitHub for the exact
 | 0016 | `0016_cj_product_variant_mappings.sql` | `d5b3a400dead1fc50f98120e070e1bf88a02e80a` | Creates CJ product/variant mapping table and unique/index constraints; verify FK and variant uniqueness. |
 | 0017 | `0017_cj_destination_shipping_quotes.sql` | `52dc0d97c8b2840749d530fd5bda7cfe02183be1` | Creates destination-specific CJ shipping quote history and indexes; verify country, range and weight checks. |
 | 0018 | `0018_cj_inventory_source_split.sql` | `51952fbc8c15860570f88b1c5666586be5eb84e0` | Separates CJ warehouse and factory stock quantities; verify nonnegative checks and inventory timestamp index. |
+| 0019 | `0019_seed_default_store_policies.sql` | `f75c162576fe13bf0027bbb085c13a47973b2028` | Inserts five published customer-policy defaults only when their keys are absent; never overwrites owner-managed policy content. |
 
 ## Known dependency and baseline constraints
 
-- The inspected default Neon `main` baseline contains core tables from earlier migrations, but lacks the 0005–0018 additions listed above.
-- The populated Preview schema contains the later objects through migration 0018. It is not a rehearsal target and must not be modified for migration testing.
+- The inspected default Neon `main` baseline contains core tables from earlier migrations, but lacks the 0005–0019 release additions listed above. Its `store_policies` table exists but contains zero rows.
+- The populated Preview schema contains the later objects through migration 0018 and already has five owner-managed published policy rows. Migration 0019 uses `ON CONFLICT DO NOTHING` and must not overwrite those rows. Preview is not a rehearsal target and must not be modified for migration testing.
 - Migration 0011 expects the legacy order amount columns `subtotal_usd_cents`, `shipping_usd_cents`, `tax_usd_cents`, and `total_usd_cents` to exist.
 - Migration 0009 references `admin_users(id)`; that core table must exist before execution.
-- Migrations 0008, 0010, 0011, 0015, 0016, 0017, and 0018 contain unguarded constraint/table/column additions. A partially applied sequence must not be replayed as a whole.
+- Migrations 0008, 0010, 0011, 0015, 0016, 0017, and 0018 contain unguarded constraint/table/column additions. Migration 0019 is an idempotent policy seed using `ON CONFLICT DO NOTHING`. A partially applied sequence must not be replayed as a whole.
 - No `schema_migrations` table or repository migration runner was found during the inspected audit. Do not add an execution ledger retroactively without reconciling existing schema state first.
 
 ## Required dry-run output
@@ -63,4 +64,4 @@ A dry-run must emit, without connecting to a write-capable Production target:
 
 ## Release gate
 
-This manifest does **not** authorize applying migrations. Production remains blocked until the endpoint identity is independently proven, a disposable rehearsal branch is available, all fourteen migrations (0005–0018) pass rehearsal and postcondition checks, rollback/restore is proven, and the release owner explicitly authorizes the exact target.
+This manifest does **not** authorize applying migrations. Production remains blocked until the endpoint identity is independently proven, a disposable rehearsal branch is available, all fifteen release migrations (0005–0019) pass rehearsal and postcondition checks, rollback/restore is proven, and the release owner explicitly authorizes the exact target.

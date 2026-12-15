@@ -68,3 +68,8 @@ The original branch classification above is a historical snapshot from 2026-12-1
 - 0018 separates CJ warehouse inventory from factory inventory.
 
 The current clean-baseline CI rehearsal must verify every migration 0001–0018, pin all 18 source blobs, and require the classifier sequence gate to report 18/18 applied. The older branch classifications in this document do not classify migrations 0015–0018 and must not be used as current branch state evidence.
+
+
+## Follow-up source-chain audit — 2026-12-15 (migration 0019)
+
+Migration 0019 was added after the 2026-12-13 branch classification snapshot. It seeds five published customer-facing policies only when a policy key is absent. The Production baseline was confirmed to have zero policy rows; the populated Preview already has five owner-managed published rows, which the migration preserves. The CI runner now verifies all 19 source files (0001–0019), and the read-only classifier covers the 15 release deltas (0005–0019). The historical branch classifications above do not include migration 0019.

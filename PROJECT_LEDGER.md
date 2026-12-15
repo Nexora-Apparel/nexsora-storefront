@@ -1840,3 +1840,11 @@ Updated: 2026-12-12
 - CI run `49487317814` exposed two independent test-gate defects after the support inbox integration. The support email validator regex was over-escaped in the generated source, causing valid email addresses to fail; corrected it to the standard whitespace-aware email expression.
 - The migration runner correctly applies and verifies all 18 source files (0001–0018), but the read-only classifier covers only the 14 schema deltas 0005–0018. Its sequence gate was incorrectly changed to expect 18 classified rows. Restored the correct 14/14 classifier count; the runner continues to verify all 18 migration file blobs and all 18 migrations.
 - Neither failure involved a database migration error or production data. No Neon Production write, payment, email send, or domain change occurred.
+
+
+## 2026-12-15 — Policy defaults and migration 0019
+
+- Confirmed the Production baseline has an existing `store_policies` table but zero policy rows; the public policies page would otherwise render empty after a code-only release.
+- Added migration 0019 to seed five published policy defaults only when their keys are missing. It is idempotent, does not create duplicate tables, and never overwrites owner-managed policy content.
+- The Preview database already contains five published policy records. Its shipping policy was updated to the standard 1–7 day estimate with clear delay qualifications. The FAQ now states the same delivery estimate and links the support form to the Privacy Notice.
+- The migration runner now expects 19 source files (0001–0019), pins the first 18 to commit `c23af534353cb75bbf04f4ea4f8dbc5927c34f2a`, and pins migration 0019 by exact blob SHA-1. The classifier covers 15 release deltas (0005–0019).

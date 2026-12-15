@@ -1,4 +1,4 @@
--- NEXSORA read-only schema preflight for migrations 0005–0018.
+-- NEXSORA read-only schema preflight for migrations 0005–0019.
 -- Run only after the operator has independently confirmed the target database.
 -- This file performs SELECT/catalog inspection only. It does not mutate data or schema.
 
@@ -16,7 +16,7 @@ SELECT
   to_regclass('public.checkout_attempt_limits') AS checkout_attempt_limits,
   to_regclass('public.order_email_notifications') AS order_email_notifications,
   to_regclass('public.product_supplier_mappings') AS product_supplier_mappings,
-  to_regclass('public.cj_shipping_quotes') AS cj_shipping_quotes,
+  to_regclass('public.cj_shipping_quotes') AS cj_shipping_quotes,\n  to_regclass('public.store_policies') AS store_policies,
   to_regclass('public.schema_migrations') AS schema_migrations;
 
 -- Required columns and nullability for migrations 0005–0018.
@@ -83,3 +83,10 @@ WHERE schemaname = 'public'
 ORDER BY tablename, indexname;
 
 -- This query intentionally reports only object presence, not customer/admin data.
+
+
+-- Migration 0019 policy-seed verification. Reports keys and status only, not policy bodies.
+SELECT policy_key, title, is_published, length(body) AS body_length, updated_at
+FROM public.store_policies
+WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
+ORDER BY policy_key;

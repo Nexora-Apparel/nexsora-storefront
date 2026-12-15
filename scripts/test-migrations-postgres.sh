@@ -11,15 +11,15 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 18 ]]; then
-  echo "Expected exactly 18 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 19 ]]; then
+  echo "Expected exactly 19 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
 git cat-file -e "$PINNED_COMMIT^{commit}" || { echo "Pinned migration source commit is unavailable." >&2; exit 1; }
 
 echo "Verifying migration source against pinned commit $PINNED_COMMIT"
-for name in "${MIGRATIONS[@]}"; do
+for name in "${MIGRATIONS[@]:0:18}"; do
   relative="database/migrations/$name"
   expected="$(git rev-parse "$PINNED_COMMIT:$relative")"
   actual="$(git hash-object "$relative")"
@@ -31,7 +31,17 @@ for name in "${MIGRATIONS[@]}"; do
   echo "Verified $name ($actual)"
 done
 
-echo "Applying all 18 migrations to ephemeral PostgreSQL, one transaction per file."
+relative="database/migrations/0019_seed_default_store_policies.sql"
+expected="f75c162576fe13bf0027bbb085c13a47973b2028"
+actual="$(git hash-object "$relative")"
+if [[ "$expected" != "$actual" ]]; then
+  echo "Migration source mismatch: $relative" >&2
+  echo "Expected $expected; got $actual" >&2
+  exit 1
+fi
+echo "Verified 0019_seed_default_store_policies.sql ($actual)"
+
+echo "Applying all 19 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -151,6 +161,10 @@ BEGIN
     AND pg_get_constraintdef(oid) ILIKE '%supplier_factory_stock_quantity%'
     AND pg_get_constraintdef(oid) ILIKE '%>= 0%';
   IF v_count <> 1 THEN RAISE EXCEPTION '0018 failed: factory stock nonnegative CHECK missing'; END IF;
+  SELECT count(*) INTO v_count FROM public.store_policies
+  WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
+    AND is_published = true AND length(btrim(body)) > 0;
+  IF v_count <> 5 THEN RAISE EXCEPTION '0019 failed: expected five published default policies, got %', v_count; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
   ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
@@ -232,7 +246,7 @@ BEGIN
       'product_supplier_mappings','cj_shipping_quotes'
     );
   IF v_table_count <> 19 THEN
-    RAISE EXCEPTION 'Expected 19 required application tables after 0018, got %', v_table_count;
+    RAISE EXCEPTION 'Expected 19 required application tables after 0019, got %', v_table_count;
   END IF;
 END
 $migration_tables$;
@@ -258,4 +272,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 18 pinned migrations and their integration postconditions passed."
+echo "All 19 source-pinned migrations and their integration postconditions passed."

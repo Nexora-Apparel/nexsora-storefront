@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema, migrations 0005-0018 (14 schema deltas). The runner separately verifies all 18 source files 0001-0018.
+-- Scope: public schema and required policy seeds, migrations 0005-0019 (15 release deltas). The runner separately verifies all 19 source files 0001-0019.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -22,7 +22,8 @@ objects AS (
     to_regclass('public.checkout_attempt_limits') IS NOT NULL AS checkout_limits_exists,
     to_regclass('public.order_email_notifications') IS NOT NULL AS email_outbox_exists,
     to_regclass('public.product_supplier_mappings') IS NOT NULL AS cj_mappings_exists,
-    to_regclass('public.cj_shipping_quotes') IS NOT NULL AS cj_shipping_quotes_exists
+    to_regclass('public.cj_shipping_quotes') IS NOT NULL AS cj_shipping_quotes_exists,
+    to_regclass('public.store_policies') IS NOT NULL AS store_policies_exists
 ),
 cols AS (
   SELECT
@@ -59,10 +60,15 @@ cols AS (
       (column_name='fx_rounding_rule' AND data_type='text' AND is_nullable='YES')
     )) AS payment_snapshot_columns_ok,
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name='customer_phone' AND data_type='text' AND is_nullable='YES') AS customer_phone_ok,
+    (SELECT count(*) = 5 FROM public.store_policies
+      WHERE policy_key IN ('shipping','returns','privacy','terms','contact')
+        AND is_published = true AND length(btrim(body)) > 0) AS policy_defaults_ok,
+    (SELECT count(*) > 0 FROM public.store_policies
+      WHERE policy_key IN ('shipping','returns','privacy','terms','contact')) AS policy_defaults_any,
     (SELECT count(*) >= 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
     (SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content' AND column_name='social_links' AND data_type='jsonb' AND is_nullable='NO') AS homepage_social_links_column_ok,
     (SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='checkout_attempt_limits') AS checkout_column_count_ok,
-    (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
+    (SELECT count(*) = 15 FROM information_schema.columns WHERE table_schema='public' AND table_name='payment_attempts') AS payment_attempt_column_count_ok,
     (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='order_email_notifications') AS email_outbox_column_count_ok,
     (SELECT count(*) = 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_shipping_quotes' AND (
       (column_name='product_mapping_id' AND data_type='uuid' AND is_nullable='NO') OR
@@ -193,6 +199,10 @@ checks AS (
     c.cj_inventory_source_columns_ok AND i.cj_inventory_checked_index_ok,
     c.cj_inventory_source_columns_ok OR i.cj_inventory_checked_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
+    c.policy_defaults_ok,c.policy_defaults_any
+  FROM objects o CROSS JOIN cols c
 ),
 classified AS (
   SELECT migration, name,
