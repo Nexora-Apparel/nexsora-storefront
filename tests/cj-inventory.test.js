@@ -30,7 +30,7 @@ test("exact SKU lookup accepts warehouse rows without a vid field", () => {
   assert.equal(rows.length, 1);
 });
 
-test("factory-only inventory is never reported as CJ-dispatchable stock", () => {
+test("factory-only inventory is available for factory sourcing within the store delivery window", () => {
   const summary = summarizeInventory([{
     areaEn: "China Warehouse",
     countryCode: "CN",
@@ -44,7 +44,7 @@ test("factory-only inventory is never reported as CJ-dispatchable stock", () => 
     factoryQuantity: 5576,
     country: "CN",
     warehouseName: "China Warehouse",
-    dispatchable: false,
+    dispatchable: true,
     fulfillmentMode: "factory_sourcing"
   });
 });
@@ -89,7 +89,7 @@ test("inventory lookup prefers the exact variant SKU and records its source", as
   });
   assert.deepEqual(calls, ["/product/stock/queryBySku?sku=CJJT195433947UF"]);
   assert.equal(result.source, "variant_sku");
-  assert.equal(summarizeInventory(result.rows).dispatchable, false);
+  assert.equal(summarizeInventory(result.rows).dispatchable, true);
 });
 
 test("inventory lookup falls back to exact variant ID after SKU lookup failure", async () => {
