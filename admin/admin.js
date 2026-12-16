@@ -710,113 +710,25 @@ function cjProductFields(item){
  const stockRaw=cjFirstValue(item,["warehouseInventoryNum","inventoryNum","stock","inventory"]);
  const stock=stockRaw==null?null:Number(stockRaw);
  const description=String(cjFirstValue(item,["description","productDescription","productDesc"])||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim();
- return {id,sku,name,price,stock:Number.isSafeInteger(stock)&&stock>=0?stock:null,description};
+  const imageRaw=cjFirstValue(item,["productImage","productImageUrl","bigImage","image","imageUrl","coverImage"]);
+  const imageList=Array.isArray(item.productImageList)?item.productImageList:[];
+  const imageCandidates=[imageRaw,...imageList.map(entry=>typeof entry==="string"?entry:entry?.url||entry?.imageUrl)];
+  const image=imageCandidates.find(url=>typeof url==="string"&&/^https:\/\//i.test(url))||"";
+  return {id,sku,name,price,stock:Number.isSafeInteger(stock)&&stock>=0?stock:null,description,image};
 }
 function renderCJResults(items){
  cjSearchCache=items.map(cjProductFields).filter(p=>p.id||p.sku);
  if(!cjSearchCache.length){
   cjSearchResults.innerHTML='<p class="table-empty">CJ returned no readable product records. Refine the keyword or inspect the CJ API response.</p>';return;
  }
- cjSearchResults.innerHTML=cjSearchCache.map((p,index)=>'<article class="cj-result-card"><div><strong>'+escapeHtml(p.name)+'</strong><div class="cj-result-meta">'+
-  (p.id?'CJ ID: '+escapeHtml(p.id):'')+(p.sku?' · SKU: '+escapeHtml(p.sku):'')+
-  (p.price?' · CJ price: '+usd.format(p.price):' · Price not supplied')+
-  (p.stock!==null?' · Reported stock: '+p.stock.toLocaleString("en-US"):' · Stock not supplied')+
-  '</div><small>Search result only. Variant availability, exact landed cost, destination shipping, specifications and image rights still require verification.</small></div>'+
-  '<button class="secondary" type="button" data-cj-prepare="'+index+'">Prepare draft</button></article>').join("");
-}
-cjSearchForm.addEventListener("submit",async event=>{
- event.preventDefault();
- const q=document.querySelector("#cj-search-query").value.trim();
- const country=document.querySelector("#cj-search-country").value;
- const maxPrice=document.querySelector("#cj-search-max-price").value;
- if(q.length<2){cjMessage("Enter at least two characters.",true);return;}
- cjSearchButton.disabled=true;cjSearchButton.textContent="Searching…";
- cjSearchResults.innerHTML='<p class="table-empty">Searching CJ catalogue…</p>';cjMessage("");
- const params=new URLSearchParams({q,countryCode:country});
- if(maxPrice)params.set("maxPrice",maxPrice);
- try{
-  const data=await request("/api/admin/cj/catalog?"+params.toString());
-  const items=cjFindArray(data.catalog);
-  renderCJResults(items);
-  cjMessage(items.length?("Found "+items.length+" CJ catalogue result(s)."): "Search completed; no usable results were returned.");
- }catch(error){
-  const messages={401:"Your owner session has expired. Sign in again.",502:"CJ catalogue is unavailable. Check the CJ API connection and credentials."};
-  cjMessage(messages[error.status]||"CJ search failed. Retry after checking the connection.",true);
-  cjSearchResults.innerHTML='<p class="table-empty">No catalogue data loaded.</p>';
- }finally{cjSearchButton.disabled=false;cjSearchButton.textContent="Search CJ";}
-});
-cjSearchResults.addEventListener("click",async event=>{
- const button=event.target.closest("[data-cj-prepare]");
- if(!button)return;
- const product=cjSearchCache[Number(button.dataset.cjPrepare)];
- if(!product)return;
- button.disabled=true;button.textContent="Loading variants…";
- try{
-  const params=new URLSearchParams({countryCode:document.querySelector("#cj-search-country").value});
-  if(product.id)params.set("pid",product.id);else params.set("productSku",product.sku);
-  const detailData=await request("/api/admin/cj/product?"+params.toString());
-  const detail=detailData.product||{};
-  const variants=Array.isArray(detail.variants)?detail.variants:[];
-  const supplierPrices=variants.map(v=>Number(v.variantSellPrice)).filter(n=>Number.isFinite(n)&&n>0);
-  const supplierStock=variants.length&&variants.every(v=>Number.isSafeInteger(Number(v.inventoryNum))&&Number(v.inventoryNum)>=0)
-   ?variants.reduce((sum,v)=>sum+Number(v.inventoryNum),0):product.stock;
-  openProductEditor(null);
-  const form=productForm.elements;
-  const name=String(detail.productNameEn||detail.productName||product.name).slice(0,180);
-  form.name.value=name;
-  form.slug.value=name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150);
-  form.description.value=String(detail.description||product.description||"Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim().slice(0,5000);
-  if(form.description.value.length<10)form.description.value="Supplier catalogue draft. Verify product specifications, destination shipping, variant availability and image rights before publishing.";
-  form.category.value="home";
-  form.price.value="";
-  form.compareAt.value="";
-  form.stockStatus.value="out-of-stock";
-  form.publishStatus.value="draft";
-  form.supplierReference.value=detail.pid?"CJ:"+String(detail.pid):"";
-  form.supplierCost.value=(supplierPrices.length?Math.min(...supplierPrices):product.price)?.toFixed(2)||"";
-  form.supplierStockQuantity.value="";
-  setVariantEditor(variants.map(v=>({
-   label:String(v.variantNameEn||v.variantKey||v.variantSku||"CJ variant").slice(0,120),
-   sku:String(v.variantSku||"").slice(0,100),
-   stockStatus:"out-of-stock"
-  })));
-  document.querySelector("#cj-link-identifier").value=detail.pid||detail.productSku||"";
-  document.querySelector("#cj-link-country").value=document.querySelector("#cj-search-country").value;
-  productFormError.textContent="CJ draft prepared with "+variants.length+" supplier variant(s). Retail pricing remains blank for review. Save as a draft, then reopen it to create the pending CJ mapping. Nothing has been published or ordered.";
-  productFormError.hidden=false;
-  productForm.scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){
-  cjMessage(error.status===401?"Your owner session has expired. Sign in again.":"Could not load the selected CJ product details. Retry after checking the CJ connection.",true);
- }finally{button.disabled=false;button.textContent="Prepare draft";}
-});
-
-
-/* Explicit CJ-to-store variant mapping. No supplier order or payment actions exist in this panel. */
-const cjLinkIdentifier=document.querySelector("#cj-link-identifier");
-const cjLinkCountry=document.querySelector("#cj-link-country");
-const cjLinkOrigin=document.querySelector("#cj-link-origin");
-const cjLinkMessage=document.querySelector("#cj-link-message");
-const cjVariantMapRows=document.querySelector("#cj-variant-map-rows");
-const cjLoadVariantsButton=document.querySelector("#cj-load-variants");
-const cjSaveMappingButton=document.querySelector("#cj-save-mapping");
-let cjLoadedDetail=null;
-let cjLoadedVariants=[];
-let cjExistingMappings=[];
-function cjLinkStatus(message,isError=false){
- cjLinkMessage.textContent=message;cjLinkMessage.hidden=!message;cjLinkMessage.classList.toggle("error",isError);
-}
-function renderCJVariantMappings(product){
- cjVariantMapRows.hidden=cjExistingMappings.length>0;
- cjSaveMappingButton.hidden=cjExistingMappings.length>0;
- const storeVariants=Array.isArray(product?.variants)&&product.variants.length?product.variants:[{id:null,label:"Default product option"}];
- const cjOptions=cjLoadedVariants.map(v=>({id:String(v.vid||v.id||""),sku:String(v.variantSku||v.sku||""),label:String(v.variantNameEn||v.variantKey||v.variantSku||v.vid||"CJ variant"),price:v.variantSellPrice}));
- if(!cjOptions.length){cjLinkStatus("CJ returned no variants for this destination. Do not connect this product.",true);return;}
- const existingByStore=new Map(cjExistingMappings.map(m=>[String(m.store_variant_id||""),String(m.supplier_variant_id||"")]));
- cjVariantMapRows.innerHTML=storeVariants.map((store,index)=>{
-  const storeId=String(store.id||"");
-  const options=cjOptions.map(option=>'<option value="'+escapeHtml(option.id)+'" '+(existingByStore.get(storeId)===option.id?"selected":"")+'>'+escapeHtml(option.label)+(option.sku?" · "+escapeHtml(option.sku):"")+(Number.isFinite(Number(option.price))?" · "+usd.format(Number(option.price)):"")+'</option>').join("");
-  return '<div class="cj-map-row"><div><strong>'+escapeHtml(store.label||"Default product option")+'</strong><small>'+(storeId?"Store variant: "+escapeHtml(storeId):"Product has no separate variants")+'</small></div><label>Matching CJ variant<select data-cj-variant-select data-store-variant="'+escapeHtml(storeId)+'"><option value="">Choose exact CJ variant</option>'+options+'</select></label></div>';
- }).join("");
+  cjSearchResults.innerHTML=cjSearchCache.map((p,index)=>'<article class="cj-result-card cj-result-card-with-image">'+
+   (p.image?'<img class="cj-result-image" src="'+escapeHtml(p.image)+'" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<div class="cj-result-image cj-result-image-empty" aria-label="No supplier image available">Image unavailable</div>')+
+   '<div class="cj-result-copy"><strong>'+escapeHtml(p.name)+'</strong><div class="cj-result-meta">'+
+   (p.id?'CJ ID: '+escapeHtml(p.id):'')+(p.sku?' · SKU: '+escapeHtml(p.sku):'')+
+   (p.price?' · CJ price: '+usd.format(p.price):' · Price not supplied')+
+   (p.stock!==null?' · Reported stock: '+p.stock.toLocaleString("en-US"):' · Stock not supplied')+
+   '</div><small>Search result only. Variant availability, exact landed cost, destination shipping, specifications and image rights still require verification.</small></div>'+
+   '<button class="secondary" type="button" data-cj-prepare="'+index+'">Prepare draft</button></article>').join("");
  cjSaveMappingButton.disabled=cjExistingMappings.length>0;
  if(cjExistingMappings.length)cjLinkStatus("Existing CJ mappings are shown below. Refresh stock and freight per variant; mappings remain pending until reviewed.");
  else cjLinkStatus("Loaded "+cjOptions.length+" CJ variant(s). Match every NEXSORA option before saving a pending mapping.");
