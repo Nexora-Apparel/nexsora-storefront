@@ -118,6 +118,29 @@ function openProductEditor(product){
   if(product?.image_url){savedImagePreview.src=product.image_url;savedImagePreview.alt=product.image_alt||product.name||"Saved product image";savedImagePreview.hidden=false;savedImageStatus.hidden=false;}
   else{savedImagePreview.removeAttribute("src");savedImagePreview.alt="";savedImagePreview.hidden=true;savedImageStatus.hidden=true;}
  }
+  const imageList=document.querySelector("#product-image-list");
+  if(imageList){
+   imageList.replaceChildren();
+   (Array.isArray(product?.images)?product.images:[]).forEach((item,index)=>{
+    const card=document.createElement("div");card.className="product-image-item";
+    const img=document.createElement("img");img.src=item.url;img.alt=item.alt||"Saved product image";img.loading="lazy";
+    const controls=document.createElement("div");controls.className="product-image-item-controls";
+    const label=document.createElement("small");label.textContent=index===0?"Primary image":"Gallery image "+(index+1);controls.append(label);
+    if(index!==0){
+     const primary=document.createElement("button");primary.type="button";primary.className="secondary";primary.textContent="Make primary";
+     primary.addEventListener("click",async()=>{
+      primary.disabled=true;primary.textContent="Updating…";
+      try{
+       await request("/api/admin/products/image",{method:"PATCH",body:JSON.stringify({productId:product.id,imageId:item.id})});
+       showProductMessage("Primary product image updated.");await loadProducts();
+       const latest=productCache.find(entry=>entry.id===product.id);if(latest)openProductEditor(latest);
+      }catch(error){showProductMessage(error.status===401?"Your owner session has expired. Sign in again.":"Primary image could not be changed.",true);primary.disabled=false;primary.textContent="Make primary";}
+     });
+     controls.append(primary);
+    }
+    card.append(img,controls);imageList.append(card);
+   });
+  }
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  const cjLinkEditor=document.querySelector("#cj-link-editor");
  if(cjLinkEditor){
