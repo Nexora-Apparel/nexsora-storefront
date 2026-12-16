@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 20 ]]; then
-  echo "Expected exactly 20 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 21 ]]; then
+  echo "Expected exactly 21 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -48,8 +48,9 @@ check_blob "database/migrations/0017_cj_destination_shipping_quotes.sql" "52dc0d
 check_blob "database/migrations/0018_cj_inventory_source_split.sql" "51952fbc8c15860570f88b1c5666586be5eb84e0"
 check_blob "database/migrations/0019_seed_default_store_policies.sql" "fc45bf979ea3d23a7d2dc086e2c0e6ce83f6fb47"
 check_blob "database/migrations/0020_cj_supplier_order_drafts.sql" "2cffe3b9166e52fd81167ef286e983f1037d5a42"
+check_blob "database/migrations/0021_cj_order_level_freight_quotes.sql" "791c85d85ae7b71262057744e76c7b9f0a674543"
 
-echo "Applying all 20 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 21 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -138,6 +139,15 @@ BEGIN
 
   IF to_regclass('public.cj_shipping_quotes') IS NULL
     THEN RAISE EXCEPTION '0017 failed: CJ destination shipping quote table missing'; END IF;
+  IF to_regclass('public.cj_order_freight_quotes') IS NULL
+    THEN RAISE EXCEPTION '0021 failed: CJ order-level freight quote table missing'; END IF;
+  IF to_regclass('public.cj_order_freight_quotes_order_destination_idx') IS NULL
+    OR to_regclass('public.cj_order_freight_quotes_expiry_idx') IS NULL
+    THEN RAISE EXCEPTION '0021 failed: CJ order-level freight indexes missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conrelid='public.cj_order_freight_quotes'::regclass
+      AND pg_get_constraintdef(oid) ILIKE '%destination_country%NG%'
+  ) THEN RAISE EXCEPTION '0021 failed: Nigeria exclusion CHECK missing'; END IF;
   IF to_regclass('public.cj_supplier_order_drafts') IS NULL
     THEN RAISE EXCEPTION '0020 failed: CJ supplier order draft table missing'; END IF;
   IF to_regclass('public.cj_supplier_order_drafts_status_created_idx') IS NULL
@@ -279,10 +289,10 @@ BEGIN
       'reviews','support_threads','support_messages','store_policies','audit_events',
       'review_submission_limits','admin_auth_attempt_limits','homepage_content',
       'payment_attempts','checkout_attempt_limits','order_email_notifications',
-      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts'
+      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes'
     );
-  IF v_table_count <> 20 THEN
-    RAISE EXCEPTION 'Expected 20 required application tables after 0020, got %', v_table_count;
+  IF v_table_count <> 21 THEN
+    RAISE EXCEPTION 'Expected 21 required application tables after 0021, got %', v_table_count;
   END IF;
 END
 $migration_tables$;
@@ -319,4 +329,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 20 source-pinned migrations and their integration postconditions passed."
+echo "All 21 source-pinned migrations and their integration postconditions passed."
