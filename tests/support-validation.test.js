@@ -37,6 +37,7 @@ test("support inbox writes action and audit record in one database statement", a
   assert.ok(call.values.includes("admin-1"));
  }
  assert.match(calls[1].query,/target_thread AS MATERIALIZED/);
+ assert.match(calls[1].query,/jsonb_build_object\(.message_id., inserted\.id\)/);
  assert.match(calls[2].query,/sent_at IS NULL/);
 });
 test("support inbox repository returns null when no action row was committed", async () => {
