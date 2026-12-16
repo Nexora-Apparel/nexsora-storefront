@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema and required policy seeds, migrations 0005-0020 (16 release deltas). The runner separately verifies all 20 source files 0001-0020.
+-- Scope: public schema and required policy seeds, migrations 0005-0021 (17 release deltas). The runner separately verifies all 21 source files 0001-0021.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -24,6 +24,7 @@ objects AS (
     to_regclass('public.product_supplier_mappings') IS NOT NULL AS cj_mappings_exists,
     to_regclass('public.cj_shipping_quotes') IS NOT NULL AS cj_shipping_quotes_exists,
     to_regclass('public.cj_supplier_order_drafts') IS NOT NULL AS cj_supplier_order_drafts_exists,
+    to_regclass('public.cj_order_freight_quotes') IS NOT NULL AS cj_order_freight_quotes_exists,
     to_regclass('public.store_policies') IS NOT NULL AS store_policies_exists
 ),
 cols AS (
@@ -95,6 +96,7 @@ cols AS (
       (column_name='expires_at' AND data_type='timestamp with time zone' AND is_nullable='YES')
     )) AS cj_shipping_quote_columns_ok,
     (SELECT count(*) = 9 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts') AS cj_order_draft_columns_ok,
+    (SELECT count(*) = 17 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_order_freight_quotes') AS cj_order_freight_columns_ok,
     (SELECT count(*) = 5 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_supplier_mappings' AND (
       (column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
       (column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
@@ -138,6 +140,8 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_expiry_idx') AS cj_shipping_quote_expiry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_status_created_idx') AS cj_order_draft_status_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_destination_idx') AS cj_order_draft_destination_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_order_freight_quotes_order_destination_idx') AS cj_order_freight_order_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_order_freight_quotes_expiry_idx') AS cj_order_freight_expiry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_inventory_checked_idx') AS cj_inventory_checked_index_ok
 ),
 checks AS (
@@ -223,6 +227,13 @@ checks AS (
     o.cj_supplier_order_drafts_exists OR c.cj_order_draft_columns_ok
       OR i.cj_order_draft_status_index_ok OR i.cj_order_draft_destination_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0021','CJ order-level consolidated freight quotes',o.cj_supplier_order_drafts_exists,
+    o.cj_order_freight_quotes_exists AND c.cj_order_freight_columns_ok
+      AND i.cj_order_freight_order_index_ok AND i.cj_order_freight_expiry_index_ok,
+    o.cj_order_freight_quotes_exists OR c.cj_order_freight_columns_ok
+      OR i.cj_order_freight_order_index_ok OR i.cj_order_freight_expiry_index_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
@@ -237,9 +248,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 16
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 17
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 16
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 17
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
