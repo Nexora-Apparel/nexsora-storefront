@@ -1,10 +1,22 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
 const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders"){loadOrders();loadCJOrderDrafts();}if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="settings")loadHomepageMedia();}
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders"){loadOrders();loadCJOrderDrafts();}if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="messages")loadMessages();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
-function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
+function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");loadOverview();}
+async function loadOverview(){
+ const setMetric=(id,value,status,error=false)=>{const number=document.querySelector("#"+id),note=document.querySelector("#"+id+"-status");if(number)number.textContent=value;if(note){note.textContent=status;note.classList.toggle("error",error);}};
+ setMetric("overview-live-products","—","Loading catalogue…");
+ setMetric("overview-orders","—","Loading fulfilment summary…");
+ setMetric("overview-reviews","—","Loading review queue…");
+ const jobs=[
+  request("/api/admin/products").then(data=>{const products=Array.isArray(data.products)?data.products:[];const live=products.filter(product=>product.publish_status==="published").length;setMetric("overview-live-products",String(live),products.length+" catalogue record(s) connected");}).catch(error=>setMetric("overview-live-products","—",error.status===401?"Owner session expired. Sign in again.":"Catalogue data unavailable; retry after refreshing.",true)),
+  request("/api/admin/orders").then(data=>{const summary=data.summary||{},byStatus=summary.byStatus||{};const verified=Number(summary.totalOrders||0);const awaiting=Number(byStatus.paid?.count||0);setMetric("overview-orders",String(verified),awaiting+" awaiting processing · verified payments only");}).catch(error=>setMetric("overview-orders","—",error.status===401?"Owner session expired. Sign in again.":"Order summary unavailable; retry after refreshing.",true)),
+  request("/api/admin/reviews").then(data=>{const reviews=Array.isArray(data.reviews)?data.reviews:[];const pending=reviews.filter(review=>review.status==="pending"||review.status==="flagged").length;setMetric("overview-reviews",String(pending),pending+" pending or flagged · "+reviews.length+" loaded");}).catch(error=>setMetric("overview-reviews","—",error.status===401?"Owner session expired. Sign in again.":"Review summary unavailable; retry after refreshing.",true))
+ ];
+ await Promise.allSettled(jobs);
+}
 async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;throw e;}return data;}
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
@@ -99,6 +111,13 @@ function openProductEditor(product){
  form.supplierReference.value=product?.supplier_reference||"";
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
+ form.imageAlt.value=product?.image_alt||"";
+ const savedImagePreview=document.querySelector("#saved-product-image-preview");
+ const savedImageStatus=document.querySelector("#saved-product-image-status");
+ if(savedImagePreview){
+  if(product?.image_url){savedImagePreview.src=product.image_url;savedImagePreview.alt=product.image_alt||product.name||"Saved product image";savedImagePreview.hidden=false;savedImageStatus.hidden=false;}
+  else{savedImagePreview.removeAttribute("src");savedImagePreview.alt="";savedImagePreview.hidden=true;savedImageStatus.hidden=true;}
+ }
  setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  const cjLinkEditor=document.querySelector("#cj-link-editor");
  if(cjLinkEditor){
@@ -926,3 +945,35 @@ cjSaveMappingButton.addEventListener("click",async()=>{
   cjSaveMappingButton.disabled=false;
  }finally{cjSaveMappingButton.textContent="Save pending mapping";}
 });
+
+
+const supportList=document.querySelector("#support-thread-list"),supportMessage=document.querySelector("#support-message"),supportThreadEmpty=document.querySelector("#support-thread-empty"),supportThreadContent=document.querySelector("#support-thread-content"),supportMessageList=document.querySelector("#support-message-list"),supportReplyForm=document.querySelector("#support-reply-form");
+let selectedSupportThreadId="",supportRequestSequence=0,supportThreadsCache=[];
+function showSupportMessage(message,isError=false){supportMessage.textContent=message;supportMessage.hidden=!message;supportMessage.classList.toggle("error",isError);}
+function renderSupportThreads(threads){
+ supportThreadsCache=threads||[];
+ if(!supportThreadsCache.length){supportList.innerHTML='<div class="empty-state"><span>✉</span><h3>No customer messages</h3><p>New website enquiries will appear here.</p></div>';return;}
+ supportList.innerHTML=supportThreadsCache.map(t=>'<button type="button" class="support-thread-item '+(t.id===selectedSupportThreadId?"active":"")+'" data-support-thread="'+escapeHtml(t.id)+'"><span class="support-thread-top"><strong>'+escapeHtml(t.customer_name||"Customer")+'</strong><small>'+escapeHtml(t.status)+'</small></span><span class="support-thread-subject">'+escapeHtml(t.subject)+'</span><span class="support-thread-preview">'+escapeHtml(t.last_message||"No message content")+'</span><small>'+escapeHtml(t.customer_email)+' · '+Number(t.message_count||0)+' message(s)</small></button>').join("");
+}
+async function loadMessages(){
+ const sequence=++supportRequestSequence;supportList.innerHTML='<div class="empty-state"><h3>Loading inbox…</h3></div>';
+ const params=new URLSearchParams(),q=document.querySelector("#support-search").value.trim(),status=document.querySelector("#support-status").value;
+ if(q)params.set("q",q);if(status)params.set("status",status);
+ try{const data=await request("/api/admin/support?"+params.toString());if(sequence!==supportRequestSequence)return;renderSupportThreads(data.threads||[]);if(selectedSupportThreadId&&!supportThreadsCache.some(t=>t.id===selectedSupportThreadId)){selectedSupportThreadId="";supportThreadContent.hidden=true;supportThreadEmpty.hidden=false;}if(selectedSupportThreadId)await openSupportThread(selectedSupportThreadId);}
+ catch(error){if(sequence!==supportRequestSequence)return;supportList.innerHTML='<div class="empty-state"><h3>Inbox unavailable</h3><p>Could not load customer messages. Check your owner session and database connection.</p></div>';showSupportMessage(error.status===401?"Your owner session has expired. Sign in again.":"Customer inbox could not be loaded.",true);}
+}
+async function openSupportThread(threadId){
+ selectedSupportThreadId=threadId;renderSupportThreads(supportThreadsCache);
+ try{
+  const data=await request("/api/admin/support?threadId="+encodeURIComponent(threadId)),t=data.thread;if(!t)return;
+  supportThreadEmpty.hidden=true;supportThreadContent.hidden=false;document.querySelector("#support-thread-title").textContent=t.subject;document.querySelector("#support-thread-meta").textContent=(t.customer_name||"Customer")+" · "+t.customer_email+" · "+t.source;document.querySelector("#support-thread-status").value=t.status;
+  supportMessageList.innerHTML=(data.messages||[]).map(m=>{const outbound=m.direction==="outbound",sent=Boolean(m.sent_at),subject=encodeURIComponent("Re: "+t.subject),body=encodeURIComponent(m.body),gmail="https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(t.customer_email)+"&su="+subject+"&body="+body,mailto="mailto:"+encodeURIComponent(t.customer_email)+"?subject="+subject+"&body="+body;return '<article class="support-message '+(outbound?"outbound":"inbound")+'"><div class="support-message-heading"><strong>'+(outbound?"NEXSORA reply":"Customer")+'</strong><small>'+(sent?"Sent "+escapeHtml(new Date(m.sent_at).toLocaleString()):outbound?"Saved reply draft":escapeHtml(new Date(m.created_at).toLocaleString()))+'</small></div><p>'+escapeHtml(m.body).replace(/\\n/g,"<br>")+'</p>'+(outbound&&!sent?'<div class="support-message-actions"><a class="secondary" href="'+gmail+'" target="_blank" rel="noopener noreferrer">Open Gmail compose</a><a class="table-action" href="'+mailto+'">Other email app</a><button class="table-action" type="button" data-support-mark-sent="'+escapeHtml(m.id)+'">Mark as sent</button></div>':"")+'</article>';}).join("");
+ }catch(error){showSupportMessage("Could not load this message thread.",true);}
+}
+document.querySelector("#support-search").addEventListener("input",loadMessages);
+document.querySelector("#support-status").addEventListener("change",loadMessages);
+document.querySelector("#refresh-support").addEventListener("click",loadMessages);
+supportList.addEventListener("click",event=>{const item=event.target.closest("[data-support-thread]");if(item)openSupportThread(item.dataset.supportThread);});
+document.querySelector("#support-thread-status").addEventListener("change",async event=>{if(!selectedSupportThreadId)return;try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"status",threadId:selectedSupportThreadId,status:event.target.value})});showSupportMessage("Message status updated.");await loadMessages();}catch(error){showSupportMessage("Could not update the message status.",true);}});
+supportReplyForm.addEventListener("submit",async event=>{event.preventDefault();if(!selectedSupportThreadId)return;const button=document.querySelector("#support-save-reply");button.disabled=true;button.textContent="Saving draft…";try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"reply",threadId:selectedSupportThreadId,message:document.querySelector("#support-reply-body").value})});document.querySelector("#support-reply-body").value="";showSupportMessage("Reply draft saved. Open the email draft and send it manually.");await openSupportThread(selectedSupportThreadId);}catch(error){showSupportMessage(error.status===401?"Your owner session has expired. Sign in again.":"Reply draft could not be saved.",true);}finally{button.disabled=false;button.textContent="Save reply draft";}});
+supportMessageList.addEventListener("click",async event=>{const button=event.target.closest("[data-support-mark-sent]");if(!button||!selectedSupportThreadId)return;button.disabled=true;try{await request("/api/admin/support",{method:"PATCH",body:JSON.stringify({action:"mark_sent",threadId:selectedSupportThreadId,messageId:button.dataset.supportMarkSent})});showSupportMessage("Reply marked as sent.");await loadMessages();}catch(error){showSupportMessage("Could not mark this reply as sent. Refresh the thread and retry.",true);button.disabled=false;}});
