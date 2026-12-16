@@ -228,7 +228,11 @@ productForm.addEventListener("submit",async event=>{
     await request("/api/admin/products",{method:"POST",body:JSON.stringify(payload)});
    }
   }else{
-   if(file){saveProductButton.textContent="Uploading image…";await uploadProductImage(productId,file,form);}
+   for(let index=0;index<files.length;index++){
+    saveProductButton.textContent="Uploading image "+(index+1)+" of "+files.length+"…";
+    await uploadProductImage(productId,files[index],form,index===0);
+   }
+   if(videoFile){saveProductButton.textContent="Uploading product video…";await uploadProductVideo(productId,videoFile);}
    saveProductButton.textContent="Saving product…";
    await request("/api/admin/products/"+encodeURIComponent(productId),{method:"PATCH",body:JSON.stringify(payload)});
   }
