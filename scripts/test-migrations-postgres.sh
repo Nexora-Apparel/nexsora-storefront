@@ -144,6 +144,9 @@ BEGIN
   IF to_regclass('public.cj_order_freight_quotes_order_destination_idx') IS NULL
     OR to_regclass('public.cj_order_freight_quotes_expiry_idx') IS NULL
     THEN RAISE EXCEPTION '0021 failed: CJ order-level freight indexes missing'; END IF;
+  SELECT count(*) INTO v_count FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='cj_order_freight_quotes';
+  IF v_count <> 17 THEN RAISE EXCEPTION '0021 failed: expected 17 order freight columns, got %', v_count; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint WHERE conrelid='public.cj_order_freight_quotes'::regclass
       AND pg_get_constraintdef(oid) ILIKE '%destination_country%NG%'
@@ -305,7 +308,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes'
   );
 SQL
 
