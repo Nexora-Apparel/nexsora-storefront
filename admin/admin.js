@@ -376,7 +376,7 @@ function orderAttentionReasons(order){
 }
 function renderOrder(order){
  const destination=String(order.shipping_address?.countryCode||order.shipping_address?.country_code||"").toUpperCase();
- const canPrepareCJ=/^[A-Z]{2}$/.test(destination)&&destination!=="NG";
+ const canPrepareCJ=/^[A-Z]{2}$/.test(destination)&&destination!=="NG"&&order.status==="paid";
  const allowed=order.status==="paid"?"processing":order.status==="processing"?"shipped":order.status==="shipped"?"delivered":"";
  const items=(order.items||[]).map(item=>escapeHtml(item.name)+(item.variantLabel?" — "+escapeHtml(item.variantLabel):"")+" × "+Number(item.quantity)).join("<br>");
  return '<article class="review-card order-card" data-order-card="'+escapeHtml(order.id)+'">'+
@@ -392,7 +392,7 @@ function renderOrder(order){
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
   '</div><label>Internal fulfilment notes<textarea data-fulfilment-notes rows="2" maxlength="2000" placeholder="Private supplier or fulfilment notes">'+escapeHtml(order.fulfillment_notes||'')+'</textarea></label>'+
   (allowed?'<label>Next stage<select data-next-status><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
-  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button>'+(canPrepareCJ?'<button class="secondary" type="button" data-prepare-cj-draft>Prepare CJ review draft</button>':'')+'</div>'+
+  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button>'+(canPrepareCJ?'<button class="secondary" type="button" data-refresh-cj-freight>Refresh consolidated CJ freight</button><button class="secondary" type="button" data-prepare-cj-draft>Prepare CJ review draft</button>':'')+'</div>'+
   '<div class="policy-editor-note"><strong>Customer email drafts · manual send</strong><p>Copy a draft below and send it from your verified support mailbox. No email is sent by this workspace.</p>'+
   (order.payment_verified_at?'<label>Payment confirmation<textarea readonly rows="5" data-email-payment>'+escapeHtml(paymentEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="payment">Copy payment email</button>':'')+
   (order.status==="shipped"||order.status==="delivered"?'<label>Shipment update<textarea readonly rows="5" data-email-shipping>'+escapeHtml(shippingEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="shipping">Copy shipment email</button>':'')+
@@ -443,8 +443,8 @@ async function loadCJOrderDrafts(){
   const drafts=Array.isArray(data.drafts)?data.drafts:[];
   container.innerHTML=drafts.length?drafts.map(draft=>{
    const payload=draft.draft_payload||{},lines=Array.isArray(payload.lines)?payload.lines:[];
-   const items=lines.map(line=>'<li><strong>'+escapeHtml(line.productName||"Product")+'</strong>'+(line.variantLabel?' · '+escapeHtml(line.variantLabel):'')+' × '+Number(line.quantity)+'<div class="cj-mapping-meta">CJ variant '+escapeHtml(line.supplierVariantId||"—")+' · Supplier cost '+usd.format(Number(line.supplierUnitCostUsdCents||0)/100)+' · Freight '+usd.format(Number(line.freight?.costUsdCents||0)/100)+' · '+escapeHtml(line.freight?.carrier||"Carrier unavailable")+'</div><div class="cj-mapping-meta">Warehouse stock '+Number(line.supplierInventory?.cjWarehouse||0).toLocaleString("en-US")+' · Factory stock '+Number(line.supplierInventory?.factory||0).toLocaleString("en-US")+' · '+escapeHtml(line.sourcingNote||"")+'</div></li>').join("");
-   return '<article class="review-card"><div class="review-card-head"><div><strong>'+escapeHtml(draft.order_number)+'</strong><small>'+escapeHtml(draft.destination_country)+' · Prepared '+new Date(draft.created_at).toLocaleString()+'</small></div><span class="status-pill">'+escapeHtml(draft.status)+'</span></div><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(payload.recipient?.address||{}))+'</p><ul>'+items+'</ul><div class="review-card-meta"><span>Goods: '+usd.format(Number(payload.supplierGoodsTotalUsdCents||0)/100)+'</span><span>Freight: '+usd.format(Number(payload.supplierFreightTotalUsdCents||0)/100)+'</span></div><p class="policy-editor-note">'+escapeHtml(payload.instructions||"Owner review only; no supplier order placed.")+'</p></article>';
+   const items=lines.map(line=>'<li><strong>'+escapeHtml(line.productName||"Product")+'</strong>'+(line.variantLabel?' · '+escapeHtml(line.variantLabel):'')+' × '+Number(line.quantity)+'<div class="cj-mapping-meta">CJ variant '+escapeHtml(line.supplierVariantId||"—")+' · Supplier cost '+usd.format(Number(line.supplierUnitCostUsdCents||0)/100)+'</div><div class="cj-mapping-meta">Warehouse stock '+Number(line.supplierInventory?.cjWarehouse||0).toLocaleString("en-US")+' · Factory stock '+Number(line.supplierInventory?.factory||0).toLocaleString("en-US")+' · '+escapeHtml(line.sourcingNote||"")+'</div></li>').join("");
+   return '<article class="review-card"><div class="review-card-head"><div><strong>'+escapeHtml(draft.order_number)+'</strong><small>'+escapeHtml(draft.destination_country)+' · Prepared '+new Date(draft.created_at).toLocaleString()+'</small></div><span class="status-pill">'+escapeHtml(draft.status)+'</span></div><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(payload.recipient?.address||{}))+'</p><ul>'+items+'</ul><div class="review-card-meta"><span>Goods: '+usd.format(Number(payload.supplierGoodsTotalUsdCents||0)/100)+'</span><span>Consolidated freight: '+usd.format(Number(payload.supplierFreightTotalUsdCents||0)/100)+'</span></div><p class="cj-mapping-meta">Carrier: '+escapeHtml(payload.freight?.carrier||"—")+' · Transit estimate: '+Number(payload.freight?.estimatedMinDays||0)+'–'+Number(payload.freight?.estimatedMaxDays||0)+' days · Parcel weight: '+Number(payload.freight?.weightGrams||0)+' g</p><p class="policy-editor-note">'+escapeHtml(payload.instructions||"Owner review only; no supplier order placed.")+'</p></article>';
   }).join(""):'<div class="empty-state"><h3>No supplier drafts prepared</h3><p>Eligible international orders appear after exact CJ mapping approval, fresh stock verification and a current destination freight quote.</p></div>';
  }catch(error){container.innerHTML='<div class="empty-state"><p>Supplier draft list unavailable. Confirm the Preview schema migration is applied and refresh.</p></div>';}
 }
@@ -478,6 +478,16 @@ document.querySelector("#refresh-orders").addEventListener("click",loadOrders);
 orderPrevPage.addEventListener("click",()=>{if(orderReportPage>1){orderReportPage--;loadOrders();}});
 orderNextPage.addEventListener("click",()=>{if(orderReportPage<orderReportTotalPages){orderReportPage++;loadOrders();}});
 orderList.addEventListener("click",async event=>{
+ const freightButton=event.target.closest("[data-refresh-cj-freight]");
+ if(freightButton){
+  const card=freightButton.closest("[data-order-card]"),orderId=card?.dataset.orderCard;
+  if(!orderId)return;
+  freightButton.disabled=true;freightButton.textContent="Calculating parcel freight…";
+  try{const result=await request("/api/admin/cj/order-freight/refresh",{method:"POST",body:JSON.stringify({orderId})});showOrdersMessage("Saved "+(result.quotes||[]).length+" consolidated freight option(s) for "+result.destinationCountry+" using "+result.weightGrams+" g across the complete order.");}
+  catch(error){const messages={order_payment_not_fully_verified:"Only fully verified paid orders can be quoted.",nigeria_orders_are_owner_fulfilled:"Nigerian orders must be fulfilled locally.",unsupported_destination_country:"This destination is not enabled for CJ freight yet.",exact_cj_variant_mapping_and_cost_required:"Approve an exact CJ mapping and record its supplier cost for every order line.",mixed_or_invalid_supplier_origins:"All items in one CJ parcel must share a supported warehouse origin."};showOrdersMessage(messages[error.message]||"Consolidated freight could not be refreshed. Check each CJ mapping and its variant details.",true);}
+  finally{freightButton.disabled=false;freightButton.textContent="Refresh consolidated CJ freight";}
+  return;
+ }
  const prepareButton=event.target.closest("[data-prepare-cj-draft]");
  if(prepareButton){
   const card=prepareButton.closest("[data-order-card]"),orderId=card?.dataset.orderCard;
