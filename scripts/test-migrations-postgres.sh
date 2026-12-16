@@ -47,6 +47,7 @@ check_blob "database/migrations/0016_cj_product_variant_mappings.sql" "d5b3a400d
 check_blob "database/migrations/0017_cj_destination_shipping_quotes.sql" "52dc0d97c8b2840749d530fd5bda7cfe02183be1"
 check_blob "database/migrations/0018_cj_inventory_source_split.sql" "51952fbc8c15860570f88b1c5666586be5eb84e0"
 check_blob "database/migrations/0019_seed_default_store_policies.sql" "fc45bf979ea3d23a7d2dc086e2c0e6ce83f6fb47"
+check_blob "database/migrations/0020_cj_supplier_order_drafts.sql" "2cffe3b9166e52fd81167ef286e983f1037d5a42"
 
 echo "Applying all 20 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
@@ -278,10 +279,10 @@ BEGIN
       'reviews','support_threads','support_messages','store_policies','audit_events',
       'review_submission_limits','admin_auth_attempt_limits','homepage_content',
       'payment_attempts','checkout_attempt_limits','order_email_notifications',
-      'product_supplier_mappings','cj_shipping_quotes'
+      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts'
     );
-  IF v_table_count <> 19 THEN
-    RAISE EXCEPTION 'Expected 19 required application tables after 0019, got %', v_table_count;
+  IF v_table_count <> 20 THEN
+    RAISE EXCEPTION 'Expected 20 required application tables after 0020, got %', v_table_count;
   END IF;
 END
 $migration_tables$;
@@ -294,7 +295,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts'
   );
 SQL
 
