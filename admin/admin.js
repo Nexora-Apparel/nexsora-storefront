@@ -4,7 +4,19 @@ const titles={overview:"Store overview",products:"Products",orders:"Orders & ful
 function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders"){loadOrders();loadCJOrderDrafts();}if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
-function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");}
+function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");loadOverview();}
+async function loadOverview(){
+ const setMetric=(id,value,status,error=false)=>{const number=document.querySelector("#"+id),note=document.querySelector("#"+id+"-status");if(number)number.textContent=value;if(note){note.textContent=status;note.classList.toggle("error",error);}};
+ setMetric("overview-live-products","—","Loading catalogue…");
+ setMetric("overview-orders","—","Loading fulfilment summary…");
+ setMetric("overview-reviews","—","Loading review queue…");
+ const jobs=[
+  request("/api/admin/products").then(data=>{const products=Array.isArray(data.products)?data.products:[];const live=products.filter(product=>product.publish_status==="published").length;setMetric("overview-live-products",String(live),products.length+" catalogue record(s) connected");}).catch(error=>setMetric("overview-live-products","—",error.status===401?"Owner session expired. Sign in again.":"Catalogue data unavailable; retry after refreshing.",true)),
+  request("/api/admin/orders").then(data=>{const summary=data.summary||{},byStatus=summary.byStatus||{};const verified=Number(summary.totalOrders||0);const awaiting=Number(byStatus.paid?.count||0);setMetric("overview-orders",String(verified),awaiting+" awaiting processing · verified payments only");}).catch(error=>setMetric("overview-orders","—",error.status===401?"Owner session expired. Sign in again.":"Order summary unavailable; retry after refreshing.",true)),
+  request("/api/admin/reviews").then(data=>{const reviews=Array.isArray(data.reviews)?data.reviews:[];const pending=reviews.filter(review=>review.status==="pending"||review.status==="flagged").length;setMetric("overview-reviews",String(pending),pending+" pending or flagged · "+reviews.length+" loaded");}).catch(error=>setMetric("overview-reviews","—",error.status===401?"Owner session expired. Sign in again.":"Review summary unavailable; retry after refreshing.",true))
+ ];
+ await Promise.allSettled(jobs);
+}
 async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;throw e;}return data;}
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
