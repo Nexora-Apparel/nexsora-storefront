@@ -232,3 +232,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cj-map-row label{display:grid;gap:5px;color:var(--muted);font-size:11px}
 @media(max-width:760px){.cj-search-form{grid-template-columns:1fr 1fr}.cj-search-form input[type=search]{grid-column:1/-1}.cj-result-card{grid-template-columns:1fr}.cj-result-card button{width:100%}}
 @media(max-width:700px){.cj-map-row{grid-template-columns:1fr}}
+
+
+.cj-mapping-card{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cj-mapping-card strong{font-size:13px}
+.cj-mapping-meta{font-size:11px;line-height:1.6;color:var(--muted)}
+.cj-mapping-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cj-mapping-actions button{font-size:11px}
+.cj-mapping-quotes{display:grid;gap:7px}
+.cj-mapping-quote{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:6px;background:#f7f7f2;font-size:11px}
+@media(max-width:700px){.cj-mapping-actions{display:grid;grid-template-columns:1fr}.cj-mapping-quote{display:grid}}
