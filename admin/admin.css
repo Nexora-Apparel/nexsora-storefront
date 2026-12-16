@@ -290,3 +290,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .product-image-item-controls{display:grid;gap:6px}
 .product-image-item-controls small{font-size:10px;color:#686c63}
 .product-image-item-controls button{width:100%;min-height:32px;padding:6px;font-size:10px}
+
+.saved-product-video-preview{display:block;width:min(100%,420px);max-height:260px;margin:12px 0;object-fit:contain;background:#14261C;border-radius:8px}
