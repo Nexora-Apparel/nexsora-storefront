@@ -171,7 +171,35 @@
 
       <section class="view" id="view-messages">
         <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>A shared inbox for customer enquiries and order support.</p></div></div>
-        <div class="empty-state"><span>✉</span><h3>Customer inbox awaiting connection</h3><p>The inbox will support customer identity and order context, message history, status, internal notes and replies. Email or WhatsApp replies will be sent only after the relevant channel is configured and verified.</p></div>
+        <div class="toolbar support-toolbar">
+          <input id="support-search" type="search" placeholder="Search customer, email or subject" aria-label="Search customer messages">
+          <select id="support-status" aria-label="Filter message status"><option value="all">All messages</option><option value="open">Open</option><option value="waiting">Waiting</option><option value="closed">Closed</option></select>
+          <button class="secondary" id="refresh-support" type="button">Refresh inbox</button>
+        </div>
+        <p class="inline-status" id="support-message" role="status" hidden></p>
+        <div class="support-layout">
+          <div class="support-thread-list" id="support-thread-list" aria-label="Customer message threads">
+            <div class="empty-state"><h3>Loading inbox…</h3></div>
+          </div>
+          <section class="support-thread-detail" aria-label="Selected customer conversation">
+            <div class="empty-state" id="support-thread-empty"><span>✉</span><h3>Select a conversation</h3><p>Choose a customer message to view its history and prepare a reply.</p></div>
+            <div id="support-thread-content" hidden>
+              <div class="support-thread-heading">
+                <div><h3 id="support-thread-title">Customer enquiry</h3><p id="support-thread-meta"></p></div>
+                <label>Conversation status
+                  <select id="support-thread-status"><option value="open">Open</option><option value="waiting">Waiting</option><option value="closed">Closed</option></select>
+                </label>
+              </div>
+              <div class="support-message-list" id="support-message-list" aria-live="polite"></div>
+              <form class="support-reply-form" id="support-reply-form">
+                <label for="support-reply-body">Prepare a reply</label>
+                <textarea id="support-reply-body" rows="5" maxlength="5000" required placeholder="Write a clear response for the customer…"></textarea>
+                <p class="policy-editor-note">Saving creates a reply draft only. Open the Gmail compose link in the conversation and send the message manually.</p>
+                <div class="editor-actions"><button class="primary" id="support-save-reply" type="submit">Save reply draft</button></div>
+              </form>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="view" id="view-trust">
