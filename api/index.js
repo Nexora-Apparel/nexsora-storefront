@@ -14,6 +14,7 @@ const routes = {
   "admin/cj/inventory/refresh": require("../lib/handlers/admin/cj/inventory-refresh"),
   "admin/cj/shipping-quotes": require("../lib/handlers/admin/cj/shipping-quotes"),
   "admin/cj/shipping-quotes/refresh": require("../lib/handlers/admin/cj/shipping-quotes-refresh"),
+  "admin/cj/order-drafts": require("../lib/handlers/admin/cj/order-drafts"),
   "admin/dsers/export": require("../lib/handlers/admin/dsers-export"),
   "admin/products": require("../lib/handlers/admin/products/index"),
   "admin/products/image": require("../lib/handlers/admin/products/image"),
