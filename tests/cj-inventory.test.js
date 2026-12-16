@@ -44,12 +44,12 @@ test("factory-only inventory is available for factory sourcing within the store 
     factoryQuantity: 5576,
     country: "CN",
     warehouseName: "China Warehouse",
-    dispatchable: true,
+    supplierAvailable: true,
     fulfillmentMode: "factory_sourcing"
   });
 });
 
-test("CJ-managed warehouse inventory is dispatchable and source totals remain separate", () => {
+test("CJ-managed warehouse inventory is supplierAvailable and source totals remain separate", () => {
   const summary = summarizeInventory([
     { areaEn: "US Warehouse", countryCode: "US", totalInventoryNum: 36, cjInventoryNum: 36, factoryInventoryNum: 0 },
     { areaEn: "China Warehouse", countryCode: "CN", totalInventoryNum: 20, cjInventoryNum: 5, factoryInventoryNum: 15 }
@@ -59,7 +59,7 @@ test("CJ-managed warehouse inventory is dispatchable and source totals remain se
   assert.equal(summary.factoryQuantity, 15);
   assert.equal(summary.country, null);
   assert.equal(summary.warehouseName, "US Warehouse, China Warehouse");
-  assert.equal(summary.dispatchable, true);
+  assert.equal(summary.supplierAvailable, true);
 });
 
 test("missing totalInventoryNum safely falls back to the two inventory sources", () => {
@@ -89,7 +89,7 @@ test("inventory lookup prefers the exact variant SKU and records its source", as
   });
   assert.deepEqual(calls, ["/product/stock/queryBySku?sku=CJJT195433947UF"]);
   assert.equal(result.source, "variant_sku");
-  assert.equal(summarizeInventory(result.rows).dispatchable, true);
+  assert.equal(summarizeInventory(result.rows).supplierAvailable, true);
 });
 
 test("inventory lookup falls back to exact variant ID after SKU lookup failure", async () => {
