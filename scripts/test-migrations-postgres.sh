@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 21 ]]; then
-  echo "Expected exactly 21 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 22 ]]; then
+  echo "Expected exactly 22 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -50,7 +50,7 @@ check_blob "database/migrations/0019_seed_default_store_policies.sql" "fc45bf979
 check_blob "database/migrations/0020_cj_supplier_order_drafts.sql" "2cffe3b9166e52fd81167ef286e983f1037d5a42"
 check_blob "database/migrations/0021_cj_order_level_freight_quotes.sql" "791c85d85ae7b71262057744e76c7b9f0a674543"
 
-echo "Applying all 21 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 22 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -141,6 +141,12 @@ BEGIN
     THEN RAISE EXCEPTION '0017 failed: CJ destination shipping quote table missing'; END IF;
   IF to_regclass('public.cj_order_freight_quotes') IS NULL
     THEN RAISE EXCEPTION '0021 failed: CJ order-level freight quote table missing'; END IF;
+  IF to_regclass('public.product_videos') IS NULL
+    THEN RAISE EXCEPTION '0022 failed: product video table missing'; END IF;
+  IF (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='product_videos') <> 7
+    THEN RAISE EXCEPTION '0022 failed: expected 7 product video columns'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.product_videos'::regclass AND contype='u')
+    THEN RAISE EXCEPTION '0022 failed: one-video-per-product uniqueness missing'; END IF;
   IF to_regclass('public.cj_order_freight_quotes_order_destination_idx') IS NULL
     OR to_regclass('public.cj_order_freight_quotes_expiry_idx') IS NULL
     THEN RAISE EXCEPTION '0021 failed: CJ order-level freight indexes missing'; END IF;
@@ -292,10 +298,10 @@ BEGIN
       'reviews','support_threads','support_messages','store_policies','audit_events',
       'review_submission_limits','admin_auth_attempt_limits','homepage_content',
       'payment_attempts','checkout_attempt_limits','order_email_notifications',
-      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes'
+      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos'
     );
-  IF v_table_count <> 21 THEN
-    RAISE EXCEPTION 'Expected 21 required application tables after 0021, got %', v_table_count;
+  IF v_table_count <> 22 THEN
+    RAISE EXCEPTION 'Expected 22 required application tables after 0022, got %', v_table_count;
   END IF;
 END
 $migration_tables$;
@@ -332,4 +338,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 21 source-pinned migrations and their integration postconditions passed."
+echo "All 22 source-pinned migrations and their integration postconditions passed."
