@@ -815,7 +815,7 @@ cjExistingMappingsContainer.addEventListener("click",async event=>{
    const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
    Object.assign(mapping,data.inventory||{});
    renderCJExistingMappings(productCache.find(p=>p.id===productForm.elements.id.value));
-   cjLinkStatus(data.fulfillmentMode==="factory_sourcing"?"Factory stock is available for CJ sourcing. Use the 1–14 day customer delivery window; confirm the exact variant and route when fulfilling. Mapping remains pending owner review.":data.dispatchable?"CJ warehouse stock is available. Mapping remains pending owner review.":"No current supplier stock returned. Mapping remains pending.");
+   cjLinkStatus(data.fulfillmentMode==="factory_sourcing"?"Factory stock is available for CJ sourcing. Use the 1–14 day customer delivery window; confirm the exact variant and route when fulfilling. Mapping remains pending owner review.":data.supplierAvailable?"Supplier-reported stock is available. Mapping remains pending owner review.":"No current supplier stock returned. Mapping remains pending.");
   }else{
    const data=await request("/api/admin/cj/shipping-quotes/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
    await loadCJFreightQuotes(mappingId);
