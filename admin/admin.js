@@ -112,6 +112,8 @@ function openProductEditor(product){
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  form.imageAlt.value=product?.image_alt||"";
+ const savedVideoPreview=document.querySelector("#saved-product-video-preview");
+ if(savedVideoPreview){if(product?.video_url){savedVideoPreview.src=product.video_url;savedVideoPreview.hidden=false;}else{savedVideoPreview.pause();savedVideoPreview.removeAttribute("src");savedVideoPreview.load();savedVideoPreview.hidden=true;}}
  const savedImagePreview=document.querySelector("#saved-product-image-preview");
  const savedImageStatus=document.querySelector("#saved-product-image-status");
  if(savedImagePreview){
