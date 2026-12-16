@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { destinationCode, isInternationalDestination, hasFreshInventoryTimestamp, supportsCurrentFreightQuantity } = require("../lib/cj/order-draft-validation");
+const { destinationCode, isInternationalDestination, hasFreshInventoryTimestamp, isRecipientAddressComplete, supportsCurrentFreightQuantity } = require("../lib/cj/order-draft-validation");
 
 test("Nigerian destinations are identified and excluded from CJ", () => {
   assert.equal(destinationCode({ countryCode: "NG", countryName: "Nigeria" }), "NG");
@@ -29,4 +29,10 @@ test("current freight snapshots are accepted only for one unit", () => {
   assert.equal(supportsCurrentFreightQuantity(1), true);
   assert.equal(supportsCurrentFreightQuantity(2), false);
   assert.equal(supportsCurrentFreightQuantity(0), false);
+});
+
+test("recipient details must be complete before a supplier draft is prepared", () => {
+  assert.equal(isRecipientAddressComplete({customer_name:"Buyer",customer_phone:"+15550000000",shipping_address:{line1:"1 Main St",city:"Boston",countryCode:"US"}}), true);
+  assert.equal(isRecipientAddressComplete({customer_name:"Buyer",customer_phone:"",shipping_address:{line1:"1 Main St",city:"Boston",countryCode:"US"}}), false);
+  assert.equal(isRecipientAddressComplete({customer_name:"Buyer",customer_phone:"+15550000000",shipping_address:{line1:"",city:"Boston",countryCode:"US"}}), false);
 });
