@@ -133,10 +133,16 @@
             <p id="saved-product-image-status" class="saved-product-image-status" hidden>Currently saved image</p>
             <img id="saved-product-image-preview" class="saved-product-image-preview" alt="" hidden>
             <p>Upload a JPEG, PNG or WebP image up to 3 MB. Only upload images you own or are authorised to use.</p>
-            <label class="full-label">Choose image<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="full-label">Choose product images<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <p class="policy-editor-note">Select multiple images at once. The first selected image becomes the primary collection image; the remaining images follow in gallery order. Each image must be 3 MB or smaller.</p>
             <div class="editor-grid">
               <label>Image description (alt text)<input name="imageAlt" maxlength="240" placeholder="Describe the product shown"></label>
             </div>
+          </div>
+          <div class="image-upload-panel">
+            <strong>Product video (optional)</strong>
+            <p>Upload a short MP4 or WebM demonstration video, up to 3 MB. It plays muted when a customer opens the product page, then the photo gallery takes over.</p>
+            <label class="full-label">Choose product video<input name="productVideo" type="file" accept="video/mp4,video/webm"></label>
           </div>
           <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
           <p class="policy-editor-note">Supplier stock quantity is private and never shown to customers. Keep it updated from the supplier; it is not a reservation. Confirm variant, destination shipping and image usage rights before publishing. A product needs an image and descriptive alt text to publish.</p>
