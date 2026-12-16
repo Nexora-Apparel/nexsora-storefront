@@ -152,33 +152,51 @@ productRows.addEventListener("click",async event=>{
   catch(error){showProductMessage("Could not archive this product. Refresh and try again.",true);archive.disabled=false;}
  }
 });
-async function uploadProductImage(productId,file,form){
+async function readUploadBase64(file,errorLabel){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");
+  reader.onerror=()=>reject(new Error(errorLabel+" could not be read."));
+  reader.readAsDataURL(file);
+ });
+}
+async function uploadProductImage(productId,file,form,makePrimary=true){
  if(!file)return;
- if(file.size>3*1024*1024)throw new Error("Image must be 3 MB or smaller.");
- if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use a JPEG, PNG or WebP image.");
+ if(file.size>3*1024*1024)throw new Error("Each image must be 3 MB or smaller.");
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use JPEG, PNG or WebP images.");
  const altText=String(form.elements.imageAlt.value||"").trim();
  if(altText.length<5)throw new Error("Add descriptive image alt text (at least 5 characters).");
- const dataUrl=await new Promise((resolve,reject)=>{
-  const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("The image file could not be read."));reader.readAsDataURL(file);
- });
+ const data=await readUploadBase64(file,"Image");
  await request("/api/admin/products/image",{method:"POST",body:JSON.stringify({
-  productId,contentType:file.type,data:dataUrl,altText
+  productId,contentType:file.type,data,altText,makePrimary
+ })});
+}
+async function uploadProductVideo(productId,file){
+ if(!file)return;
+ if(file.size>3*1024*1024)throw new Error("Product video must be 3 MB or smaller.");
+ if(!["video/mp4","video/webm"].includes(file.type))throw new Error("Use an MP4 or WebM product video.");
+ const data=await readUploadBase64(file,"Video");
+ await request("/api/admin/products/video",{method:"POST",body:JSON.stringify({
+  productId,contentType:file.type,data
  })});
 }
 productForm.addEventListener("submit",async event=>{
  event.preventDefault();productFormError.hidden=true;saveProductButton.disabled=true;saveProductButton.textContent="Saving…";
- const form=productForm,id=form.elements.id.value,file=form.elements.productImage.files[0];
+ const form=productForm,id=form.elements.id.value,files=Array.from(form.elements.productImage.files||[]),videoFile=form.elements.productVideo.files[0];
  if(variantsEnabled.checked&&!variantRows.children.length){productFormError.textContent="Add at least one variant or switch variants off.";productFormError.hidden=false;saveProductButton.disabled=false;saveProductButton.textContent="Save product";return;}
  const payload=productPayload(form);
  try{
   let productId=id;
   if(!productId){
-   if(file){
+   if(files.length||videoFile){
     const draft=Object.assign({},payload,{publishStatus:"draft"});
     const created=await request("/api/admin/products",{method:"POST",body:JSON.stringify(draft)});
     productId=created.product.id;
-    saveProductButton.textContent="Uploading image…";
-    await uploadProductImage(productId,file,form);
+    for(let index=0;index<files.length;index++){
+     saveProductButton.textContent="Uploading image "+(index+1)+" of "+files.length+"…";
+     await uploadProductImage(productId,files[index],form,index===0);
+    }
+    if(videoFile){saveProductButton.textContent="Uploading product video…";await uploadProductVideo(productId,videoFile);}
     if(payload.publishStatus!=="draft"){
      saveProductButton.textContent="Publishing…";
      await request("/api/admin/products/"+encodeURIComponent(productId),{method:"PATCH",body:JSON.stringify(payload)});
