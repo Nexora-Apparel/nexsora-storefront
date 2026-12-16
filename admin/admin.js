@@ -433,6 +433,7 @@ function renderOrderReportSummary(summary={}){
  const missingDelivery=Number(exceptions.missingDeliveryTimestamp||0);
  orderAttentionSummary.textContent="Operational exceptions: "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Supplier order references are optional and never block fulfilment. Counts follow the selected search and date range.";
 }
+document.querySelector("#refresh-cj-order-drafts").addEventListener("click",loadCJOrderDrafts);
 async function loadCJOrderDrafts(){
  const container=document.querySelector("#cj-order-draft-list");
  if(!container)return;
