@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema and required policy seeds, migrations 0005-0021 (17 release deltas). The runner separately verifies all 21 source files 0001-0021.
+-- Scope: public schema and required policy seeds, migrations 0005-0022 (18 release deltas). The runner separately verifies all 22 source files 0001-0022.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -25,6 +25,7 @@ objects AS (
     to_regclass('public.cj_shipping_quotes') IS NOT NULL AS cj_shipping_quotes_exists,
     to_regclass('public.cj_supplier_order_drafts') IS NOT NULL AS cj_supplier_order_drafts_exists,
     to_regclass('public.cj_order_freight_quotes') IS NOT NULL AS cj_order_freight_quotes_exists,
+    to_regclass('public.product_videos') IS NOT NULL AS product_videos_exists,
     to_regclass('public.store_policies') IS NOT NULL AS store_policies_exists
 ),
 cols AS (
@@ -97,6 +98,7 @@ cols AS (
     )) AS cj_shipping_quote_columns_ok,
     (SELECT count(*) = 9 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts') AS cj_order_draft_columns_ok,
     (SELECT count(*) = 17 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_order_freight_quotes') AS cj_order_freight_columns_ok,
+    (SELECT count(*) = 7 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_videos') AS product_videos_columns_ok,
     (SELECT count(*) = 5 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_supplier_mappings' AND (
       (column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
       (column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
@@ -110,6 +112,7 @@ constraint_flags AS (
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_check1') AS products_check1_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_supplier_stock_quantity_nonnegative' AND pg_get_constraintdef(oid, true) = 'CHECK (supplier_stock_quantity IS NULL OR supplier_stock_quantity >= 0)') AS supplier_stock_check_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_variants_array_check' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(variants) = ''array''::text)') AS variants_check_ok,
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.product_videos') AND contype='u') AS product_video_product_unique_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_id_check') AS homepage_singleton_check_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_updated_by_fkey') AS homepage_admin_fk_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_social_links_object' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(social_links) = ''object''::text)') AS homepage_social_links_check_ok,
@@ -234,6 +237,11 @@ checks AS (
     o.cj_order_freight_quotes_exists OR c.cj_order_freight_columns_ok
       OR i.cj_order_freight_order_index_ok OR i.cj_order_freight_expiry_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0022','optional product demonstration videos',o.products_exists,
+    o.product_videos_exists AND c.product_videos_columns_ok AND k.product_video_product_unique_ok,
+    o.product_videos_exists OR c.product_videos_columns_ok OR k.product_video_product_unique_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
 ),
 classified AS (
   SELECT migration, name,
@@ -248,9 +256,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 17
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 18
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 17
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 18
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
