@@ -17,7 +17,7 @@ async function loadOverview(){
  ];
  await Promise.allSettled(jobs);
 }
-async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;throw e;}return data;}
+async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;e.data=data;throw e;}return data;}
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
 loginForm.addEventListener("submit",async event=>{event.preventDefault();authError.hidden=true;loginButton.disabled=true;loginButton.textContent="Signing in…";const values=new FormData(loginForm);try{const data=await request("/api/admin/auth/login",{method:"POST",body:JSON.stringify({email:values.get("email"),password:values.get("password")})});showAdmin(data.admin);loginForm.reset();}catch(error){showLogin(error.status===401?"Email or password is incorrect.":"Sign-in is temporarily unavailable. Try again.");}finally{loginButton.disabled=false;loginButton.textContent="Sign in";}});
@@ -969,7 +969,8 @@ cjExistingMappingsContainer.addEventListener("click",async event=>{
   }
  }catch(error){
   const messages={401:"Owner session expired. Sign in again.",409:error.message==="supplier_inventory_refresh_required"?"Refresh supplier stock before approval.":error.message==="fresh_destination_freight_quote_required"?"Refresh freight for the selected destination before approval.":error.message==="supplier_reported_stock_unavailable"?"No supplier-reported stock is available for this mapping.":error.message==="supplier_cost_missing"?"This mapping has no verified supplier cost. Reload CJ variants and create a fresh mapping with variant cost.":error.message==="mapping_id_required"?"Choose one exact CJ variant mapping.":"The mapping is not ready for this operation.",502:"CJ did not return usable data. Previous saved values remain unchanged."};
-  cjLinkStatus(messages[error.status]||"CJ operation failed. No supplier order or payment was made.",true);
+  const cjReason=error.data?.cjMessage?("CJ rejected freight calculation"+(error.data.cjCode?" (code "+error.data.cjCode+")":"")+": "+error.data.cjMessage+(error.data.requestId?" Reference: "+error.data.requestId:"")):"";
+  cjLinkStatus(cjReason||messages[error.status]||"CJ operation failed. No supplier order or payment was made.",true);
  }finally{button.disabled=false;button.textContent=original;}
 });
 
