@@ -80,6 +80,94 @@ SQL
   psql "$DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f "$MIGRATION_DIR/$name"
 done
 
+echo "Exercising CJ mapping replacement and freight-history retention."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+DO $cj_mapping_replacement$
+DECLARE
+  v_product uuid;
+  v_other_product uuid;
+  v_store_a uuid := gen_random_uuid();
+  v_store_b uuid := gen_random_uuid();
+  v_mapping_a uuid;
+  v_mapping_b uuid;
+  v_quote_count integer;
+  v_active_count integer;
+BEGIN
+  INSERT INTO public.products (slug,name,description,category,price_usd_cents,variants)
+  VALUES (
+    'ci-cj-mapping-' || substr(md5(clock_timestamp()::text),1,12),
+    'CI CJ mapping product','synthetic mapping replacement test','home',1000,
+    jsonb_build_array(jsonb_build_object('id',v_store_a),jsonb_build_object('id',v_store_b))
+  ) RETURNING id INTO v_product;
+
+  INSERT INTO public.product_supplier_mappings (
+    product_id,supplier_code,supplier_product_id,supplier_variant_id,store_variant_id,
+    supplier_cost_usd_cents,mapping_status
+  ) VALUES
+    (v_product,'cj','ci-product','2509290831161602001',v_store_a,500,'pending'),
+    (v_product,'cj','ci-product','2509290831161602002',v_store_b,600,'pending')
+  RETURNING id INTO v_mapping_a;
+
+  SELECT id INTO v_mapping_b FROM public.product_supplier_mappings
+  WHERE product_id=v_product AND supplier_variant_id='2509290831161602002';
+
+  INSERT INTO public.cj_shipping_quotes (
+    product_mapping_id,destination_country,logistics_name,shipping_cost_usd_cents,
+    estimated_delivery_min_days,estimated_delivery_max_days,shipment_weight_grams
+  ) VALUES (v_mapping_a,'US','CI Freight History',350,5,9,100);
+
+  -- Match the endpoint's safe replacement order: disable first, update while
+  -- excluded from active indexes, then reactivate one mapping at a time.
+  UPDATE public.product_supplier_mappings
+  SET mapping_status='disabled',updated_at=now()
+  WHERE product_id=v_product AND supplier_code='cj';
+
+  UPDATE public.product_supplier_mappings
+  SET store_variant_id=v_store_b,supplier_cost_usd_cents=510
+  WHERE id=v_mapping_a;
+  UPDATE public.product_supplier_mappings
+  SET store_variant_id=v_store_a,supplier_cost_usd_cents=610
+  WHERE id=v_mapping_b;
+
+  UPDATE public.product_supplier_mappings SET mapping_status='pending'
+  WHERE id=v_mapping_a;
+  UPDATE public.product_supplier_mappings SET mapping_status='pending'
+  WHERE id=v_mapping_b;
+
+  -- Re-saving the same supplier variant must reuse the original mapping row.
+  UPDATE public.product_supplier_mappings
+  SET supplier_cost_usd_cents=515,updated_at=now()
+  WHERE product_id=v_product AND supplier_variant_id='2509290831161602001';
+
+  SELECT count(*) INTO v_quote_count FROM public.cj_shipping_quotes
+  WHERE product_mapping_id=v_mapping_a;
+  IF v_quote_count <> 1 THEN
+    RAISE EXCEPTION '0024 failed: freight history detached during mapping replacement';
+  END IF;
+
+  SELECT count(*) INTO v_active_count FROM public.product_supplier_mappings
+  WHERE product_id=v_product AND mapping_status <> 'disabled';
+  IF v_active_count <> 2 THEN
+    RAISE EXCEPTION '0024 failed: expected two active mappings after variant swap, got %',v_active_count;
+  END IF;
+
+  INSERT INTO public.products (slug,name,description,category,price_usd_cents)
+  VALUES ('ci-cj-mapping-other-' || substr(md5(clock_timestamp()::text),1,12),
+    'CI CJ mapping other','synthetic uniqueness test','home',1000)
+  RETURNING id INTO v_other_product;
+
+  BEGIN
+    INSERT INTO public.product_supplier_mappings (
+      product_id,supplier_code,supplier_product_id,supplier_variant_id,mapping_status
+    ) VALUES (v_other_product,'cj','ci-product','2509290831161602001','pending');
+    RAISE EXCEPTION '0024 failed: duplicate active supplier variant was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+END
+$cj_mapping_replacement$;
+SQL
+
 echo "Checking migration postconditions and synthetic backfill."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $nxsora$
