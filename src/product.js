@@ -49,7 +49,8 @@ const slug = new URLSearchParams(location.search).get("slug");
     const video = document.createElement("video");
     let activeIndex = 0;
     let rotationTimer = null;
-    let galleryPaused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let galleryPaused = prefersReducedMotion.matches;
     const thumbnails = document.createElement("div");
     thumbnails.className = "product-gallery-thumbnails";
     thumbnails.setAttribute("aria-label", "Product media");
@@ -101,8 +102,10 @@ const slug = new URLSearchParams(location.search).get("slug");
       video.autoplay = true;
       image.hidden = true;
       video.addEventListener("ended", () => {
+        video.pause();
         video.hidden = true;
         setActiveImage(0);
+        galleryPaused = prefersReducedMotion.matches;
         startRotation();
       });
       video.addEventListener("error", () => {
@@ -117,17 +120,35 @@ const slug = new URLSearchParams(location.search).get("slug");
     }
     visual.append(image, thumbnails);
     visual.addEventListener("mouseenter", () => { galleryPaused = true; stopRotation(); });
-    visual.addEventListener("mouseleave", () => { galleryPaused = false; startRotation(); });
+    visual.addEventListener("mouseleave", () => { galleryPaused = prefersReducedMotion.matches; startRotation(); });
     visual.addEventListener("focusin", () => { galleryPaused = true; stopRotation(); });
-    visual.addEventListener("focusout", () => { galleryPaused = false; startRotation(); });
-    let touchStartX = null;
-    visual.addEventListener("touchstart", (event) => { touchStartX = event.changedTouches[0]?.clientX ?? null; }, { passive: true });
-    visual.addEventListener("touchend", (event) => {
-      if (touchStartX === null || (videoUrl && !video.hidden)) return;
-      const delta = event.changedTouches[0]?.clientX - touchStartX;
-      if (Math.abs(delta) > 45) { setActiveImage(activeIndex + (delta < 0 ? 1 : -1)); startRotation(); }
-      touchStartX = null;
+    visual.addEventListener("focusout", (event) => {
+      if (!visual.contains(event.relatedTarget)) {
+        galleryPaused = prefersReducedMotion.matches;
+        startRotation();
+      }
+    });
+
+    // Pointer gestures work consistently on Android and iOS after video playback.
+    // Keep vertical page scrolling native while interpreting horizontal drags as gallery swipes.
+    let pointerStart = null;
+    visual.addEventListener("pointerdown", (event) => {
+      if ((event.pointerType !== "touch" && event.pointerType !== "pen") ||
+          event.target.closest("button") || (videoUrl && !video.hidden)) return;
+      pointerStart = { x: event.clientX, y: event.clientY };
     }, { passive: true });
+    visual.addEventListener("pointerup", (event) => {
+      if (!pointerStart) return;
+      const deltaX = event.clientX - pointerStart.x;
+      const deltaY = event.clientY - pointerStart.y;
+      pointerStart = null;
+      if (videoUrl && !video.hidden) return;
+      if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+        setActiveImage(activeIndex + (deltaX < 0 ? 1 : -1));
+        startRotation();
+      }
+    }, { passive: true });
+    visual.addEventListener("pointercancel", () => { pointerStart = null; }, { passive: true });
   
     const info = document.createElement("div");
     info.className = "product-detail-info";
