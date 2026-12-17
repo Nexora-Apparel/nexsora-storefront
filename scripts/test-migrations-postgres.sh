@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 23 ]]; then
-  echo "Expected exactly 23 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 24 ]]; then
+  echo "Expected exactly 24 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -51,8 +51,9 @@ check_blob "database/migrations/0020_cj_supplier_order_drafts.sql" "2cffe3b9166e
 check_blob "database/migrations/0021_cj_order_level_freight_quotes.sql" "791c85d85ae7b71262057744e76c7b9f0a674543"
 check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c758bf2b36803b4792a5c"
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
+check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 
-echo "Applying all 23 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 24 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -135,9 +136,20 @@ BEGIN
   IF to_regclass('public.product_supplier_mappings') IS NULL
     THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping table missing'; END IF;
   IF to_regclass('public.product_supplier_mappings_product_idx') IS NULL
-    OR to_regclass('public.product_supplier_mappings_store_variant_unique') IS NULL
-    OR to_regclass('public.product_supplier_mappings_default_variant_unique') IS NULL
-    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping indexes missing'; END IF;
+    THEN RAISE EXCEPTION '0016 failed: CJ supplier mapping product index missing'; END IF;
+  IF to_regclass('public.product_supplier_mappings_active_supplier_variant_unique') IS NULL
+    OR to_regclass('public.product_supplier_mappings_active_store_variant_unique') IS NULL
+    OR to_regclass('public.product_supplier_mappings_active_default_variant_unique') IS NULL
+    THEN RAISE EXCEPTION '0024 failed: active CJ mapping uniqueness indexes missing'; END IF;
+  IF to_regclass('public.product_supplier_mappings_store_variant_unique') IS NOT NULL
+    OR to_regclass('public.product_supplier_mappings_default_variant_unique') IS NOT NULL
+    THEN RAISE EXCEPTION '0024 failed: legacy CJ mapping unique indexes remain'; END IF;
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.product_supplier_mappings'::regclass
+    AND conname='product_supplier_mappings_supplier_code_supplier_variant_id_key')
+    THEN RAISE EXCEPTION '0024 failed: legacy global supplier variant constraint remains'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.cj_shipping_quotes'::regclass
+    AND conname='cj_shipping_quotes_product_mapping_id_fkey')
+    THEN RAISE EXCEPTION '0024 failed: freight history foreign key missing'; END IF;
 
   IF to_regclass('public.cj_shipping_quotes') IS NULL
     THEN RAISE EXCEPTION '0017 failed: CJ destination shipping quote table missing'; END IF;
@@ -346,4 +358,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 23 source-pinned migrations and their integration postconditions passed."
+echo "All 24 source-pinned migrations and their integration postconditions passed."
