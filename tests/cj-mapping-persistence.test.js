@@ -8,15 +8,14 @@ const root = path.join(__dirname, "..");
 const handler = fs.readFileSync(path.join(root, "lib/handlers/admin/cj/mappings.js"), "utf8");
 const migration = fs.readFileSync(path.join(root, "database/migrations/0024_cj_mapping_history_safe_replacement.sql"), "utf8");
 
-test("CJ mapping replacement is committed as one database transaction", () => {
+test("CJ mapping replacement and audit are committed in one transaction", () => {
   assert.match(handler, /await sql\.transaction\(statements\)/);
-  assert.match(handler, /UPDATE product_supplier_mappings/);
-  assert.match(handler, /INSERT INTO product_supplier_mappings/);
+  assert.match(handler, /statements\.push\(sql/);
   assert.match(handler, /INSERT INTO audit_events/);
 });
 
-test("CJ mapping re-save updates matching row IDs instead of deleting freight history", () => {
-  assert.match(handler, /existing\.supplier_variant_id = incoming\.supplier_variant_id/);
+test("CJ mapping saves retain matching mapping IDs and freight quote history", () => {
+  assert.match(handler, /WHERE product_id = \$\{productId\}[\s\S]*supplier_variant_id = \$\{mapping\.supplier_variant_id\}/);
   assert.match(handler, /mapping_status = 'disabled'/);
   assert.doesNotMatch(handler, /DELETE FROM product_supplier_mappings/);
   assert.match(migration, /DROP CONSTRAINT IF EXISTS product_supplier_mappings_supplier_code_supplier_variant_id_key/);
@@ -26,8 +25,12 @@ test("CJ mapping re-save updates matching row IDs instead of deleting freight hi
   assert.match(migration, /active_default_variant_unique/);
 });
 
-test("CJ mapping saves report the active set and pending approval state", () => {
-  assert.match(handler, /mappingStatus: "pending"/);
+test("CJ mapping reconciliation activates variants sequentially after disabling old set", () => {
+  const disableAt = handler.indexOf("SET mapping_status = 'disabled'");
+  const loopAt = handler.indexOf("for (const mapping of rows)");
+  const activateAt = handler.indexOf("SET mapping_status = 'pending'");
+  assert.ok(disableAt >= 0 && loopAt > disableAt && activateAt > loopAt);
   assert.match(handler, /idempotent: true/);
+  assert.match(handler, /mappingStatus: "pending"/);
   assert.match(handler, /supplier_variant_or_store_variant_already_mapped/);
 });
