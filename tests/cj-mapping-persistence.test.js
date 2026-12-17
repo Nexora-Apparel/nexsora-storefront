@@ -15,8 +15,8 @@ test("CJ mapping replacement and audit are committed in one transaction", () => 
 });
 
 test("CJ mapping saves retain matching mapping IDs and freight quote history", () => {
-  assert.match(handler, /WHERE product_id = \\$\\{productId\\}/);
-  assert.match(handler, /supplier_variant_id = \\$\\{mapping\\.supplier_variant_id\\}/);
+  assert.ok(handler.includes('WHERE product_id = ${productId}'));
+  assert.ok(handler.includes('supplier_variant_id = ${mapping.supplier_variant_id}'));
   assert.match(handler, /mapping_status = 'disabled'/);
   assert.doesNotMatch(handler, /DELETE FROM product_supplier_mappings/);
   assert.match(migration, /DROP CONSTRAINT IF EXISTS product_supplier_mappings_supplier_code_supplier_variant_id_key/);
