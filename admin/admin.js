@@ -141,7 +141,7 @@ function openProductEditor(product){
      controls.append(primary);
     }
     const removeImage=document.createElement("button");
-    removeImage.type="button";removeImage.className="secondary danger";removeImage.textContent="Delete image";
+    removeImage.type="button";removeImage.className="table-action danger";removeImage.textContent="Delete image";
     removeImage.setAttribute("aria-label","Delete "+(item.alt||"product image"));
     removeImage.addEventListener("click",async()=>{
      if(!confirm("Delete this image from "+(product.name||"this product")+"? This cannot be undone."))return;
