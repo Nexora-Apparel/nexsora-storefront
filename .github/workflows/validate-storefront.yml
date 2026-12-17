@@ -110,7 +110,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Rehearse migrations 0001–0022 on ephemeral PostgreSQL 18
+      - name: Rehearse migrations 0001–0023 on ephemeral PostgreSQL 18
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexsora_migration_test
         run: bash scripts/test-migrations-postgres.sh
