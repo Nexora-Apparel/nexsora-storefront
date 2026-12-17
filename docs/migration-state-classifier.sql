@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema and required policy seeds, migrations 0005-0022 (18 release deltas). The runner separately verifies all 22 source files 0001-0022.
+-- Scope: public schema and required policy seeds, migrations 0005-0023 (19 release deltas). The runner separately verifies all 23 source files 0001-0023.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -26,6 +26,7 @@ objects AS (
     to_regclass('public.cj_supplier_order_drafts') IS NOT NULL AS cj_supplier_order_drafts_exists,
     to_regclass('public.cj_order_freight_quotes') IS NOT NULL AS cj_order_freight_quotes_exists,
     to_regclass('public.product_videos') IS NOT NULL AS product_videos_exists,
+    to_regclass('public.product_media_cleanup_jobs') IS NOT NULL AS media_cleanup_jobs_exists,
     to_regclass('public.store_policies') IS NOT NULL AS store_policies_exists
 ),
 cols AS (
@@ -99,6 +100,7 @@ cols AS (
     (SELECT count(*) = 9 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts') AS cj_order_draft_columns_ok,
     (SELECT count(*) = 17 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_order_freight_quotes') AS cj_order_freight_columns_ok,
     (SELECT count(*) = 7 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_videos') AS product_videos_columns_ok,
+    (SELECT count(*) = 11 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_media_cleanup_jobs') AS media_cleanup_jobs_columns_ok,
     (SELECT count(*) = 5 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_supplier_mappings' AND (
       (column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
       (column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
@@ -145,7 +147,8 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_destination_idx') AS cj_order_draft_destination_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_order_freight_quotes_order_destination_idx') AS cj_order_freight_order_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_order_freight_quotes_expiry_idx') AS cj_order_freight_expiry_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_inventory_checked_idx') AS cj_inventory_checked_index_ok
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_inventory_checked_idx') AS cj_inventory_checked_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_media_cleanup_pending_idx') AS media_cleanup_pending_index_ok
 ),
 checks AS (
   SELECT
@@ -242,6 +245,11 @@ checks AS (
     o.product_videos_exists AND c.product_videos_columns_ok AND k.product_video_product_unique_ok,
     o.product_videos_exists OR c.product_videos_columns_ok OR k.product_video_product_unique_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
+  UNION ALL
+  SELECT '0023','durable product media cleanup queue',o.product_videos_exists AND o.product_images_exists,
+    o.media_cleanup_jobs_exists AND c.media_cleanup_jobs_columns_ok AND i.media_cleanup_pending_index_ok,
+    o.media_cleanup_jobs_exists OR c.media_cleanup_jobs_columns_ok OR i.media_cleanup_pending_index_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
@@ -256,9 +264,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 18
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 19
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 18
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 19
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
