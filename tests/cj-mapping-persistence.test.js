@@ -26,6 +26,13 @@ test("CJ mapping saves retain matching mapping IDs and freight quote history", (
   assert.match(migration, /active_default_variant_unique/);
 });
 
+test("CJ mapping writes are blocked until migration 0024 indexes are present", () => {
+  assert.match(handler, /to_regclass\('public\.product_supplier_mappings_active_supplier_variant_unique'\)/);
+  assert.match(handler, /to_regclass\('public\.product_supplier_mappings_active_store_variant_unique'\)/);
+  assert.match(handler, /to_regclass\('public\.product_supplier_mappings_active_default_variant_unique'\)/);
+  assert.match(handler, /cj_mapping_schema_not_applied/);
+});
+
 test("CJ mapping reconciliation activates variants sequentially after disabling old set", () => {
   const disableAt = handler.indexOf("SET mapping_status = 'disabled'");
   const loopAt = handler.indexOf("for (const mapping of rows)");
