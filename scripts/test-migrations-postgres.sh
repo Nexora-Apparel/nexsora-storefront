@@ -322,7 +322,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs'
   );
 SQL
 
