@@ -180,6 +180,7 @@ function openProductEditor(product){
  }
  document.querySelector("#product-form-title").textContent=product?"Edit product":"Add product";
  productForm.hidden=false;productForm.scrollIntoView({behavior:"smooth",block:"start"});
+ if(product?.id)loadCJExistingMappings(product);
 }
 function closeProductEditor(){productForm.hidden=true;productForm.reset();productFormError.hidden=true;}
 document.querySelector("#add-product-button").addEventListener("click",()=>openProductEditor(null));
@@ -896,6 +897,28 @@ function renderCJExistingMappings(product){
   return '<article class="cj-mapping-card" data-cj-mapping-card="'+escapeHtml(mapping.id)+'"><div><strong>'+escapeHtml(label)+'</strong><div class="cj-mapping-meta">CJ variant '+escapeHtml(mapping.supplier_variant_id)+' · '+escapeHtml(mapping.supplier_variant_sku||"SKU unavailable")+' · '+escapeHtml(cost)+'</div><div class="cj-mapping-meta">'+escapeHtml(stock+checked)+'</div></div><div class="cj-mapping-actions"><button class="secondary" type="button" data-cj-refresh-stock="'+escapeHtml(mapping.id)+'">Refresh stock</button><button class="secondary" type="button" data-cj-refresh-freight="'+escapeHtml(mapping.id)+'">Refresh freight</button><button class="secondary" type="button" data-cj-load-freight="'+escapeHtml(mapping.id)+'">Load saved freight</button>'+approval+'</div><div class="cj-mapping-quotes" data-cj-freight-results="'+escapeHtml(mapping.id)+'"></div></article>';
  }).join("");
 }
+async function loadCJExistingMappings(product){
+ const productId=String(product?.id||"");
+ if(!productId)return;
+ try{
+  const data=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
+  if(String(productForm.elements.id.value)!==productId)return;
+  cjExistingMappings=Array.isArray(data.mappings)?data.mappings:[];
+  if(cjExistingMappings[0]?.warehouse_country)cjLinkOrigin.value=cjExistingMappings[0].warehouse_country;
+  renderCJExistingMappings(product);
+  if(cjExistingMappings.length){
+   const pending=cjExistingMappings.filter(mapping=>mapping.mapping_status!=="verified").length;
+   cjLinkStatus("Loaded "+cjExistingMappings.length+" saved CJ variant mapping(s). "+pending+" pending owner review. Refresh stock and freight for each mapped variant.");
+  }else{
+   cjExistingMappingsContainer.replaceChildren();
+  }
+ }catch(error){
+  if(String(productForm.elements.id.value)!==productId)return;
+  cjExistingMappings=[];
+  renderCJExistingMappings(product);
+  cjLinkStatus(error.status===401?"Owner session expired. Sign in again.":"Saved CJ mappings could not be loaded. Refresh the product editor and retry.",true);
+ }
+}
 async function loadCJFreightQuotes(mappingId){
  const productId=productForm.elements.id.value;
  const target=cjExistingMappingsContainer.querySelector('[data-cj-freight-results="'+CSS.escape(mappingId)+'"]');
@@ -967,6 +990,7 @@ cjLoadVariantsButton.addEventListener("click",async()=>{
   const product=productCache.find(p=>p.id===productId);
   if(!product){cjLinkStatus("Product record is not in the current catalogue cache. Refresh the product list and reopen it.",true);return;}
   renderCJVariantMappings(product);
+  renderCJExistingMappings(product);
  }catch(error){
   const messages={401:"Your owner session has expired. Sign in again.",502:"CJ product details could not be loaded.",503:"CJ mapping schema is not available yet. The mapping migration must be applied to the verified Preview database."};
   cjLinkStatus(messages[error.status]||"Could not load CJ variants or existing mappings. Check the database and CJ connection.",true);
@@ -996,7 +1020,7 @@ cjSaveMappingButton.addEventListener("click",async()=>{
   const existing=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
   cjExistingMappings=existing.mappings||[];
   const product=productCache.find(p=>p.id===productId);
-  if(product)renderCJVariantMappings(product);
+  if(product){renderCJVariantMappings(product);renderCJExistingMappings(product);}
   cjLinkStatus("Pending CJ mapping saved. Refresh stock and destination freight for each mapped variant before fulfilment.");
  }catch(error){
   const messages={400:"The variant selection is incomplete or does not match the product's variants.",401:"Your owner session has expired. Sign in again.",409:"One or more CJ variants are already mapped to another NEXSORA product.",503:"The CJ mapping migration is not applied to this Preview database yet."};
