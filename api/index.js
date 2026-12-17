@@ -23,6 +23,7 @@ const routes = {
   "admin/products": require("../lib/handlers/admin/products/index"),
   "admin/products/image": require("../lib/handlers/admin/products/image"),
   "admin/products/video": require("../lib/handlers/admin/products/video"),
+  "admin/products/media-cleanup": require("../lib/handlers/admin/products/media-cleanup"),
   "products": require("../lib/handlers/products"),
   "homepage-content": require("../lib/handlers/homepage"),
   "admin/homepage": require("../lib/handlers/homepage"),
