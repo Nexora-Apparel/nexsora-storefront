@@ -49,6 +49,8 @@ check_blob "database/migrations/0018_cj_inventory_source_split.sql" "51952fbc8c1
 check_blob "database/migrations/0019_seed_default_store_policies.sql" "fc45bf979ea3d23a7d2dc086e2c0e6ce83f6fb47"
 check_blob "database/migrations/0020_cj_supplier_order_drafts.sql" "2cffe3b9166e52fd81167ef286e983f1037d5a42"
 check_blob "database/migrations/0021_cj_order_level_freight_quotes.sql" "791c85d85ae7b71262057744e76c7b9f0a674543"
+check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c758bf2b36803b4792a5c"
+check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 
 echo "Applying all 23 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
