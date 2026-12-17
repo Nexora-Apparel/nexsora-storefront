@@ -104,12 +104,14 @@ BEGIN
     product_id,supplier_code,supplier_product_id,supplier_variant_id,store_variant_id,
     supplier_cost_usd_cents,mapping_status
   ) VALUES
-    (v_product,'cj','ci-product','2509290831161602001',v_store_a,500,'pending'),
-    (v_product,'cj','ci-product','2509290831161602002',v_store_b,600,'pending')
+    (v_product,'cj','ci-product','2509290831161602001',v_store_a,500,'pending')
   RETURNING id INTO v_mapping_a;
 
-  SELECT id INTO v_mapping_b FROM public.product_supplier_mappings
-  WHERE product_id=v_product AND supplier_variant_id='2509290831161602002';
+  INSERT INTO public.product_supplier_mappings (
+    product_id,supplier_code,supplier_product_id,supplier_variant_id,store_variant_id,
+    supplier_cost_usd_cents,mapping_status
+  ) VALUES (v_product,'cj','ci-product','2509290831161602002',v_store_b,600,'pending')
+  RETURNING id INTO v_mapping_b;
 
   INSERT INTO public.cj_shipping_quotes (
     product_mapping_id,destination_country,logistics_name,shipping_cost_usd_cents,
