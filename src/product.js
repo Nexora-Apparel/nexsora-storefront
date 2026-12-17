@@ -111,12 +111,15 @@ const slug = new URLSearchParams(location.search).get("slug");
       previousMedia.setAttribute("aria-label", "Show previous product media");
       nextMedia.setAttribute("aria-label", "Show next product media");
       mediaPosition.textContent = mediaCount ? `${active + 1} / ${mediaCount}` : "";
+      previousMedia.hidden = mediaCount < 2;
+      nextMedia.hidden = mediaCount < 2;
+      mediaPosition.hidden = mediaCount < 2;
       visual.dataset.activeMedia = String(active);
     };
     const stopRotation = () => { if (rotationTimer) window.clearInterval(rotationTimer); rotationTimer = null; };
     const startRotation = () => {
       stopRotation();
-      if (galleryPaused || galleryImages.length < 2) return;
+      if (galleryPaused || galleryImages.length < 2 || (videoUrl && !video.hidden)) return;
       rotationTimer = window.setInterval(() => setActiveImage(activeIndex + 1), 5000);
     };
     galleryImages.forEach((item, index) => {
