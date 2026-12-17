@@ -1,0 +1,34 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const handlers = [
+  "lib/handlers/admin/cj/mapping-approval.js",
+  "lib/handlers/admin/cj/order-drafts.js",
+  "lib/handlers/admin/cj/order-freight-refresh.js",
+  "lib/handlers/admin/cj/shipping-quotes-refresh.js"
+].map(file => ({ file, source: fs.readFileSync(path.join(root, file), "utf8") }));
+
+for (const handler of handlers) {
+  test(`${handler.file} commits its audit record with its data write`, () => {
+    assert.match(handler.source, /WITH [a-z]+ AS \(/);
+    assert.match(handler.source, /logged AS \(/);
+    assert.match(handler.source, /INSERT INTO audit_events/);
+    assert.match(handler.source, /RETURNING entity_id/);
+    assert.match(handler.source, /INNER JOIN logged ON logged\.entity_id/);
+    assert.doesNotMatch(handler.source, /await audit\(/);
+  });
+}
+
+test("CJ approval and order-draft creation recheck time-sensitive eligibility at write time", () => {
+  const approval = handlers.find(x => x.file.endsWith("mapping-approval.js")).source;
+  const drafts = handlers.find(x => x.file.endsWith("order-drafts.js")).source;
+  assert.match(approval, /supplier_inventory_checked_at >= now\(\) - interval '6 hours'/);
+  assert.match(approval, /expires_at > now\(\)/);
+  assert.match(drafts, /o\.status = 'paid'/);
+  assert.match(drafts, /pa\.status = 'successful'/);
+  assert.match(drafts, /q\.expires_at > now\(\)/);
+});
