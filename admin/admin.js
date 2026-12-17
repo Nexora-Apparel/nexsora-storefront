@@ -140,6 +140,26 @@ function openProductEditor(product){
      });
      controls.append(primary);
     }
+    const removeImage=document.createElement("button");
+    removeImage.type="button";removeImage.className="secondary danger";removeImage.textContent="Delete image";
+    removeImage.setAttribute("aria-label","Delete "+(item.alt||"product image"));
+    removeImage.addEventListener("click",async()=>{
+     if(!confirm("Delete this image from "+(product.name||"this product")+"? This cannot be undone."))return;
+     removeImage.disabled=true;removeImage.textContent="Deleting…";
+     try{
+      const query="?productId="+encodeURIComponent(product.id)+"&imageId="+encodeURIComponent(item.id);
+      const result=await request("/api/admin/products/image"+query,{method:"DELETE"});
+      await loadProducts();
+      const latest=productCache.find(entry=>entry.id===product.id);
+      if(latest)openProductEditor(latest);
+      showProductMessage(result.cleanupPending?"Image removed from the product, but storage cleanup needs a retry.":"Product image deleted.");
+     }catch(error){
+      const messages={401:"Your owner session has expired. Sign in again.",409:"A published product must keep at least one image. Add another image or archive the product first.",404:"This image is no longer attached to the product. Refresh the catalogue."};
+      showProductMessage(messages[error.status]||"The image could not be deleted. Refresh and retry.",true);
+      removeImage.disabled=false;removeImage.textContent="Delete image";
+     }
+    });
+    controls.append(removeImage);
     card.append(img,controls);imageList.append(card);
    });
   }
