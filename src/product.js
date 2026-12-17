@@ -54,9 +54,26 @@ const slug = new URLSearchParams(location.search).get("slug");
     const thumbnails = document.createElement("div");
     thumbnails.className = "product-gallery-thumbnails";
     thumbnails.setAttribute("aria-label", "Product media");
+    const previousMedia = document.createElement("button");
+    previousMedia.type = "button";
+    previousMedia.className = "product-gallery-nav product-gallery-nav-previous";
+    previousMedia.textContent = "‹";
+    previousMedia.setAttribute("aria-label", "Show previous product media");
+    const nextMedia = document.createElement("button");
+    nextMedia.type = "button";
+    nextMedia.className = "product-gallery-nav product-gallery-nav-next";
+    nextMedia.textContent = "›";
+    nextMedia.setAttribute("aria-label", "Show next product media");
+    const mediaPosition = document.createElement("span");
+    mediaPosition.className = "product-gallery-position";
+    mediaPosition.setAttribute("aria-live", "polite");
+    previousMedia.addEventListener("click", () => goToMedia(currentMediaIndex() - 1));
+    nextMedia.addEventListener("click", () => goToMedia(currentMediaIndex() + 1));
     const setActiveImage = (index) => {
       if (!galleryImages.length) return;
       activeIndex = (index + galleryImages.length) % galleryImages.length;
+      video.pause();
+      video.hidden = true;
       image.hidden = false;
       visual.classList.remove("product-image-fallback");
       image.src = galleryImages[activeIndex].url;
@@ -64,6 +81,37 @@ const slug = new URLSearchParams(location.search).get("slug");
       thumbnails.querySelectorAll("button[data-gallery-index]").forEach((button) => {
         button.setAttribute("aria-pressed", String(Number(button.dataset.galleryIndex) === activeIndex));
       });
+      const videoThumb = thumbnails.querySelector("[data-gallery-video]");
+      if (videoThumb) videoThumb.setAttribute("aria-pressed", "false");
+      updateGalleryControls();
+    };
+    const showVideo = (restart = true) => {
+      if (!videoUrl) return;
+      stopRotation();
+      image.hidden = true;
+      video.hidden = false;
+      thumbnails.querySelectorAll("button[data-gallery-index]").forEach((button) => button.setAttribute("aria-pressed", "false"));
+      const videoThumb = thumbnails.querySelector("[data-gallery-video]");
+      if (videoThumb) videoThumb.setAttribute("aria-pressed", "true");
+      if (restart) video.currentTime = 0;
+      video.play().catch(() => { video.controls = true; });
+      updateGalleryControls();
+    };
+    const mediaCount = galleryImages.length + (videoUrl ? 1 : 0);
+    const currentMediaIndex = () => videoUrl && !video.hidden ? 0 : activeIndex + (videoUrl ? 1 : 0);
+    const goToMedia = (index) => {
+      if (!mediaCount) return;
+      const next = (index + mediaCount) % mediaCount;
+      if (videoUrl && next === 0) showVideo();
+      else setActiveImage(next - (videoUrl ? 1 : 0));
+      startRotation();
+    };
+    const updateGalleryControls = () => {
+      const active = currentMediaIndex();
+      previousMedia.setAttribute("aria-label", "Show previous product media");
+      nextMedia.setAttribute("aria-label", "Show next product media");
+      mediaPosition.textContent = mediaCount ? `${active + 1} / ${mediaCount}` : "";
+      visual.dataset.activeMedia = String(active);
     };
     const stopRotation = () => { if (rotationTimer) window.clearInterval(rotationTimer); rotationTimer = null; };
     const startRotation = () => {
@@ -93,6 +141,20 @@ const slug = new URLSearchParams(location.search).get("slug");
       thumbnails.append(thumbnail);
     });
     if (videoUrl && /^https:\/\//i.test(videoUrl)) {
+      const videoThumbnail = document.createElement("button");
+      videoThumbnail.type = "button";
+      videoThumbnail.className = "product-gallery-thumbnail product-gallery-video-thumbnail";
+      videoThumbnail.dataset.galleryVideo = "true";
+      videoThumbnail.setAttribute("aria-label", "Play product video");
+      videoThumbnail.setAttribute("aria-pressed", "false");
+      const videoThumbLabel = document.createElement("span");
+      videoThumbLabel.setAttribute("aria-hidden", "true");
+      videoThumbLabel.textContent = "▶";
+      videoThumbnail.append(videoThumbLabel);
+      videoThumbnail.addEventListener("click", () => showVideo());
+      thumbnails.append(videoThumbnail);
+    }
+    if (videoUrl && /^https:\/\//i.test(videoUrl)) {
       video.className = "product-gallery-video";
       video.src = videoUrl;
       video.controls = true;
@@ -118,7 +180,7 @@ const slug = new URLSearchParams(location.search).get("slug");
     } else {
       startRotation();
     }
-    visual.append(image, thumbnails);
+    visual.append(previousMedia, nextMedia, mediaPosition, image, thumbnails);
     visual.addEventListener("mouseenter", () => { galleryPaused = true; stopRotation(); });
     visual.addEventListener("mouseleave", () => { galleryPaused = prefersReducedMotion.matches; startRotation(); });
     visual.addEventListener("focusin", () => { galleryPaused = true; stopRotation(); });
@@ -134,7 +196,7 @@ const slug = new URLSearchParams(location.search).get("slug");
     let pointerStart = null;
     visual.addEventListener("pointerdown", (event) => {
       if ((event.pointerType !== "touch" && event.pointerType !== "pen") ||
-          event.target.closest("button") || (videoUrl && !video.hidden)) return;
+          event.target.closest("button")) return;
       pointerStart = { x: event.clientX, y: event.clientY };
     }, { passive: true });
     visual.addEventListener("pointerup", (event) => {
@@ -142,10 +204,9 @@ const slug = new URLSearchParams(location.search).get("slug");
       const deltaX = event.clientX - pointerStart.x;
       const deltaY = event.clientY - pointerStart.y;
       pointerStart = null;
-      if (videoUrl && !video.hidden) return;
       if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
-        setActiveImage(activeIndex + (deltaX < 0 ? 1 : -1));
-        startRotation();
+        if (videoUrl && !video.hidden) video.pause();
+        goToMedia(currentMediaIndex() + (deltaX < 0 ? 1 : -1));
       }
     }, { passive: true });
     visual.addEventListener("pointercancel", () => { pointerStart = null; }, { passive: true });
