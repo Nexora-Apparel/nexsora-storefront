@@ -191,3 +191,8 @@ body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
 .product-quantity-stepper input::-webkit-inner-spin-button,.product-quantity-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
 .product-quantity-stepper button:focus-visible,.product-quantity-stepper input:focus-visible,.product-gallery-thumbnail:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:760px){.product-gallery-main-image,.product-gallery-video{min-height:260px}.product-gallery-thumbnail{flex-basis:58px;width:58px;height:58px}}
+
+/* The gallery's display rule must not override the native hidden state.
+   This is essential when a product video ends and the image gallery returns. */
+.product-gallery-main-image[hidden],
+.product-gallery-video[hidden]{display:none!important}
