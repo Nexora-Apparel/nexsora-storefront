@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema and required policy seeds, migrations 0005-0023 (19 release deltas). The runner separately verifies all 23 source files 0001-0023.
+-- Scope: public schema and required policy seeds, migrations 0005-0024 (20 release deltas). The runner separately verifies all 24 source files 0001-0024.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -115,6 +115,7 @@ constraint_flags AS (
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_supplier_stock_quantity_nonnegative' AND pg_get_constraintdef(oid, true) = 'CHECK (supplier_stock_quantity IS NULL OR supplier_stock_quantity >= 0)') AS supplier_stock_check_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_variants_array_check' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(variants) = ''array''::text)') AS variants_check_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.product_videos') AND contype='u') AS product_video_product_unique_ok,
+    NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.product_supplier_mappings') AND conname='product_supplier_mappings_supplier_code_supplier_variant_id_key') AS cj_mapping_legacy_supplier_constraint_removed_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_id_check') AS homepage_singleton_check_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_updated_by_fkey') AS homepage_admin_fk_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_social_links_object' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(social_links) = ''object''::text)') AS homepage_social_links_check_ok,
@@ -139,8 +140,12 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='checkout_attempt_limits_updated_idx' AND pg_get_indexdef(i.oid) LIKE '%(updated_at)%') AS checkout_updated_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='order_email_notifications_retry_idx' AND pg_get_indexdef(i.oid) LIKE '%WHERE (status = ANY%') AS email_retry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_product_idx') AS cj_mapping_product_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_ok,
-    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_store_variant_unique') AS cj_mapping_variant_index_legacy_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_default_variant_unique') AS cj_mapping_default_index_legacy_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_active_supplier_variant_unique') AS cj_mapping_active_supplier_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_active_store_variant_unique') AS cj_mapping_active_store_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_active_default_variant_unique') AS cj_mapping_active_default_index_ok,
+    NOT EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname IN ('product_supplier_mappings_store_variant_unique','product_supplier_mappings_default_variant_unique')) AS cj_mapping_legacy_indexes_removed_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_mapping_destination_idx') AS cj_shipping_quote_mapping_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_expiry_idx') AS cj_shipping_quote_expiry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_status_created_idx') AS cj_order_draft_status_index_ok,
@@ -250,6 +255,15 @@ checks AS (
     o.media_cleanup_jobs_exists AND c.media_cleanup_jobs_columns_ok AND i.media_cleanup_pending_index_ok,
     o.media_cleanup_jobs_exists OR c.media_cleanup_jobs_columns_ok OR i.media_cleanup_pending_index_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
+  UNION ALL
+  SELECT '0024','CJ mapping replacement with freight history retention',o.cj_mappings_exists,
+    i.cj_mapping_active_supplier_index_ok AND i.cj_mapping_active_store_index_ok
+      AND i.cj_mapping_active_default_index_ok AND i.cj_mapping_legacy_indexes_removed_ok
+      AND k.cj_mapping_legacy_supplier_constraint_removed_ok,
+    i.cj_mapping_active_supplier_index_ok OR i.cj_mapping_active_store_index_ok
+      OR i.cj_mapping_active_default_index_ok OR i.cj_mapping_legacy_indexes_removed_ok
+      OR k.cj_mapping_legacy_supplier_constraint_removed_ok
+  FROM objects o CROSS JOIN indexes i CROSS JOIN constraint_flags k
 ),
 classified AS (
   SELECT migration, name,
@@ -264,7 +278,7 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 19
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 20
         THEN 'applied_and_verified'
       WHEN count(*) FILTER (WHERE state = 'not_started') = 19
         THEN 'not_started'
