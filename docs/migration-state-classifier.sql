@@ -212,8 +212,11 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0016','CJ product and variant mappings',o.products_exists,
-    o.cj_mappings_exists AND i.cj_mapping_product_index_ok AND i.cj_mapping_variant_index_ok AND i.cj_mapping_default_index_ok,
-    o.cj_mappings_exists OR i.cj_mapping_product_index_ok OR i.cj_mapping_variant_index_ok OR i.cj_mapping_default_index_ok
+    o.cj_mappings_exists AND i.cj_mapping_product_index_ok
+      AND (i.cj_mapping_variant_index_legacy_ok OR i.cj_mapping_active_store_index_ok)
+      AND (i.cj_mapping_default_index_legacy_ok OR i.cj_mapping_active_default_index_ok),
+    o.cj_mappings_exists OR i.cj_mapping_product_index_ok OR i.cj_mapping_variant_index_legacy_ok
+      OR i.cj_mapping_default_index_legacy_ok OR i.cj_mapping_active_store_index_ok OR i.cj_mapping_active_default_index_ok
   FROM objects o CROSS JOIN indexes i
   UNION ALL
   SELECT '0017','CJ destination-specific shipping quotes',o.cj_mappings_exists,
