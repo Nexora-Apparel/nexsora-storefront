@@ -88,6 +88,7 @@ async function loadProducts(){
  const status=document.querySelector("#product-status").value;
  if(q)params.set("q",q);if(category)params.set("category",category);if(status)params.set("status",status);
  try{
+  try{await request("/api/admin/products/media-cleanup",{method:"POST",body:"{}"});}catch{}
   const data=await request("/api/admin/products"+(params.size?"?"+params.toString():""));
   if(sequence!==productRequestSequence)return;
   productCache=data.products||[];
@@ -152,7 +153,7 @@ function openProductEditor(product){
       await loadProducts();
       const latest=productCache.find(entry=>entry.id===product.id);
       if(latest)openProductEditor(latest);
-      showProductMessage(result.cleanupPending?"Image removed from the product, but storage cleanup needs a retry.":"Product image deleted.");
+      showProductMessage(result.cleanupQueued?"Product image deleted. Storage cleanup has been queued and will retry when Store Manager is opened.":"Product image deleted.");
      }catch(error){
       const messages={401:"Your owner session has expired. Sign in again.",409:"A published product must keep at least one image. Add another image or archive the product first.",404:"This image is no longer attached to the product. Refresh the catalogue."};
       showProductMessage(messages[error.status]||"The image could not be deleted. Refresh and retry.",true);
