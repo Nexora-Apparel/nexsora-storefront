@@ -46,5 +46,5 @@ test("CJ mapping approval reports a safe diagnostic stage instead of hiding ever
 
 test("CJ mapping approval explicitly types JSONB metadata parameters", () => {
   const approval = handlers.find(x => x.file.endsWith("mapping-approval.js")).source;
-  assert.match(approval, /'destination_country', \\$\\{destination\\}::text/);
+  assert.ok(approval.includes("'destination_country', ${destination}::text"));
 });
