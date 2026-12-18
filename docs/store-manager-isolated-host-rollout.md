@@ -58,4 +58,18 @@ If any manager test fails, disable or roll back only the separate manager projec
 - Existing Preview URL: `https://nexsora-storefront-jtlyqnrrb-nexora-apparel.vercel.app`
 - Existing manager path: `/admin/`
 
-This document is an implementation guardrail, not evidence that the isolated manager project has already been deployed.
+## Implementation status — 2026-12-18
+
+- Separate Vercel project created: `nexsora-store-manager`.
+- Manager project ID: `prj_yWFHtWc99l2ziOtbxzDZVV5TY6tL`.
+- Manager deployment branch: `feat/nexsora-manager-host-runtime`.
+- Manager runtime commit: `7b9a89d7e547f1ae525f3fd6ef5e03edce89def7`.
+- Separate branch hostname: `https://nexsora-store-manager-git-feat-nexsora-ma-a431da-nexora-apparel.vercel.app`.
+- Manager-only routing uses ordered Vercel `routes`: root first maps to `/admin/index.html`, then API paths map to the shared `/api/index` dispatcher. The storefront project's routing file and production domain were not changed.
+- Manager project has only the populated Preview Neon branch connection configured; it does not use the Production Neon main database.
+- Verified on the manager branch deployment: root HTML, admin CSS and admin JS return HTTP 200 and root HTML contains the private owner login interface.
+- Verified storefront safety: `https://shopnexsora.store/` returns HTTP 200 and serves the storefront homepage.
+- The first manager deployment preceded the database variable; a new Git-triggered deployment is required to load that variable and complete API/authentication checks.
+- Remaining acceptance checks: unauthenticated session must return 401 (not 503), protected admin API must return 401, owner login/session refresh/logout must be tested, and the stable project hostname must be confirmed to point to the corrected manager deployment.
+
+This document records implementation progress. It does not claim full authentication acceptance until the remaining checks above pass.
