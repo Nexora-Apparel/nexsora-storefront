@@ -932,7 +932,7 @@ async function loadCJFreightQuotes(mappingId){
    const days=Number(q.estimated_delivery_min_days)+"–"+Number(q.estimated_delivery_max_days)+" days";
    const roles=Array.isArray(q.quote_roles)?q.quote_roles.join(", "):"";
    const expiry=q.is_expired?"Expired":"Valid until "+new Date(q.expires_at).toLocaleString();
-   return '<div class="cj-mapping-quote"><span>'+escapeHtml(q.destination_country+" · "+q.logistics_name+" · "+days+" · "+roles+" · "+expiry)+'</span><strong>'+usd.format(Number(q.shipping_cost_usd_cents)/100)+'</strong></div>';
+   return '<div class="cj-mapping-quote"><span>'+escapeHtml(q.destination_country+" · from "+q.origin_country+" origin · "+q.logistics_name+" · "+days+" · "+roles+" · "+expiry)+'</span><strong>'+usd.format(Number(q.shipping_cost_usd_cents)/100)+'</strong></div>';
   }).join("");
  }catch(error){target.textContent=error.status===401?"Owner session expired. Sign in again.":"Could not load saved freight quotes."; }
 }
@@ -972,7 +972,7 @@ cjExistingMappingsContainer.addEventListener("click",async event=>{
   }
  }catch(error){
   const messages={401:"Owner session expired. Sign in again.",409:error.message==="supplier_inventory_refresh_required"?"Refresh supplier stock before approval.":error.message==="fresh_destination_freight_quote_required"?"Refresh freight for the selected destination before approval.":error.message==="supplier_reported_stock_unavailable"?"No supplier-reported stock is available for this mapping.":error.message==="supplier_cost_missing"?"This mapping has no verified supplier cost. Reload CJ variants and create a fresh mapping with variant cost.":error.message==="mapping_id_required"?"Choose one exact CJ variant mapping.":"The mapping is not ready for this operation.",502:"CJ did not return usable data. Previous saved values remain unchanged."};
-  const cjReason=error.data?.cjMessage?("CJ rejected freight calculation"+(error.data.cjCode?" (code "+error.data.cjCode+")":"")+": "+error.data.cjMessage+(error.data.requestId?" Reference: "+error.data.requestId:"")):error.data?.error==="cj_returned_no_usable_shipping_quotes"?("CJ returned "+Number(error.data.responseRowCount||0)+" freight row(s); first-row fields: "+(error.data.responseRowKeys||[]).join(", ")+(error.data.cjResponseMessage?"; CJ: "+error.data.cjResponseMessage:"")+(error.data.cjResponseRequestId?"; reference: "+error.data.cjResponseRequestId:"")):"";
+  const cjReason=error.data?.cjMessage?("CJ rejected freight calculation"+(error.data.cjCode?" (code "+error.data.cjCode+")":"")+": "+error.data.cjMessage+(error.data.requestId?" Reference: "+error.data.requestId:"")):error.data?.error==="cj_returned_no_usable_shipping_quotes"?("CJ returned "+Number(error.data.responseRowCount||0)+" freight row(s); attempted origins: "+(error.data.attemptedOrigins||[]).map(x=>x.country+" ("+x.source+", stock "+x.stock+")").join(", ")+ "; first-row fields: "+(error.data.responseRowKeys||[]).join(", ")+(error.data.cjResponseMessage?"; CJ: "+error.data.cjResponseMessage:"")+(error.data.cjResponseRequestId?"; reference: "+error.data.cjResponseRequestId:"")):"";
   cjLinkStatus(cjReason||messages[error.status]||"CJ operation failed. No supplier order or payment was made.",true);
  }finally{button.disabled=false;button.textContent=original;}
 });
