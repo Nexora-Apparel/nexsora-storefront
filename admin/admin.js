@@ -965,7 +965,10 @@ cjExistingMappingsContainer.addEventListener("click",async event=>{
   }else{
    const data=await request("/api/admin/cj/shipping-quotes/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
    await loadCJFreightQuotes(mappingId);
-   cjLinkStatus("Saved "+Number(data.quoteCount||0)+" freight quote(s) for this exact CJ variant. Estimates expire after 24 hours; no supplier order or payment was made.");
+   const fallback=Array.isArray(data.factoryFallbackDestinations)&&data.factoryFallbackDestinations.length
+    ?" Factory-origin fallback used for: "+data.factoryFallbackDestinations.join(", ")+"."
+    :" Selected warehouse origin used wherever it returned usable routes.";
+   cjLinkStatus("Saved "+Number(data.quoteCount||0)+" freight quote(s) for this exact CJ variant."+fallback+" Estimates expire after 24 hours; no supplier order or payment was made.");
   }
  }catch(error){
   const messages={401:"Owner session expired. Sign in again.",409:error.message==="supplier_inventory_refresh_required"?"Refresh supplier stock before approval.":error.message==="fresh_destination_freight_quote_required"?"Refresh freight for the selected destination before approval.":error.message==="supplier_reported_stock_unavailable"?"No supplier-reported stock is available for this mapping.":error.message==="supplier_cost_missing"?"This mapping has no verified supplier cost. Reload CJ variants and create a fresh mapping with variant cost.":error.message==="mapping_id_required"?"Choose one exact CJ variant mapping.":"The mapping is not ready for this operation.",502:"CJ did not return usable data. Previous saved values remain unchanged."};
