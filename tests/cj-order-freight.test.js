@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { buildOrderFreightRequest } = require("../lib/cj/order-freight");
+const { quoteCost, chooseQuotes } = require("../lib/handlers/admin/cj/shipping-quotes-refresh");
 
 const props = [{ attrName: "Material", attrValue: "Aluminium" }];
 const line = (overrides = {}) => ({
@@ -73,4 +74,38 @@ test("rejects invalid quantities, dimensions, costs and arithmetic overflow", ()
   assert.equal(buildOrderFreightRequest([line({ unitVolumeCm3: 0 })]).error, "invalid_variant_logistics_or_cost");
   assert.equal(buildOrderFreightRequest([line({ supplierUnitCostUsdCents: -1 })]).error, "invalid_variant_logistics_or_cost");
   assert.equal(buildOrderFreightRequest([line({ quantity: 99, supplierUnitCostUsdCents: Number.MAX_SAFE_INTEGER })]).error, "order_freight_totals_overflow");
+});
+
+
+test("parses CJ documented nested cjRespDTO postage fields", () => {
+  const row = {
+    arrivalTime: "8-15",
+    channel: { enName: "CJPacket Postal" },
+    destArea: { shortCode: "US" },
+    cjRespDTO: { postage: "3.55", remoteFee: "0.25", wrapPostage: "0.10" }
+  };
+  assert.equal(quoteCost(row), 390);
+  const quotes = chooseQuotes([row]);
+  assert.equal(quotes.length, 1);
+  assert.equal(quotes[0].name, "CJPacket Postal");
+  assert.equal(quotes[0].cost, 390);
+  assert.deepEqual(quotes[0].roles, ["cheapest", "fastest", "balanced", "recommended"]);
+});
+
+test("retains compatibility with top-level CJ freight charge fields", () => {
+  assert.equal(quoteCost({
+    postage: "4.00",
+    remoteFee: "0.50",
+    wrapPostage: "0.25"
+  }), 475);
+});
+
+test("does not invent a freight cost when CJ omits all supported charge fields", () => {
+  assert.equal(quoteCost({ cjRespDTO: {}, discountFee: null }), null);
+  assert.deepEqual(chooseQuotes([{
+    arrivalTime: "8-15",
+    channel: { enName: "CJPacket Postal" },
+    destArea: { shortCode: "US" },
+    cjRespDTO: {}
+  }]), []);
 });
