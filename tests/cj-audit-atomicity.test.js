@@ -32,3 +32,14 @@ test("CJ approval and order-draft creation recheck time-sensitive eligibility at
   assert.match(drafts, /pa\.status = 'successful'/);
   assert.match(drafts, /q\.expires_at > now\(\)/);
 });
+
+test("CJ mapping approval reports a safe diagnostic stage instead of hiding every exception", () => {
+  const approval = handlers.find(x => x.file.endsWith("mapping-approval.js")).source;
+  assert.match(approval, /let stage = "request_validation"/);
+  assert.match(approval, /stage = "database_mapping_lookup"/);
+  assert.match(approval, /stage = "destination_freight_lookup"/);
+  assert.match(approval, /stage = "approval_and_audit_transaction"/);
+  assert.match(approval, /console\.error\("\[cj-mapping-approval\] failed"/);
+  assert.match(approval, /diagnosticCode/);
+  assert.match(approval, /stage,\s*diagnosticCode/);
+});
