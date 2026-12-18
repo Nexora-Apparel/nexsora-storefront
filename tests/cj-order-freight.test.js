@@ -39,6 +39,8 @@ test("aggregates multiple order lines into one parcel quote request", () => {
   assert.deepEqual(result.skuList, ["SKU-100", "SKU-200"]);
   assert.equal(result.freightTrialSkuList.length, 2);
   assert.equal(result.freightTrialSkuList[1].skuQuantity, 2);
+  assert.equal(result.freightTrialSkuList[0].skuVolume, 80);
+  assert.deepEqual(result.freightTrialSkuList[0].productPropList, props);
   assert.equal(result.productProperties.length, 2);
 });
 
