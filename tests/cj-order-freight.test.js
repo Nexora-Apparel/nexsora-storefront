@@ -102,6 +102,8 @@ test("parses CJ documented nested cjRespDTO postage fields", () => {
 test("uses CJ wrapPostage as the quoted amount without adding postage twice", () => {
   assert.equal(quoteCost({ postage: "4.00", remoteFee: "0.50" }), 450);
   assert.equal(quoteCost({ postage: "4.00", remoteFee: "0.50", wrapPostage: "4.75" }), 475);
+  assert.equal(quoteCost({ wrapPostage: "4.09", taxesFee: "1.00", clearanceOperationFee: "0.25", tariff: "0.10" }), 544);
+  assert.equal(quoteCost({ totalPostageFee: "5.50", wrapPostage: "4.09" }), 550);
 });
 
 test("does not invent a freight cost when CJ omits all supported charge fields", () => {
