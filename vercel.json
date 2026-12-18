@@ -1,4 +1,5 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
       "source": "/api",
@@ -7,14 +8,10 @@
     {
       "source": "/api/:path*",
       "destination": "/api/index?route=:path*"
+    },
+    {
+      "source": "/",
+      "destination": "/admin/index.html"
     }
-  ],
-  "schedules": {
-    "nexsora-order-email-retries": {
-      "schedule": "*/15 * * * *",
-      "path": "/api/email-retries",
-      "requestMethod": "GET",
-      "jitter": 15
-    }
-  }
+  ]
 }
