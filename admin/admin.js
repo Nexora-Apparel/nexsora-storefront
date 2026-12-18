@@ -982,6 +982,8 @@ cjLoadVariantsButton.addEventListener("click",async()=>{
   const params=new URLSearchParams({countryCode:cjLinkCountry.value});
   if(/^\d+$/.test(identifier))params.set("pid",identifier);else params.set("productSku",identifier);
   const data=await request("/api/admin/cj/product?"+params.toString());
+  // countryCode filters CJ variants by their inventory warehouse; use that same country as freight origin.
+  cjLinkOrigin.value=cjLinkCountry.value;
   cjLoadedDetail=data.product||null;
   cjLoadedVariants=Array.isArray(cjLoadedDetail?.variants)?cjLoadedDetail.variants:[];
   const productId=productForm.elements.id.value;
