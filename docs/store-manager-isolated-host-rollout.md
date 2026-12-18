@@ -73,3 +73,10 @@ If any manager test fails, disable or roll back only the separate manager projec
 - Remaining acceptance checks: unauthenticated session must return 401 (not 503), protected admin API must return 401, owner login/session refresh/logout must be tested, and the stable project hostname must be confirmed to point to the corrected manager deployment.
 
 This document records implementation progress. It does not claim full authentication acceptance until the remaining checks above pass.
+
+- Project-level routing rule promoted on the manager project only: `store-manager-root` maps `/` to `/admin/index.html` (live route version `fd2db902-5bbc-4274-93c2-b6eadba79c48`). This fixes the stable `nexsora-store-manager.vercel.app` hostname without touching the storefront project.
+- Stable manager hostname root now returns the owner login HTML; manager CSS returns HTTP 200. The separate branch hostname also serves the manager HTML and assets.
+- Manager `GET /api/admin/auth/session` and `GET /api/admin/auth/setup-status` currently return HTTP 503 because the deployed manager revisions predate the newly added database environment variable. The API handlers are reached, but the deployment must be rebuilt to load the Preview DB connection.
+- Vercel rejected the required redeployment with HTTP 402: free daily API deployment limit reached (`api-deployments-free-per-day`), retry window 24 hours. Local Vercel CLI is not installed, so the mapped CLI fallback is unavailable. No billing or plan changes were made.
+- After quota reset, redeploy the latest commit on `feat/nexsora-manager-host-runtime` in the manager project. Then re-run session and setup-status checks; expected results are 401 for an unauthenticated session and 200 for setup status. Only after that test the owner login, refresh persistence and logout.
+
