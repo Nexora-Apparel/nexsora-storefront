@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { buildOrderFreightRequest } = require("../lib/cj/order-freight");
 const { quoteCost, chooseQuotes } = require("../lib/cj/shipping-quotes");
-const { resolveFreightOrigins, selectQuotesByOrigin } = require("../lib/cj/freight-origins");
+const { resolveFreightOrigins, selectCommonFreightOrigin, selectQuotesByOrigin } = require("../lib/cj/freight-origins");
 
 const props = [{ attrName: "Material", attrValue: "Aluminium" }];
 const line = (overrides = {}) => ({
@@ -178,4 +178,22 @@ test("does not invent a freight origin when exact variant inventory is absent", 
   const result = resolveFreightOrigins({ data: { variantInventories: [] } }, "MISSING", "US");
   assert.equal(result.ok, false);
   assert.equal(result.error, "cj_variant_inventory_unavailable");
+});
+
+
+test("consolidated order uses warehouse only when every line can ship from it, otherwise common factory origin", () => {
+  const first = [
+    { country: "US", source: "warehouse", stock: 5 },
+    { country: "CN", source: "factory", stock: 100 }
+  ];
+  const second = [
+    { country: "CN", source: "factory", stock: 200 }
+  ];
+  assert.deepEqual(selectCommonFreightOrigin([first, second]), second[0]);
+});
+
+test("consolidated order refuses to mix unrelated origins", () => {
+  const first = [{ country: "US", source: "warehouse", stock: 5 }];
+  const second = [{ country: "CN", source: "factory", stock: 100 }];
+  assert.equal(selectCommonFreightOrigin([first, second]), null);
 });
