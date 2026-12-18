@@ -1,17 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api",
-      "destination": "/api/index?route=config"
+      "src": "^/$",
+      "dest": "/admin/index.html"
     },
     {
-      "source": "/api/:path*",
-      "destination": "/api/index?route=:path*"
+      "src": "^/api$",
+      "dest": "/api/index?route=config"
     },
     {
-      "source": "/",
-      "destination": "/admin/index.html"
+      "src": "^/api/(.*)$",
+      "dest": "/api/index?route=$1"
     }
   ]
 }
