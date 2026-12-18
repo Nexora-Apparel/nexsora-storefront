@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { buildOrderFreightRequest } = require("../lib/cj/order-freight");
-const { quoteCost, chooseQuotes } = require("../lib/handlers/admin/cj/shipping-quotes-refresh");
+const { quoteCost, chooseQuotes } = require("../lib/cj/shipping-quotes");
 
 const props = [{ attrName: "Material", attrValue: "Aluminium" }];
 const line = (overrides = {}) => ({
