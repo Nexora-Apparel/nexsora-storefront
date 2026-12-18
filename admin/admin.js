@@ -904,7 +904,7 @@ async function loadCJExistingMappings(product){
   const data=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
   if(String(productForm.elements.id.value)!==productId)return;
   cjExistingMappings=Array.isArray(data.mappings)?data.mappings:[];
-  if(cjExistingMappings[0]?.warehouse_country)cjLinkOrigin.value=cjExistingMappings[0].warehouse_country;
+  if(cjExistingMappings[0]?.warehouse_country){cjLinkCountry.value=cjExistingMappings[0].warehouse_country;cjLinkOrigin.value=cjExistingMappings[0].warehouse_country;}
   renderCJExistingMappings(product);
   if(cjExistingMappings.length){
    const pending=cjExistingMappings.filter(mapping=>mapping.mapping_status!=="verified").length;
@@ -989,7 +989,7 @@ cjLoadVariantsButton.addEventListener("click",async()=>{
   const productId=productForm.elements.id.value;
   const existing=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
   cjExistingMappings=existing.mappings||[];
-  cjLinkOrigin.value=cjExistingMappings[0]?.warehouse_country||"CN";
+  cjLinkOrigin.value=cjLinkCountry.value;
   const product=productCache.find(p=>p.id===productId);
   if(!product){cjLinkStatus("Product record is not in the current catalogue cache. Refresh the product list and reopen it.",true);return;}
   renderCJVariantMappings(product);
