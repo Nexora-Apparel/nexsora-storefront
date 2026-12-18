@@ -63,7 +63,8 @@ If any manager test fails, disable or roll back only the separate manager projec
 - Separate Vercel project created: `nexsora-store-manager`.
 - Manager project ID: `prj_yWFHtWc99l2ziOtbxzDZVV5TY6tL`.
 - Manager deployment branch: `feat/nexsora-manager-host-runtime`.
-- Manager runtime commit: `7b9a89d7e547f1ae525f3fd6ef5e03edce89def7`.
+- Manager runtime base deployment commit: `7b9a89d7e547f1ae525f3fd6ef5e03edce89def7`.
+- Latest manager branch commit: `d193a382288ceb157b5ee0da871ce9a0faa1e1cc` (includes noindex header configuration, entrypoint marker and updated rollout ledger); it has not yet been deployed.
 - Separate branch hostname: `https://nexsora-store-manager-git-feat-nexsora-ma-a431da-nexora-apparel.vercel.app`.
 - Manager-only routing uses ordered Vercel `routes`: root first maps to `/admin/index.html`, then API paths map to the shared `/api/index` dispatcher. The storefront project's routing file and production domain were not changed.
 - Manager project has only the populated Preview Neon branch connection configured; it does not use the Production Neon main database.
