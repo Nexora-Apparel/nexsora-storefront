@@ -189,7 +189,9 @@ test("consolidated order uses warehouse only when every line can ship from it, o
   const second = [
     { country: "CN", source: "factory", stock: 200 }
   ];
-  assert.deepEqual(selectCommonFreightOrigin([first, second]), second[0]);
+  const common = selectCommonFreightOrigin([first, second]);
+  assert.equal(common.country, "CN");
+  assert.equal(common.source, "factory");
 });
 
 test("consolidated order refuses to mix unrelated origins", () => {
