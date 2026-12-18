@@ -201,3 +201,45 @@ test("consolidated order refuses to mix unrelated origins", () => {
   const second = [{ country: "CN", source: "factory", stock: 100 }];
   assert.equal(selectCommonFreightOrigin([first, second]), null);
 });
+
+
+test("prefers an affordable factory route over an over-budget preferred warehouse route", () => {
+  const origins = [
+    { country: "US", source: "warehouse", stock: 10 },
+    { country: "CN", source: "factory", stock: 100 }
+  ];
+  const rows = [
+    { srcArea: { shortCode: "US" }, destArea: { shortCode: "US" }, arrivalTime: "2-3", option: { enName: "Fast US route" }, wrapPostage: 25 },
+    { srcArea: { shortCode: "CN" }, destArea: { shortCode: "US" }, arrivalTime: "8-12", option: { enName: "Affordable factory route" }, wrapPostage: 10 }
+  ];
+  const result = selectQuotesByOrigin(rows, "US", origins, chooseQuotes);
+  assert.equal(result.origin.country, "CN");
+  assert.equal(result.quotes.length, 1);
+  assert.equal(result.quotes[0].cost, 1000);
+  assert.equal(result.quotes[0].roles.includes("over_budget_exception"), false);
+});
+
+test("shows only the cheapest route as an exception when every origin exceeds $20", () => {
+  const origins = [
+    { country: "US", source: "warehouse", stock: 10 },
+    { country: "CN", source: "factory", stock: 100 }
+  ];
+  const rows = [
+    { srcArea: { shortCode: "US" }, destArea: { shortCode: "US" }, arrivalTime: "2-3", option: { enName: "US express" }, wrapPostage: 25 },
+    { srcArea: { shortCode: "CN" }, destArea: { shortCode: "US" }, arrivalTime: "8-12", option: { enName: "CN postal" }, wrapPostage: 22 }
+  ];
+  const result = selectQuotesByOrigin(rows, "US", origins, chooseQuotes);
+  assert.equal(result.origin.country, "CN");
+  assert.equal(result.quotes.length, 1);
+  assert.equal(result.quotes[0].cost, 2200);
+  assert.deepEqual(result.quotes[0].roles, ["cheapest", "over_budget_exception"]);
+});
+
+test("rejects extreme freight anomalies above the $100 exception ceiling", () => {
+  const rows = [{
+    arrivalTime: "1-2", option: { enName: "Suspicious express" },
+    destArea: { shortCode: "US" }, srcArea: { shortCode: "CN" },
+    totalPostageFee: "4900"
+  }];
+  assert.deepEqual(chooseQuotes(rows), []);
+});
