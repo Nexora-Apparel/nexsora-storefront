@@ -1,28 +1,34 @@
 -- Align public policy copy with the owner's current store terms.
--- Preserve existing policy wording; correct only the delivery windows,
--- return-shipping responsibility, no-store-added-fees statement, and support email.
+-- Preserve existing owner wording; normalize delivery windows, approved return
+-- postage, no-store-added-fees wording, and the support email.
 
 WITH normalized AS (
   SELECT id,
-    regexp_replace(
+    replace(
       replace(
-        body,
-        'Our standard delivery estimate is 1–7 days for destinations and shipping methods where that window is available. Some international routes, remote destinations, customs inspections, and carrier delays may take longer. The destination-specific estimate shown before checkout takes precedence.',
-        ''
+        replace(
+          replace(
+            body,
+            $$Our standard delivery estimate is 1–7 days. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control. Any product- or destination-specific estimate shown before purchase takes precedence over this general estimate.$$,
+            ''
+          ),
+          $$Our standard delivery estimate is 1–7 days. This is an estimate, not a guaranteed arrival date. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control.$$,
+          ''
+        ),
+        $$Product and destination restrictions may apply.$$ || E'\n\n' || $$Product and destination restrictions may apply.$$,
+        $$Product and destination restrictions may apply.$$
       ),
-      '(our )?standard delivery estimate is 1–14 days',
-      'For factory-sourced inventory, the standard delivery estimate is 1–14 days',
-      'gi'
-    ) AS body_without_old_generic_window
+      'standard delivery estimate is 1–14 days',
+      'For factory-sourced inventory, the standard delivery estimate is 1–14 days'
+    ) AS base_body
   FROM public.store_policies
   WHERE policy_key = 'shipping'
 ),
 free_delivery AS (
   SELECT id,
     CASE
-      WHEN position('NEXSORA offers free delivery' in body_without_old_generic_window) > 0
-        THEN body_without_old_generic_window
-      ELSE $$NEXSORA offers free delivery. Customers will not be charged a separate delivery fee at checkout. Free delivery is available where the selected product can be shipped to the customer's destination. Product and destination restrictions may apply.$$ || E'\n\n' || body_without_old_generic_window
+      WHEN position('NEXSORA offers free delivery' in base_body) > 0 THEN base_body
+      ELSE $$NEXSORA offers free delivery. Customers will not be charged a separate delivery fee at checkout. Free delivery is available where the selected product can be shipped to the customer's destination.$$ || E'\n\n' || base_body
     END AS body
   FROM normalized
 ),
@@ -51,17 +57,22 @@ WHERE policy.id = factory_window.id;
 
 WITH normalized AS (
   SELECT id,
-    regexp_replace(
-      body,
-      'Customers are responsible for return shipping costs[^.]*\.',
-      'For approved returns, NEXSORA covers reasonable return shipping costs.',
-      'gi'
+    replace(
+      regexp_replace(
+        body,
+        'customers are responsible for return shipping costs[^.]*\\.',
+        'NEXSORA covers reasonable return shipping costs for approved returns.',
+        'gi'
+      ),
+      'For returns approved by NEXSORA, For approved returns, NEXSORA covers reasonable return shipping costs.',
+      'For returns approved by NEXSORA, NEXSORA covers reasonable return shipping costs for approved returns.'
     ) AS body
   FROM public.store_policies
   WHERE policy_key = 'returns'
 )
 UPDATE public.store_policies AS policy
-SET body = CASE
+SET body =
+  CASE
     WHEN position('nexsora covers reasonable return shipping costs' in lower(normalized.body)) > 0
       OR position('nexsora will cover reasonable return shipping costs' in lower(normalized.body)) > 0
       THEN normalized.body
@@ -79,8 +90,21 @@ FROM normalized
 WHERE policy.id = normalized.id;
 
 UPDATE public.store_policies
+SET body = replace(
+      body,
+      E'\n\nNEXSORA does not add a separate foreign-exchange markup or store-applied checkout tax. Payment-provider or bank conversion charges, and taxes or duties imposed by authorities, may still apply where relevant and will be disclosed before checkout where required.',
+      ''
+    ),
+    updated_at = now()
+WHERE policy_key = 'terms'
+  AND position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+  AND position('NEXSORA does not add a separate foreign-exchange markup or store-applied checkout tax' in body) > 0;
+
+UPDATE public.store_policies
 SET body = CASE
-    WHEN position('NEXSORA does not add a separate foreign-exchange markup or store-applied checkout tax' in body) > 0 THEN body
+    WHEN position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+      OR position('does not add a separate foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+      THEN body
     ELSE body || E'\n\nNEXSORA does not add a separate foreign-exchange markup or store-applied checkout tax. Payment-provider or bank conversion charges, and taxes or duties imposed by authorities, may still apply where relevant and will be disclosed before checkout where required.'
   END,
   updated_at = now()
