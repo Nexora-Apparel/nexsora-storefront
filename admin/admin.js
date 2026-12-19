@@ -886,7 +886,7 @@ cjSearchResults.addEventListener("click",event=>{
  const cjExistingMappingsContainer=document.querySelector("#cj-existing-mappings");
 function renderCJExistingMappings(product){
  if(!cjExistingMappingsContainer)return;
- if(!cjExistingMappings.length){cjExistingMappingsContainer.innerHTML='<p class="policy-editor-note">Save exact CJ variant mappings to enable product registration, stock refresh and destination freight tools.</p>';return;}
+ if(!cjExistingMappings.length){cjExistingMappingsContainer.innerHTML='<div class="cj-mapping-actions"><button class="secondary" type="button" disabled>Register this product with CJ and connect exact variants</button></div><p class="policy-editor-note">Save exact CJ variant mappings first. Registration, stock refresh and destination-specific freight tools will then become available for this product.</p>';return;}
  const storeVariants=Array.isArray(product?.variants)?product.variants:[];
  const nativeConnectionAction='<div class="cj-mapping-actions"><button class="secondary" type="button" data-cj-register-connect>Register this product with CJ and connect exact variants</button></div>';
  cjExistingMappingsContainer.innerHTML=nativeConnectionAction+cjExistingMappings.map(mapping=>{
