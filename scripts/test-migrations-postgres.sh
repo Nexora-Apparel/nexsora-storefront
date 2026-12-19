@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 25 ]]; then
-  echo "Expected exactly 25 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 26 ]]; then
+  echo "Expected exactly 26 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -53,8 +53,9 @@ check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c75
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 check_blob "database/migrations/0025_cj_api_request_gate.sql" "2f5c21679242790cd8e9e8aa3dc96923eb54d840"
+check_blob "database/migrations/0026_owner_policy_alignment.sql" "2a504d94450f42cb37f1639ce136da0d0dab52c6"
 
-echo "Applying all 25 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 26 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -321,22 +322,25 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.store_policies
     WHERE policy_key='shipping' AND is_published=true
-      AND position('standard delivery estimate is 1–14 days' in lower(body)) > 0
-  ) THEN RAISE EXCEPTION '0019 failed: shipping policy must state the 1–14 day delivery estimate'; END IF;
+      AND position('1–7 days' in body) > 0
+      AND position('NEXSORA offers free delivery' in body) > 0
+  ) THEN RAISE EXCEPTION '0026 failed: shipping policy must include free delivery and the 1–7 day standard estimate'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.store_policies
     WHERE policy_key='returns' AND is_published=true
-      AND position('customers are responsible for return shipping costs' in lower(body)) > 0
-  ) THEN RAISE EXCEPTION '0019 failed: returns policy must state customer responsibility for return shipping'; END IF;
+      AND (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0)
+  ) THEN RAISE EXCEPTION '0026 failed: returns policy must state the 30-day return window'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.store_policies
     WHERE policy_key='terms' AND is_published=true
-      AND position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
-  ) THEN RAISE EXCEPTION '0019 failed: terms must disclose no store-added FX markup or checkout tax charges'; END IF;
-  IF EXISTS (
+      AND (position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+        OR position('does not add a separate foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0)
+  ) THEN RAISE EXCEPTION '0026 failed: terms must disclose no store-added FX markup or checkout tax charges'; END IF;
+  IF NOT EXISTS (
     SELECT 1 FROM public.store_policies
-    WHERE policy_key IN ('shipping','terms') AND body ~* '(free delivery|delivery fee)'
-  ) THEN RAISE EXCEPTION '0019 failed: delivery pricing must not be mentioned in policy defaults'; END IF;
+    WHERE policy_key='contact' AND is_published=true
+      AND position('hello@shopnexsora.store' in body) > 0
+  ) THEN RAISE EXCEPTION '0026 failed: contact policy must include the current support email'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_class WHERE relname='product_supplier_mappings_inventory_checked_idx'
   ) THEN RAISE EXCEPTION '0018 failed: inventory check index missing'; END IF;
@@ -439,10 +443,10 @@ SQL
 echo "Diagnosing seeded policy postconditions."
 psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "
 SELECT policy_key, is_published,
-  position('standard delivery estimate is 1–14 days' in lower(body)) > 0,
-  position('customers are responsible for return shipping costs' in lower(body)) > 0,
-  position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0,
-  body ~* '(free delivery|delivery fee)'
+  position('1–7 days' in body) > 0,
+  (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0),
+  (position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0 OR position('does not add a separate foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0),
+  position('NEXSORA offers free delivery' in body) > 0
 FROM public.store_policies
 WHERE policy_key IN ('shipping','returns','terms')
 ORDER BY policy_key;
@@ -455,4 +459,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 25 source-pinned migrations and their integration postconditions passed."
+echo "All 26 source-pinned migrations and their integration postconditions passed."
