@@ -8,7 +8,7 @@ Production Neon branch: `br-sparkling-scene-aw9rrrrt` (`main`)
 
 ## Executive status
 
-**NO-GO for customer orders and public launch.** The Store Manager production runtime is healthy and connected to Production main, but the custom domain still serves an older coming-soon shell. No product is published, all 10 product image records lack rights verification, supplier/shipping economics need correction for the steamer, Paystack USD settlement remains unverified, and the latest Vercel builds are blocked by the free-account build-rate limit.
+**NO-GO for customer orders and public launch.** The Store Manager production runtime is healthy and connected to Production main, but the custom domain still serves an older coming-soon shell. No product is published, all 10 product image records lack rights verification, supplier/shipping economics need correction for the steamer, merchant-level payment activation and settlement eligibility remain unverified, and the latest Vercel builds are blocked by the free-account build-rate limit.
 
 No customer orders, payment attempts, supplier orders, or supplier payments were created.
 
