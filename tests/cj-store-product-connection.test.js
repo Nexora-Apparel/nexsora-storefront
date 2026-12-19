@@ -20,7 +20,7 @@ test("builds a generic CJ product payload for a saved NEXSORA product",()=>{
 });
 test("builds CJ variant payloads from arbitrary exact NEXSORA variants",()=>{
  const payload=buildStoreVariantPayload({...product,_cjMappings:mappings},image,detail);
- assert.equal(payload.length,2);assert.equal(payload[0].sku,"NXS-BLACK-BLACK");assert.equal(payload[1].sku,"NXS-BLACK-GREEN-BLACK-AND-GREEN");
+ assert.equal(payload.length,2);assert.equal(payload[0].sku,"NXS-BLACK");assert.equal(payload[1].sku,"NXS-BLACK-GREEN");
  assert.ok(payload.every(row=>row.productId===product.id));
 });
 test("rejects missing variants and invalid product images",()=>{
