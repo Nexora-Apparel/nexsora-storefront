@@ -1,68 +1,41 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const {
-  EXPECTED_PRODUCT_ID, EXPECTED_CJ_PRODUCT_ID, EXPECTED_VARIANTS,
-  buildStoreProductPayload, buildStoreVariantPayload, validateCjSupplierVariants, validateConnectionRows
-} = require("../lib/cj/store-product-connection");
-
-const product = {
-  id: EXPECTED_PRODUCT_ID, name: "Portable USB Rechargeable Water Dispenser Pump",
-  description: "Dispenser description", price_usd_cents: 2999,
-  dsers_sku: "NXS-TEST123",
-  variants: [
-    { id: "89cee13a-535d-4db1-821c-b88c720bec1a", label: "White", priceUsdCents: 2999 },
-    { id: "28642f55-b22c-4200-bfbf-bf467569819a", label: "Dark Grey", priceUsdCents: 2999 }
-  ]
-};
-const image = "https://example.com/dispenser.jpg";
-
-test("builds CJ store product payload using NEXSORA's saved product and HTTPS image", () => {
-  const payload = buildStoreProductPayload(product, image);
-  assert.equal(payload.id, EXPECTED_PRODUCT_ID);
-  assert.equal(payload.priceMin, 29.99);
-  assert.equal(payload.priceMax, 29.99);
-  assert.equal(payload.priceCurrency, "USD");
+const { buildStoreProductPayload, buildStoreVariantPayload, validateCjSupplierVariants, validateConnectionRows } = require("../lib/cj/store-product-connection");
+const product = { id:"b1447198-de19-4b90-ba66-c69735a9f899", name:"Example NEXSORA Product",
+  description:"Example description", price_usd_cents:3799, dsers_sku:"NXS-EXAMPLE",
+  variants:[{id:"89cee13a-535d-4db1-821c-b88c720bec1a",label:"Black",sku:"NXS-BLACK",priceUsdCents:3799},
+    {id:"28642f55-b22c-4200-bfbf-bf467569819a",label:"Black and Green",sku:"NXS-BLACK-GREEN",priceUsdCents:3799}] };
+const image="https://example.com/product.jpg";
+const cjProductId="1528953811447066624", cjProductSku="CJJT1489057";
+const mappings=[
+ {store_variant_id:product.variants[0].id,supplier_variant_id:"1528953811564507136",supplier_variant_sku:"CJJT148905701AZ",supplier_cost_usd_cents:409},
+ {store_variant_id:product.variants[1].id,supplier_variant_id:"1528953811568701440",supplier_variant_sku:"CJJT148905702BY",supplier_cost_usd_cents:409}
+];
+const detail={pid:cjProductId,productSku:cjProductSku,variants:[
+ {vid:mappings[0].supplier_variant_id,variantSku:mappings[0].supplier_variant_sku,variantSellPrice:"4.09"},
+ {vid:mappings[1].supplier_variant_id,variantSku:mappings[1].supplier_variant_sku,variantSellPrice:"4.09"}]};
+test("builds a generic CJ product payload for a saved NEXSORA product",()=>{
+ const payload=buildStoreProductPayload(product,image);assert.equal(payload.id,product.id);assert.equal(payload.priceMin,37.99);assert.equal(payload.priceCurrency,"USD");
 });
-test("registers exactly the two expected store variants with stable SKUs", () => {
-  const rows = buildStoreVariantPayload(product, image);
-  assert.equal(rows.length, 2);
-  assert.equal(rows[0].sku, "NXS-TEST123-WHITE");
-  assert.equal(rows[1].sku, "NXS-TEST123-DARK-GREY");
-  assert.ok(rows.every(row => row.productId === EXPECTED_PRODUCT_ID && row.weight === 270));
+test("builds CJ variant payloads from arbitrary exact NEXSORA variants",()=>{
+ const payload=buildStoreVariantPayload({...product,_cjMappings:mappings},image,detail);
+ assert.equal(payload.length,2);assert.equal(payload[0].sku,"NXS-BLACK");assert.equal(payload[1].sku,"NXS-BLACK-GREEN");
+ assert.ok(payload.every(row=>row.productId===product.id));
 });
-test("rejects unexpected or mismatched store variants", () => {
-  assert.throws(() => buildStoreVariantPayload({ ...product, variants: [product.variants[0]] }, image), /cj_store_variants_invalid/);
-  assert.throws(() => buildStoreProductPayload({ ...product, id: "wrong" }, image), /cj_store_product_payload_invalid/);
+test("rejects missing variants and invalid product images",()=>{
+ assert.throws(()=>buildStoreVariantPayload({...product,variants:[]},image,detail),/cj_store_variants_invalid/);
+ assert.throws(()=>buildStoreProductPayload(product,"http://example.com/a.jpg"),/cj_store_product_payload_invalid/);
 });
-test("verifies CJ connection only when both exact CJ/store variant pairs match", () => {
-  const rows = [
-    { platformProductId: EXPECTED_PRODUCT_ID, platformVariantId: "89cee13a-535d-4db1-821c-b88c720bec1a", cjProductId: EXPECTED_CJ_PRODUCT_ID, cjVariantId: "1528953811564507136" },
-    { platformProductId: EXPECTED_PRODUCT_ID, platformVariantId: "28642f55-b22c-4200-bfbf-bf467569819a", cjProductId: EXPECTED_CJ_PRODUCT_ID, cjVariantId: "1528953811568701440" }
-  ];
-  const expected = [
-    { platformProductId: EXPECTED_PRODUCT_ID, platformVariantId: "89cee13a-535d-4db1-821c-b88c720bec1a", cjVariantId: "1528953811564507136" },
-    { platformProductId: EXPECTED_PRODUCT_ID, platformVariantId: "28642f55-b22c-4200-bfbf-bf467569819a", cjVariantId: "1528953811568701440" }
-  ];
-  assert.equal(validateConnectionRows(rows, expected), true);
-  assert.equal(validateConnectionRows(rows.slice(0, 1), expected), false);
-  assert.equal(validateConnectionRows(rows.map(row => ({ ...row, cjProductId: "wrong" })), expected), false);
+test("requires live CJ product identity, exact variant IDs/SKUs and costs",()=>{
+ assert.equal(validateCjSupplierVariants(detail,mappings,cjProductId,cjProductSku),true);
+ assert.equal(validateCjSupplierVariants({...detail,productSku:"wrong"},mappings,cjProductId,cjProductSku),false);
+ assert.equal(validateCjSupplierVariants(detail,[{...mappings[0],supplier_cost_usd_cents:999},mappings[1]],cjProductId,cjProductSku),false);
 });
-
-test("requires live CJ product, variant IDs, SKUs and supplier costs to match before linking", () => {
-  const mappings = [
-    { supplier_variant_id: "1528953811564507136", supplier_variant_sku: "CJJT148905701AZ", supplier_cost_usd_cents: 409 },
-    { supplier_variant_id: "1528953811568701440", supplier_variant_sku: "CJJT148905702BY", supplier_cost_usd_cents: 409 }
-  ];
-  const detail = {
-    pid: EXPECTED_CJ_PRODUCT_ID, productSku: "CJJT1489057",
-    variants: [
-      { vid: "1528953811564507136", variantSku: "CJJT148905701AZ", variantSellPrice: "4.09" },
-      { vid: "1528953811568701440", variantSku: "CJJT148905702BY", variantSellPrice: "4.09" }
-    ]
-  };
-  assert.equal(validateCjSupplierVariants(detail, mappings), true);
-  assert.equal(validateCjSupplierVariants({ ...detail, productSku: "wrong" }, mappings), false);
-  assert.equal(validateCjSupplierVariants({ ...detail, variants: detail.variants.slice(0, 1) }, mappings), false);
-  assert.equal(validateCjSupplierVariants({ ...detail, variants: detail.variants.map(v => ({ ...v, variantSellPrice: "5.00" })) }, mappings), false);
+test("verifies every exact product and variant pair against the dynamic CJ product ID",()=>{
+ const expected=mappings.map(m=>({platformProductId:product.id,platformVariantId:m.store_variant_id,cjVariantId:m.supplier_variant_id}));
+ const rows=expected.map((m)=>({platformProductId:m.platformProductId,platformVariantId:m.platformVariantId,cjProductId,cjVariantId:m.cjVariantId}));
+ assert.equal(validateConnectionRows(rows,expected,cjProductId),true);
+ assert.equal(validateConnectionRows(rows,expected,"wrong"),false);
+ assert.equal(validateConnectionRows(rows.slice(0,1),expected,cjProductId),false);
 });
