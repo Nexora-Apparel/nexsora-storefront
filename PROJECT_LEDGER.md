@@ -1538,3 +1538,14 @@ Updated: 2026-12-11
 - No customer delivery charge, storefront price, checkout/payment gate, supplier order, or fulfilment policy was changed. Freight remains an internal supplier-cost reference.
 - Commit: 99cef8b0b176fd00a003ed4909230886c3a62eef. PR #26 opened against feat/nexsora-manager-host-runtime: https://github.com/Nexora-Apparel/nexsora-storefront/pull/26.
 - Validation/deployment status: GitHub Actions workflow run was not yet returned for this commit; PR remains open and unmerged. Do not treat the change as live in the stable Store Manager until CI passes, the PR is merged, and a Vercel deployment is READY.
+
+
+## 2026-12-19 — Product-specific CJ freight release status
+
+- PR #26 successfully squash-merged into `feat/nexsora-manager-host-runtime`.
+- Merge commit: `7977815e6bf1131e260955a6c6034c543f2700ef`.
+- Merged behavior: Refresh Freight requests only the currently selected destination for the exact product and CJ variant mapping; saved quote loading uses the same product, mapping, and destination filters. This removes the previous all-nine-destinations behavior.
+- Production deployment was attempted immediately after merge and rejected by Vercel HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry-after 86400 seconds. No deployment was created; stable manager hostname still serves the prior build.
+- No Vercel plan, billing, team, environment, domain, or security setting was changed. Runtime/CLI fallback is unavailable in this session.
+- CI status for this change has no GitHub Actions run. Vercel's storefront and manager checks report deployment build-rate-limit failures, not application test results. The code is merged but not yet production-verified.
+- No storefront pricing, free customer delivery, checkout/payment settings, supplier orders, or fulfilment policies changed.
