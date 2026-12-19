@@ -62,3 +62,6 @@ test("can still return variants when the product details endpoint fails", async 
   assert.equal(result.pid, "p2");
   assert.equal(result.variants[0].vid, "v4");
 });
+
+
+test("uses variantList when variants exists but is empty", async () => {\n  const result = await getProductWithVariants({\n    pid: "p5",\n    request: async () => ({ result: true, data: { pid: "p5", variants: [], variantList: [{ vid: "v5" }] } })\n  });\n  assert.equal(result.variants.length, 1);\n  assert.equal(result.variants[0].vid, "v5");\n});\n
