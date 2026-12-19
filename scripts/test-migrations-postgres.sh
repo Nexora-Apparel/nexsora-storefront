@@ -53,7 +53,7 @@ check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c75
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 check_blob "database/migrations/0025_cj_api_request_gate.sql" "2f5c21679242790cd8e9e8aa3dc96923eb54d840"
-check_blob "database/migrations/0026_owner_policy_alignment.sql" "2a504d94450f42cb37f1639ce136da0d0dab52c6"
+check_blob "database/migrations/0026_owner_policy_alignment.sql" "4796af7818f1513b4412ad71f2ac3ec94bb19297"
 
 echo "Applying all 26 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
@@ -323,13 +323,18 @@ BEGIN
     SELECT 1 FROM public.store_policies
     WHERE policy_key='shipping' AND is_published=true
       AND position('1–7 days' in body) > 0
+      AND position('cj-owned warehouse' in lower(body)) > 0
+      AND position('1–14 days' in body) > 0
+      AND position('factory-sourced inventory' in lower(body)) > 0
       AND position('NEXSORA offers free delivery' in body) > 0
-  ) THEN RAISE EXCEPTION '0026 failed: shipping policy must include free delivery and the 1–7 day standard estimate'; END IF;
+  ) THEN RAISE EXCEPTION '0026 failed: shipping policy must include free delivery and both warehouse/factory delivery windows'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.store_policies
     WHERE policy_key='returns' AND is_published=true
       AND (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0)
-  ) THEN RAISE EXCEPTION '0026 failed: returns policy must state the 30-day return window'; END IF;
+      AND (position('nexsora covers reasonable return shipping costs' in lower(body)) > 0
+        OR position('nexsora will cover reasonable return shipping costs' in lower(body)) > 0)
+  ) THEN RAISE EXCEPTION '0026 failed: returns policy must state the 30-day window and NEXSORA-paid approved return shipping'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.store_policies
     WHERE policy_key='terms' AND is_published=true
@@ -444,7 +449,11 @@ echo "Diagnosing seeded policy postconditions."
 psql "$DATABASE_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "
 SELECT policy_key, is_published,
   position('1–7 days' in body) > 0,
+  position('cj-owned warehouse' in lower(body)) > 0,
+  position('1–14 days' in body) > 0,
+  position('factory-sourced inventory' in lower(body)) > 0,
   (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0),
+  (position('nexsora covers reasonable return shipping costs' in lower(body)) > 0 OR position('nexsora will cover reasonable return shipping costs' in lower(body)) > 0),
   (position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0 OR position('does not add a separate foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0),
   position('NEXSORA offers free delivery' in body) > 0
 FROM public.store_policies
