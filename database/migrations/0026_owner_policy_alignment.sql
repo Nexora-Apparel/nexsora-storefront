@@ -60,7 +60,7 @@ WITH normalized AS (
     replace(
       regexp_replace(
         body,
-        'customers are responsible for return shipping costs[^.]*\\.',
+        'customers are responsible for return shipping costs[^.]*\.',
         'NEXSORA covers reasonable return shipping costs for approved returns.',
         'gi'
       ),
