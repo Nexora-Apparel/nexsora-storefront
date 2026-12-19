@@ -9,6 +9,7 @@ on:
       - integration/release-reconciliation
       - feat/nexsora-product-media-quantity-cj-visual-search
       - fix/cj-global-qps-and-media-storage
+      - feat/cj-api-store-product-connection
   pull_request:
     branches:
       - development/storefront-build
