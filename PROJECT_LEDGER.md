@@ -1615,3 +1615,8 @@ Updated: 2026-12-11
 - After CJ read-back verification, the implicit default platform variant ID is persisted into `product_supplier_mappings.store_variant_id`; the handler verifies the database write before returning success.
 - Added origin-aware native connection defaults for verified CN (area 1, `CJPacket SP Sensitive`) and US (area 2, `USPS+`). US route was checked live for the steamer's 397g ELECTRONIC/OVERSIZE profile from US to US (3–7 days). Other origins remain explicitly blocked until a route is verified.
 - The garment steamer's mapped green US variant is present in CJ US warehouse inventory; the US origin no longer needs to be coerced to CN.
+
+- Final verification: PR #30 merged as `165ee0bbbc5c146f6cdf7018e2681a35859ec6fd`.
+- GitHub Actions run `50507815226` completed successfully: full Node.js tests, API/browser syntax, relative imports, and PostgreSQL 18 migration rehearsal all passed.
+- Deployment remains blocked by Vercel's free daily deployment limit (Vercel bot reported `api-deployments-free-per-day`, retry after 24 hours). Do not claim the new handler is live until a READY deployment for the merge commit is verified.
+- Garment-steamer CJ connection remains unregistered pending deployment and an authenticated owner-triggered registration/read-back test. No credentials or manual login session were available to the automation.
