@@ -53,7 +53,7 @@ WITH normalized AS (
   SELECT id,
     regexp_replace(
       body,
-      'Customers are responsible for return shipping costs[^.]*\\.',
+      'Customers are responsible for return shipping costs[^.]*\.',
       'For approved returns, NEXSORA covers reasonable return shipping costs.',
       'gi'
     ) AS body
