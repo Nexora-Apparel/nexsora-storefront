@@ -31,3 +31,9 @@ SET body = CASE
   updated_at = now()
 WHERE policy_key = 'contact'
   AND position('hello@shopnexsora.store' in body) = 0;
+
+UPDATE public.store_policies
+SET body = body || E'\n\nNEXSORA does not add a separate foreign-exchange markup or store-applied checkout tax. Payment-provider or bank conversion charges, and taxes or duties imposed by authorities, may still apply where relevant and will be disclosed before checkout where required.',
+    updated_at = now()
+WHERE policy_key = 'terms'
+  AND position('NEXSORA does not add a separate foreign-exchange markup or store-applied checkout tax' in body) = 0;
