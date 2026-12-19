@@ -1635,3 +1635,9 @@ Updated: 2026-12-11
 - Vercel Preview/Production builds are blocked by the free account's build-rate limit. No upgrade, domain reassignment, checkout activation, or repeat deployment attempt was made.
 - Product launch remains NO-GO: no published products; all 10 images lack verified commercial-use rights; steamer has only $0.99 gross headroom before payment fees after current US shipping; water dispenser is factory-sourcing only with zero CJ-owned stock; three supplier mappings are pending; Paystack USD settlement is unverified.
 - No customer order, payment attempt, supplier order, or supplier payment was created.
+
+
+- Follow-up correction: normalized the factory-sourced 1–14 day Shipping & Delivery sentence so the prefix appears once; verified the Production policy row after correction.
+- Migration 0026 now prevents the duplicated factory-shipping phrase and the PostgreSQL rehearsal pins the exact current migration blob.
+- CI run `50538734785` passed Node tests, syntax/import checks, and the full PostgreSQL 18 migration rehearsal for migrations 0001–0026.
+- Payment configuration audit: Paystack is configured for NGN only; Flutterwave USD/NGN flags remain disabled. The Storefront Production deployment returns a configured live Paystack public key, but checkout/order creation remain fail-closed. Paystack's current Nigeria USD settlement requirements are documented in the production audit.
