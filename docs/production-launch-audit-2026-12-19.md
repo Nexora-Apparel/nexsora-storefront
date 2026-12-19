@@ -112,3 +112,16 @@ Draft release integration PR: https://github.com/Nexora-Apparel/nexsora-storefro
 9. Assign `shopnexsora.store` to the verified current storefront Production deployment; verify apex and www redirects and all customer routes.
 10. Run a final end-to-end launch check before announcing the store.
 
+
+
+## 9. Preview integration recovery — 2026-12-19 follow-up
+
+- Neon rejected creation of another branch because the project branch limit is reached. No new branch was created.
+- Reused existing non-production integration branch `br-orange-breeze-awq3191t` (`integration/release-reconciliation`) as the isolated Preview database. Before schema updates it contained 7 products, 5 published policies, 13 images, and 0 orders.
+- Applied migrations 0015–0018 and 0020–0025 to that Preview branch in one transaction (30 statements). Migration 0019 was executed as written; its `ON CONFLICT DO NOTHING` left the existing five owner-managed policies unchanged. Migration 0024 only replaced the newly created mapping uniqueness constraints/indexes; no mapping rows existed in this Preview branch.
+- Read-only classifier now verifies migrations 0005–0018 and 0020–0025 on this branch. Migration 0019 remains partial/unknown because the existing owner-managed policy bodies intentionally differ from generic migration defaults.
+- Updated only this Preview branch's shipping policy to add the owner's standard 1–7 day estimate while preserving its existing free-delivery, delay, customs, and destination wording.
+- Verified the branch still has 7 products, 5 policies, 13 images, 0 orders, 0 supplier mappings, and 0 product videos. All 13 images still lack rights-source and rights-verification metadata; this remains a launch blocker.
+- Added branch-specific sensitive `DATABASE_URL` variables for Preview deployments of `feat/nexsora-manager-host-runtime` in both Vercel projects, pointing to this isolated integration branch. Production environment variables were not changed.
+- Triggered a new storefront Preview deployment `dpl_5J8uABJZTbDSq8bJZF4J5ruz5uLV` to verify the updated environment. It was still BUILDING at the time of this note. The Manager Preview deployment `dpl_GS7W2FjGhyQfctU5TDKp7uwVDWzj` reached READY before the new environment variable was added and must be redeployed before its DB-backed routes can be considered verified.
+- The branch limit prevented a new isolated clone. The reused integration branch is non-production, but it is shared by the existing integration Preview environment; future Preview testing should continue to avoid order/payment writes.
