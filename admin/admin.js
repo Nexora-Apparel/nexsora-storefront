@@ -1001,7 +1001,16 @@ cjLoadVariantsButton.addEventListener("click",async()=>{
   renderCJExistingMappings(product);
  }catch(error){
   const messages={401:"Your owner session has expired. Sign in again.",502:"CJ product details could not be loaded.",503:"CJ mapping schema is not available yet. The mapping migration must be applied to the verified Preview database."};
-  cjLinkStatus(messages[error.status]||"Could not load CJ variants or existing mappings. Check the database and CJ connection.",true);
+  const detail=error?.data||{};
+  const diagnostics=[
+   detail.stage? "stage: "+String(detail.stage):"",
+   detail.error? "error: "+String(detail.error):"",
+   detail.cjCode!=null? "CJ code: "+String(detail.cjCode):"",
+   detail.cjMessage? "CJ message: "+String(detail.cjMessage):"",
+   detail.requestId? "request ID: "+String(detail.requestId):""
+  ].filter(Boolean).join(" · ");
+  const message=messages[error.status]||"Could not load CJ variants or existing mappings. Check the database and CJ connection.";
+  cjLinkStatus(message+(diagnostics?" Details — "+diagnostics:""),true);
  }finally{cjLoadVariantsButton.disabled=false;cjLoadVariantsButton.textContent="Load CJ variants";}
 });
 cjSaveMappingButton.addEventListener("click",async()=>{
