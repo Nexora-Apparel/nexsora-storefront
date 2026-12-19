@@ -53,7 +53,7 @@ check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c75
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 check_blob "database/migrations/0025_cj_api_request_gate.sql" "2f5c21679242790cd8e9e8aa3dc96923eb54d840"
-check_blob "database/migrations/0026_owner_policy_alignment.sql" "a0447da557c054f98baab461ff4172c564e121f2"
+check_blob "database/migrations/0026_owner_policy_alignment.sql" "98c0e9da5f3b57362859c4ed42b6552333abb11b"
 
 echo "Applying all 26 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
