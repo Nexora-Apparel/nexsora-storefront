@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema and required policy seeds, migrations 0005-0024 (20 release deltas). The runner separately verifies all 24 source files 0001-0024.
+-- Scope: public schema and required policy seeds, migrations 0005-0025 (21 release deltas). The runner separately verifies all 25 source files 0001-0025.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -27,6 +27,7 @@ objects AS (
     to_regclass('public.cj_order_freight_quotes') IS NOT NULL AS cj_order_freight_quotes_exists,
     to_regclass('public.product_videos') IS NOT NULL AS product_videos_exists,
     to_regclass('public.product_media_cleanup_jobs') IS NOT NULL AS media_cleanup_jobs_exists,
+    to_regclass('public.cj_api_request_gate') IS NOT NULL AS cj_api_request_gate_exists,
     to_regclass('public.store_policies') IS NOT NULL AS store_policies_exists
 ),
 cols AS (
@@ -101,6 +102,7 @@ cols AS (
     (SELECT count(*) = 17 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_order_freight_quotes') AS cj_order_freight_columns_ok,
     (SELECT count(*) = 7 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_videos') AS product_videos_columns_ok,
     (SELECT count(*) = 11 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_media_cleanup_jobs') AS media_cleanup_jobs_columns_ok,
+    (SELECT count(*) = 3 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_api_request_gate') AS cj_api_gate_columns_ok,
     (SELECT count(*) = 5 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_supplier_mappings' AND (
       (column_name='supplier_cj_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
       (column_name='supplier_factory_stock_quantity' AND data_type='integer' AND is_nullable='YES') OR
@@ -115,6 +117,7 @@ constraint_flags AS (
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_supplier_stock_quantity_nonnegative' AND pg_get_constraintdef(oid, true) = 'CHECK (supplier_stock_quantity IS NULL OR supplier_stock_quantity >= 0)') AS supplier_stock_check_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.products') AND conname='products_variants_array_check' AND pg_get_constraintdef(oid, true) = 'CHECK (jsonb_typeof(variants) = ''array''::text)') AS variants_check_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.product_videos') AND contype='u') AS product_video_product_unique_ok,
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.cj_api_request_gate') AND contype='p') AS cj_api_gate_pk_ok,
     NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.product_supplier_mappings') AND conname='product_supplier_mappings_supplier_code_supplier_variant_id_key') AS cj_mapping_legacy_supplier_constraint_removed_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_id_check') AS homepage_singleton_check_exists,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.homepage_content') AND conname='homepage_content_updated_by_fkey') AS homepage_admin_fk_exists,
@@ -267,6 +270,11 @@ checks AS (
       OR i.cj_mapping_active_default_index_ok OR i.cj_mapping_legacy_indexes_removed_ok
       OR k.cj_mapping_legacy_supplier_constraint_removed_ok
   FROM objects o CROSS JOIN indexes i CROSS JOIN constraint_flags k
+  UNION ALL
+  SELECT '0025','shared CJ API request pacing',o.cj_mappings_exists,
+    o.cj_api_request_gate_exists AND c.cj_api_gate_columns_ok AND k.cj_api_gate_pk_ok,
+    o.cj_api_request_gate_exists OR c.cj_api_gate_columns_ok OR k.cj_api_gate_pk_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
 ),
 classified AS (
   SELECT migration, name,
@@ -281,9 +289,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 20
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 21
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 19
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 20
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state

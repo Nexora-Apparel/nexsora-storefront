@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 24 ]]; then
-  echo "Expected exactly 24 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 25 ]]; then
+  echo "Expected exactly 25 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -52,8 +52,9 @@ check_blob "database/migrations/0021_cj_order_level_freight_quotes.sql" "791c85d
 check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c758bf2b36803b4792a5c"
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
+check_blob "database/migrations/0025_cj_api_request_gate.sql" "2f5c21679242790cd8e9e8aa3dc96923eb54d840"
 
-echo "Applying all 24 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 25 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -253,6 +254,10 @@ BEGIN
     THEN RAISE EXCEPTION '0023 failed: product media cleanup queue missing'; END IF;
   IF to_regclass('public.product_media_cleanup_pending_idx') IS NULL
     THEN RAISE EXCEPTION '0023 failed: pending cleanup index missing'; END IF;
+  IF to_regclass('public.cj_api_request_gate') IS NULL
+    THEN RAISE EXCEPTION '0025 failed: shared CJ request gate table missing'; END IF;
+  IF (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_api_request_gate') <> 3
+    THEN RAISE EXCEPTION '0025 failed: expected 3 CJ request gate columns'; END IF;
   IF (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='product_media_cleanup_jobs') <> 11
     THEN RAISE EXCEPTION '0023 failed: expected 11 product media cleanup columns'; END IF;
   IF (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='product_videos') <> 7
@@ -410,10 +415,10 @@ BEGIN
       'reviews','support_threads','support_messages','store_policies','audit_events',
       'review_submission_limits','admin_auth_attempt_limits','homepage_content',
       'payment_attempts','checkout_attempt_limits','order_email_notifications',
-      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs'
+      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs','cj_api_request_gate'
     );
-  IF v_table_count <> 23 THEN
-    RAISE EXCEPTION 'Expected 23 required application tables after 0023, got %', v_table_count;
+  IF v_table_count <> 24 THEN
+    RAISE EXCEPTION 'Expected 24 required application tables after 0025, got %', v_table_count;
   END IF;
 END
 $migration_tables$;
@@ -426,7 +431,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs','cj_api_request_gate'
   );
 SQL
 
@@ -450,4 +455,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 24 source-pinned migrations and their integration postconditions passed."
+echo "All 25 source-pinned migrations and their integration postconditions passed."
