@@ -1564,3 +1564,16 @@ Updated: 2026-12-11
 - GitHub Actions run `50483915320`: syntax/import validation and full Node.js test suite passed; PostgreSQL 18 migration rehearsal still running at time of ledger update.
 - Vercel checks are currently reporting the team's existing daily build-rate limit. Do not claim the Store Manager action is live until a Preview deployment reaches READY.
 - After deployment, owner must use the new one-click action in the existing product editor. The endpoint then performs the CJ API mutations and verifies both links. CJ API-shop inventory push remains unsupported by CJ's documented inventory-sync-detail endpoint; stock will continue to be refreshed into NEXSORA's own database.
+
+
+## 2026-12-19 — CJ API product registration and native connection blocker
+
+- PR #27 was squash-merged into `feat/nexsora-manager-host-runtime` at `711e20532553a4eba4e9d5e05e8c120d41db65fc`.
+- The merged implementation adds an owner-only Store Manager action and API handler for the exact dispenser product. It registers the NEXSORA store product and its two variants with CJ, verifies the live CJ product/variant IDs, SKUs and supplier costs, creates the exact connection, reads it back, and checks oil-sprayer separation. It does not create supplier orders or payments and does not auto-approve internal mappings.
+- Latest GitHub Actions run `50484093926` completed successfully: syntax checks, browser checks, relative-import validation, full 178-test suite, and PostgreSQL 18 migration rehearsal for migrations `0001`–`0025` all passed. A missing helper export was caught by CI and fixed before merge.
+- Direct CJ connector attempt to create the native product connection returned `Shop Product not exists` (request ID `00ce12d2f9db4475ac0d64c90fc471bd`). This confirms the CJ API shop requires the NEXSORA store product and variants to be registered first using CJ `saveProduct` and `saveVariantBatch` endpoints. The merged server-side workflow implements that prerequisite.
+- Read-after-failure checks: CJ native connection list returned zero rows for both the dispenser product ID and the old oil-sprayer product ID. No partial connection was created.
+- Vercel Preview deployment attempt for the merged implementation was rejected with HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry-after 86400 seconds. The Vercel CLI is not installed in the available runtime, so no CLI fallback exists. No plan upgrade or billing setting was changed.
+- An earlier Preview deployment `dpl_GtcThhk9e6ByqDidjghGY3AadftN` included the API route and returned HTTP 405 for GET (the endpoint correctly requires POST); it predates the final UI action and live supplier preflight, so it is not considered the completed deployment.
+- Current operational state: internal NEXSORA mappings remain pending; CJ native connection remains uncreated; both product connection lists are empty. Do not mark the dispenser connected until the merged code is deployed, the owner-only registration action runs successfully, and the exact two CJ connections are read back.
+- CJ's inventory-sync-detail API explicitly excludes API-type stores. Continue using NEXSORA's server-side stock refresh and manual fulfilment workflow; do not claim CJ automatic inventory push is available for this shop type.
