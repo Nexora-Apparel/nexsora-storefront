@@ -1,127 +1,100 @@
-# NEXSORA Production Launch Audit — 2026-12-19
+# NEXSORA Production Launch Audit — 2026-12-19 (reconciled)
 
-Repository: `Nexora-Apparel/nexsora-storefront`
-Production storefront project: `nexsora-storefront`
-Production Store Manager project: `nexsora-store-manager`
-Neon project: `purple-band-73189338`
+Repository: `Nexora-Apparel/nexsora-storefront`  
+Production storefront project: `nexsora-storefront` (`prj_8eGjTuUfOBQ91s7Czl5IaSOlTGq8`)  
+Production Store Manager project: `nexsora-store-manager` (`prj_yWFHtWc99l2ziOtbxzDZVV5TY6tL`)  
+Neon project: `purple-band-73189338`  
+Production Neon branch: `br-sparkling-scene-aw9rrrrt` (`main`)
 
 ## Executive status
 
-**NO-GO for customer orders.** The storefront deployment is healthy, but the custom domain still serves an older deployment, the storefront Production database has no catalogue or policies, the current Preview product assets lack image-rights evidence, and payment activation remains disabled pending provider/settlement verification.
+**NO-GO for customer orders and public launch.** The Store Manager production runtime is healthy and connected to Production main, but the custom domain still serves an older coming-soon shell. No product is published, all 10 product image records lack rights verification, supplier/shipping economics need correction for the steamer, Paystack USD settlement remains unverified, and the latest Vercel builds are blocked by the free-account build-rate limit.
 
-No Production database writes, schema migrations, product transfers, payment setting changes, supplier orders, or domain reassignment were performed during this audit.
+No customer orders, payment attempts, supplier orders, or supplier payments were created.
 
-## 1. Deployment and domain routing
+## 1. Deployment and domain
 
-- Latest inspected storefront Production deployment: `dpl_ECqLQ1577CQr1ASy7pRjQ1xJnDp3`
-- Deployment URL: https://nexsora-storefront-5pidywdc7-nexora-apparel.vercel.app/
-- Source branch/commit: `main` / `e54387c3775ba14ef1b2128878d176aa454e5feb`
-- Deployment state: READY.
-- The deployment's `/`, `/shop/`, `/cart/`, `/faq/`, `/policies/`, and `/api/products` routes were verified over HTTP. Static routes returned 200; product API returned `{"ok":true,"products":[]}`.
-- `shopnexsora.store` is attached to the correct storefront Vercel project and verified. `www.shopnexsora.store` redirects to the apex.
-- The custom domain still serves an older landing-page deployment (old green/lime design, “COMING SOON”, old `hello@nexsora.com` contact) and `/shop/` returns 404 on the custom domain.
-- The newer deployment is not yet the deployment serving the custom domain. Reassign the domain only after database and launch gates pass.
-- Store Manager production remains READY at https://nexsora-store-manager.vercel.app/ and is a separate Vercel project using the same GitHub repository.
+- `shopnexsora.store` and `www.shopnexsora.store` are verified on the correct `nexsora-storefront` Vercel project. The www hostname redirects to the apex.
+- The apex currently returns HTTP 200 but serves the older "Coming soon" landing page. `/api/products` and `/shipping` return 404 on the custom domain. This is an application deployment mismatch, not a domain verification failure.
+- Store Manager production is READY at `https://nexsora-store-manager.vercel.app/`. Its login page is also available at `https://nexsora-store-manager.vercel.app/admin/`.
+- On the live Manager host, `/admin/`, `/admin/admin.js`, and `/admin/admin.css` return 200. Unauthenticated `/api/admin/auth/session` returns 401. `/api/admin/products` and `/api/admin/cj/mappings` correctly return 401.
+- Manager setup status reports initialized. The owner must still sign in manually to verify the actual account session, refresh persistence, and logout.
+- The Manager production `DATABASE_URL` now points to the same Production Neon main branch used by the storefront. The active admin password hash was synchronized from the populated Preview branch only after email, role, and active-state identity matched. No plaintext password was accessed.
+- Do not change domain DNS or project assignment until a new storefront production deployment passes all smoke tests.
 
-## 2. Neon branch comparison
+## 2. Shared routing correction
 
-Production branch: `br-sparkling-scene-aw9rrrrt` (`main`).
-Populated Preview branch: `br-odd-violet-awjrhy0d` (`preview/engineering/preview-sandbox-checkout-seeded`).
+- The repository uses one shared `vercel.json` for both Vercel projects.
+- The previous root rewrite sent `/` to `/admin/index.html`, which would have made the manager login replace the customer homepage on both projects.
+- The previous global `X-Robots-Tag: noindex, nofollow` header would also have prevented search indexing of the public storefront.
+- Both unsafe shared rules have been removed on the feature branch. The public storefront stays at `/`; the private manager login is explicitly at `/admin/` on the isolated manager hostname. API dispatch remains under `/api/*`.
+- `admin/index.html` retains its own `noindex,nofollow` meta tag. The public storefront no longer inherits a global noindex response header.
+- A new Vercel deployment is required to make this routing correction live. The free-account build-rate limit is currently blocking new builds; no paid upgrade or repeated deployment retries were attempted.
 
-| Metric | Production main | Populated Preview |
-|---|---:|---:|
-| Public tables | 17 | 24 |
-| Public columns | 184 | 269 |
-| Products | 0 | 8 |
-| Store policies | 0 | 5 |
-| Orders | 0 | 5 |
-| Admin users | 1 | 1 |
-| Product images | 0 | 10 |
-| CJ supplier mappings table | absent | present |
+## 3. Production database and migrations
 
-Seven Preview tables are absent from Production:
-- `cj_api_request_gate`
-- `cj_order_freight_quotes`
-- `cj_shipping_quotes`
-- `cj_supplier_order_drafts`
-- `product_media_cleanup_jobs`
-- `product_supplier_mappings`
-- `product_videos`
+- Production main has 24 public tables and 269 public columns.
+- The updated read-only migration classifier reports migrations 0005–0026 and the ordered sequence as `applied_and_verified`.
+- The PostgreSQL 18 rehearsal for migrations 0001–0026 is running in GitHub Actions run `50538492189`. The Node syntax, browser syntax, relative-import checks, and full Node test suite have completed successfully; the migration job was still running at the last check.
+- Production currently contains 8 product records, 10 image metadata rows, 6 supplier mappings, 5 published policies, 0 orders, 0 payment attempts, and 1 active admin account.
+- No test orders, payment attempts, customer records, support records, or Preview transactional data were copied into Production.
 
-Production has no tables absent from Preview. All 85 additional Preview columns belong to the seven additional tables; no conflicting column definitions were found in shared tables.
+## 4. Catalogue and supplier readiness
 
-**Do not transfer the five Preview orders.** Their test/customer classification has not been established. Catalogue migration must explicitly exclude orders, order items, payment attempts, support records, audit events, and admin sessions.
+There are **zero published products**. Six records are drafts; two are archived.
 
-## 3. Migration state
+| Product | Price | Supplier verification | Images | Launch status |
+|---|---:|---|---:|---|
+| Portable Mini Garment Steamer | $15.99 | 1 verified CJ mapping; cost $4.71 | 1 | Hold: US-US shipping quote is $10.29, leaving only $0.99 before payment fees at current price |
+| Portable USB Rechargeable Water Dispenser Pump | $29.99 | 2 verified CJ mappings; cost $4.09 | 2 | Hold: CJ-owned stock is zero; factory sourcing only, so dispatch readiness must be confirmed |
+| Motion-Sensor Cabinet Light | $24.99 | Mapping pending | 2 | Hold |
+| 2-in-1 Glass Oil Dispenser & Sprayer | $27.99 | 2 mappings pending due variant mismatch | 1 | Hold |
+| Electric Makeup Brush Cleaner Machine | $34.99 | No verified CJ mapping | 3 | Hold |
+| Heatless Satin Hair Curling Rod Set | $14.99 | No verified CJ mapping | 1 | Hold |
 
-The repository's read-only migration-state classifier was executed against both identified branches.
+- Steamer: CJ connection and variant mapping are verified. The selected green US variant has 917 CJ-owned US units and additional China factory stock. The current US-to-US USPS+ quote is $10.29 with a 3–7 day estimate. At $15.99 with free delivery, goods plus shipping consume $15.00 before payment fees and other operating costs. Do not publish at the current price.
+- Water dispenser: two CJ variants are linked and supplier cost is $4.09. CJ-owned stock is zero; reported stock is factory stock. China-to-US options include $8.25 at 7–13 days and $10.19 at 4–7 days. Do not describe factory stock as CJ warehouse stock or dispatch-ready inventory.
+- Three mappings remain pending: two oil-dispenser variants and one motion-sensor light mapping. The oil-dispenser colour/variant mismatch must be corrected before use.
+- All 10 product image records have zero `rights_verified_at` values. Supplier connection or public listing visibility is not sufficient proof of permitted commercial image use. Replace with assets carrying clear commercial rights or verify the applicable CJ agreement before publication.
 
-- Production main: migrations 0005–0015 are applied and verified. Migration 0016 (CJ mapping foundation) is not started. Later CJ/media migrations are partial/unknown because their prerequisite objects are absent. Migration 0019 policy defaults are not started.
-- Populated Preview: migrations 0005–0018 and 0020–0025 are applied and verified. Migration 0019 is partial/unknown because the five existing owner-managed policy bodies do not match the migration's default seed text.
-- The Preview policy records are not to be overwritten with the generic migration 0019 defaults.
-- The feature branch contains migration files 0001–0025, and CI run `50507815226` passed the PostgreSQL 18 migration rehearsal for 0001–0025 plus the Node test and syntax/import checks.
+## 5. Customer policies
 
-## 4. Product and media readiness
+All five Production policy rows are published and the read-only checks pass:
 
-Preview contains 8 products: 6 published and 2 archived. The six published products have 10 product images across them.
+- Free delivery is stated; no separate delivery fee is added at checkout.
+- CJ-owned warehouse shipments have a standard 1–7 day estimate where the route supports it.
+- Factory-sourced inventory has a separate 1–14 day estimate with international-route/customs/carrier caveats.
+- Returns are accepted within 30 days.
+- NEXSORA covers reasonable return shipping costs for approved returns; customers must contact NEXSORA before sending an item back.
+- Terms state no separate store-added FX markup or checkout tax; provider/bank conversion costs and authority-imposed taxes/duties may still apply where relevant.
+- Contact policy contains `hello@shopnexsora.store`.
 
-However:
-- All 6 published products have null product-level `supplier_verified_at`, `shipping_verified_at`, and `image_rights_verified_at`.
-- All 10 product images have alt text, but zero have a non-empty `rights_source` and zero have `rights_verified_at`.
-- The steamer's CJ native connection and one internal mapping are verified independently, but this does not establish image rights or fulfilment verification for the product record.
-- No product should be made publicly purchasable until the exact supplier identity, destination shipping, stock status, and image-use rights have been verified and recorded.
+## 6. Checkout and order handling
 
-## 5. Policy reconciliation
+- Public configuration returns USD currency and no Paystack public key.
+- Checkout status returns `enabled:false`, `orderCreationReady:false`, and `checkoutReady:false`.
+- Paystack and Flutterwave are both disabled in the live runtime.
+- Paystack USD card acceptance and USD settlement eligibility remain unverified. Do not enable checkout until provider acceptance, settlement, server-side initialization, callback verification, idempotency, order creation, and refund handling have been validated.
+- Manual fulfilment remains the intended model. Supplier order drafts are review-only; do not automatically place CJ orders or supplier payments.
+- Current order and payment-attempt counts are both zero.
 
-The five Preview policy rows are published and contain owner-managed text:
-- Free delivery is stated.
-- Returns request period is 30 days from delivery.
-- Terms state no separate delivery fee, foreign-exchange markup, or store-applied checkout tax.
-- Current Shipping & Delivery text says 1–14 days, which conflicts with the owner's requested 1–7 day standard estimate.
-- Preserve the current policy text and update only the delivery estimate after the final wording is checked. Do not run migration 0019's generic seed over existing policies.
-- Production main currently has zero policy rows. A Production policy seed must use the corrected owner-approved wording, not the generic migration defaults.
+## 7. CI and release integration
 
-## 6. Payment and order handling
+- Draft release PR: https://github.com/Nexora-Apparel/nexsora-storefront/pull/31
+- Branch: `feat/nexsora-manager-host-runtime`; base: `main`.
+- Latest run at the time of this audit: `50538492189`. Syntax and Node tests passed; PostgreSQL migration rehearsal was still in progress.
+- Vercel deployment checks fail because the account reached its build-rate limit. This is an infrastructure quota block, not evidence of a code build failure.
+- Keep PR #31 draft until the latest CI run passes and the project can deploy a preview with the corrected shared routing.
 
-- Checkout remains fail-closed. No live payment is accepted.
-- Paystack USD acceptance and USD settlement eligibility remain unverified.
-- The deployed storefront API is not a payment processor; server-side initialization, callback handling, idempotent verification, and order creation must be tested before checkout activation.
-- Manual fulfilment remains the intended model. Supplier-order drafts are review-only; do not place CJ orders or supplier payments automatically.
-- Do not migrate Preview orders or payment attempts to Production.
+## 8. Required release sequence
 
-## 7. Integration PR
+1. Confirm CI run `50538492189` completes successfully.
+2. Keep PR #31 draft until a Vercel Preview build can verify the shared routing correction.
+3. Verify the customer storefront at `/`, `/shop/`, `/cart/`, `/policies/`, and `/api/products`; verify the manager at `/admin/` and its unauthenticated 401 protections.
+4. Have the owner sign in to the Manager and confirm session refresh/logout.
+5. Replace or verify commercial image rights for all intended launch products.
+6. Correct the steamer's price/shipping margin; confirm the water dispenser's factory-sourcing process and destination-specific delivery; resolve pending mappings.
+7. Verify Paystack USD acceptance and settlement eligibility, then run server-side payment lifecycle tests while checkout remains disabled.
+8. Only after all gates pass, merge the release integration, deploy to Production, and verify the new storefront deployment before allowing it to serve `shopnexsora.store`.
+9. Run a final end-to-end customer journey and launch checklist. Do not announce the store as open before that check.
 
-Draft release integration PR: https://github.com/Nexora-Apparel/nexsora-storefront/pull/31
-
-- Head: `feat/nexsora-manager-host-runtime`
-- Base: `main`
-- At creation: 304 commits ahead, no divergent commits behind, 79 changed files.
-- PR is draft and must not be merged until the database, policy, product-rights, payment, and domain gates above are resolved.
-- Latest relevant successful CI: run `50507815226`.
-
-## 8. Next release sequence
-
-1. Complete review of PR #31 and its checks; do not merge prematurely.
-2. Prepare a Production migration plan from migrations 0016–0025. Keep policy migration 0019 separate and replace its defaults with the owner's 1–7 day/free-delivery/30-day-return/no-extra-FX-fee wording.
-3. Rehearse the migration against a disposable Neon branch or PostgreSQL 18 CI database. Confirm no destructive or data-loss effects.
-4. Apply approved additive schema migrations to Production main and verify every migration postcondition.
-5. Prepare a catalogue-only transfer manifest for the 8 Preview product records and 10 image metadata rows. Do not include orders or customer data.
-6. Resolve every product's supplier, stock, shipping, and image-rights evidence. Keep unverified products unpublished.
-7. Validate the Production API, product pages, cart, policy page, Store Manager reads/writes, and email outbox using the Production database.
-8. Verify Paystack USD settlement and payment lifecycle before enabling checkout.
-9. Assign `shopnexsora.store` to the verified current storefront Production deployment; verify apex and www redirects and all customer routes.
-10. Run a final end-to-end launch check before announcing the store.
-
-
-
-## 9. Preview integration recovery — 2026-12-19 follow-up
-
-- Neon rejected creation of another branch because the project branch limit is reached. No new branch was created.
-- Reused existing non-production integration branch `br-orange-breeze-awq3191t` (`integration/release-reconciliation`) as the isolated Preview database. Before schema updates it contained 7 products, 5 published policies, 13 images, and 0 orders.
-- Applied migrations 0015–0018 and 0020–0025 to that Preview branch in one transaction (30 statements). Migration 0019 was executed as written; its `ON CONFLICT DO NOTHING` left the existing five owner-managed policies unchanged. Migration 0024 only replaced the newly created mapping uniqueness constraints/indexes; no mapping rows existed in this Preview branch.
-- Read-only classifier now verifies migrations 0005–0018 and 0020–0025 on this branch. Migration 0019 remains partial/unknown because the existing owner-managed policy bodies intentionally differ from generic migration defaults.
-- Updated only this Preview branch's shipping policy to add the owner's standard 1–7 day estimate while preserving its existing free-delivery, delay, customs, and destination wording.
-- Verified the branch still has 7 products, 5 policies, 13 images, 0 orders, 0 supplier mappings, and 0 product videos. All 13 images still lack rights-source and rights-verification metadata; this remains a launch blocker.
-- Added branch-specific sensitive `DATABASE_URL` variables for Preview deployments of `feat/nexsora-manager-host-runtime` in both Vercel projects, pointing to this isolated integration branch. Production environment variables were not changed.
-- Triggered a new storefront Preview deployment `dpl_5J8uABJZTbDSq8bJZF4J5ruz5uLV` to verify the updated environment. It was still BUILDING at the time of this note. The Manager Preview deployment `dpl_GS7W2FjGhyQfctU5TDKp7uwVDWzj` reached READY before the new environment variable was added and must be redeployed before its DB-backed routes can be considered verified.
-- The branch limit prevented a new isolated clone. The reused integration branch is non-production, but it is shared by the existing integration Preview environment; future Preview testing should continue to avoid order/payment writes.
