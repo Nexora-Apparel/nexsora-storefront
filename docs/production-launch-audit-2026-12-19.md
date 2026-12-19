@@ -16,6 +16,8 @@ No customer orders, payment attempts, supplier orders, or supplier payments were
 
 - `shopnexsora.store` and `www.shopnexsora.store` are verified on the correct `nexsora-storefront` Vercel project. The www hostname redirects to the apex.
 - The apex currently returns HTTP 200 but serves the older "Coming soon" landing page. `/api/products` and `/shipping` return 404 on the custom domain. This is an application deployment mismatch, not a domain verification failure.
+- The READY main-branch Production candidate `dpl_ECqLQ1577CQr1ASy7pRjQ1xJnDp3` (`https://nexsora-storefront-5pidywdc7-nexora-apparel.vercel.app`) passes HTTP 200 checks for `/`, `/shop/`, `/cart/`, `/faq/`, `/policies/`, `/product/`, `/api/products`, `/api/policies`, `/api/config`, and `/api/checkout-status`. Its product API correctly returns an empty catalogue and checkout remains disabled.
+- That candidate has only its Git-main Vercel alias; it does not currently carry the custom domain. The custom domain remains on the older coming-soon deployment. Do not alias it until product and payment gates pass.
 - Store Manager production is READY at `https://nexsora-store-manager.vercel.app/`. Its login page is also available at `https://nexsora-store-manager.vercel.app/admin/`.
 - On the live Manager host, `/admin/`, `/admin/admin.js`, and `/admin/admin.css` return 200. Unauthenticated `/api/admin/auth/session` returns 401. `/api/admin/products` and `/api/admin/cj/mappings` correctly return 401.
 - Manager setup status reports initialized. The owner must still sign in manually to verify the actual account session, refresh persistence, and logout.
