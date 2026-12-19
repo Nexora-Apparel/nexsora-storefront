@@ -1590,3 +1590,12 @@ Updated: 2026-12-11
 - A product must have a primary image and at least one explicit NEXSORA variant before native CJ registration. Products without variants must add an option before linking.
 - Tests were rewritten to cover arbitrary NEXSORA product/variant IDs, live CJ supplier identity/cost matching, and dynamic CJ product connection read-back.
 - Changes are isolated on branch `feat/cj-connect-all-products` pending CI and review. Do not claim this is live until PR checks pass, the change is merged, and the manager deployment is READY.
+
+
+
+### Follow-up — CJ all-product editor release status
+- PR #29 was squash-merged into `feat/nexsora-manager-host-runtime`; merge commit `5ba4226a9a9f5a8e0fec0371661f789c3db4a2a0`.
+- GitHub Actions run `50499493918` completed successfully: API/handler syntax, browser module syntax, relative import validation, full Node.js test suite, and PostgreSQL 18 rehearsal of migrations 0001–0025 all passed. The run was against the immediately preceding source head; the final post-run UI-only change keeps the disabled registration placeholder visible before mappings are saved.
+- The Vercel manager project has not created a deployment for the merge commit. Its latest deployment context still points at the previous production deployment, and earlier Vercel checks on this PR reported the team's existing daily build-rate limit. No billing upgrade was made.
+- Code is merged but not yet live in Store Manager. Do not claim the all-product controls are available in the live UI until a READY deployment for merge commit `5ba4226a9a9f5a8e0fec0371661f789c3db4a2a0` is verified.
+- Generic native registration is intentionally restricted to China-origin logistics until the CJ area/logistics identifiers for other warehouse origins are verified. Stock and destination freight actions remain product-specific after exact mappings are saved.
