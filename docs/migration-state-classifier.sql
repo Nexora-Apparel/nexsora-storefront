@@ -271,7 +271,7 @@ checks AS (
       OR k.cj_mapping_legacy_supplier_constraint_removed_ok
   FROM objects o CROSS JOIN indexes i CROSS JOIN constraint_flags k
   UNION ALL
-  SELECT '0025','shared CJ API request pacing',o.cj_api_request_gate_exists,
+  SELECT '0025','shared CJ API request pacing',o.cj_mappings_exists,
     o.cj_api_request_gate_exists AND c.cj_api_gate_columns_ok AND k.cj_api_gate_pk_ok,
     o.cj_api_request_gate_exists OR c.cj_api_gate_columns_ok OR k.cj_api_gate_pk_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
