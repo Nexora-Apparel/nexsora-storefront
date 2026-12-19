@@ -1549,3 +1549,18 @@ Updated: 2026-12-11
 - No Vercel plan, billing, team, environment, domain, or security setting was changed. Runtime/CLI fallback is unavailable in this session.
 - CI status for this change has no GitHub Actions run. Vercel's storefront and manager checks report deployment build-rate-limit failures, not application test results. The code is merged but not yet production-verified.
 - No storefront pricing, free customer delivery, checkout/payment settings, supplier orders, or fulfilment policies changed.
+
+
+## 2026-12-19 — CJ API-shop connection implementation for the water dispenser
+
+- CJ official API documentation confirms custom websites are supported through an API-type shop. The previous inventory-sync error was specific to the inventory-sync-detail endpoint, whose supported platform list excludes API shops; it does not mean API-shop product connections are unsupported.
+- Confirmed NEXSORA CJ shop ID `2612140147420645500`, China area ID `1`, and the product-specific CJPacket SP Sensitive freight option.
+- Added a tightly allowlisted owner-only Store Manager operation to register the existing water dispenser product and its two store variants with CJ, create the exact CJ variant links, read them back, and verify that the old oil-sprayer product does not retain this dispenser connection.
+- Exact product and variant IDs are hard-coded into the guarded integration helper. The operation refuses conflicting CJ connection rows and does not auto-approve internal mappings.
+- The operation uses the existing server-side `CJ_API_KEY`; no credentials are exposed. It does not create supplier orders, make payments, publish products, or change storefront prices/delivery.
+- Added a Store Manager action and tests for payload construction, exact variant identity and connection read-back validation.
+- PR #27: https://github.com/Nexora-Apparel/nexsora-storefront/pull/27
+- Branch: `feat/cj-api-store-product-connection`; latest commit: `36b29faa6c47f9f5827da760a38983dd28d385f2`.
+- GitHub Actions run `50483915320`: syntax/import validation and full Node.js test suite passed; PostgreSQL 18 migration rehearsal still running at time of ledger update.
+- Vercel checks are currently reporting the team's existing daily build-rate limit. Do not claim the Store Manager action is live until a Preview deployment reaches READY.
+- After deployment, owner must use the new one-click action in the existing product editor. The endpoint then performs the CJ API mutations and verifies both links. CJ API-shop inventory push remains unsupported by CJ's documented inventory-sync-detail endpoint; stock will continue to be refreshed into NEXSORA's own database.
