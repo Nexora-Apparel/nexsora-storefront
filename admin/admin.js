@@ -925,7 +925,9 @@ async function loadCJFreightQuotes(mappingId){
  if(!target)return;
  target.textContent="Loading saved freight quotes…";
  try{
-  const data=await request("/api/admin/cj/shipping-quotes?productId="+encodeURIComponent(productId)+"&mappingId="+encodeURIComponent(mappingId));
+  const destinationCountry=document.querySelector("#cj-search-country")?.value||"";
+  const params=new URLSearchParams({productId,mappingId});if(destinationCountry)params.set("destinationCountry",destinationCountry);
+  const data=await request("/api/admin/cj/shipping-quotes?"+params.toString());
   const quotes=Array.isArray(data.quotes)?data.quotes:[];
   if(!quotes.length){target.textContent="No saved freight quotes for this variant.";return;}
   target.innerHTML=quotes.map(q=>{
@@ -964,12 +966,13 @@ cjExistingMappingsContainer.addEventListener("click",async event=>{
    const mappingReviewStatus=mapping.mapping_status==="verified"?"Owner-approved mapping remains verified.":"Mapping remains pending owner review.";
    cjLinkStatus(data.fulfillmentMode==="factory_sourcing"?"Factory stock is available for CJ sourcing. Use the 1–14 day customer delivery window; confirm the exact variant and route when fulfilling. "+mappingReviewStatus:data.supplierAvailable?"Supplier-reported stock is available. "+mappingReviewStatus:"No current supplier stock returned. "+mappingReviewStatus);
   }else{
-   const data=await request("/api/admin/cj/shipping-quotes/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
+   const destinationCountry=document.querySelector("#cj-search-country")?.value||"";
+   const data=await request("/api/admin/cj/shipping-quotes/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId,destinationCountries:destinationCountry?[destinationCountry]:[]})});
    await loadCJFreightQuotes(mappingId);
    const fallback=Array.isArray(data.factoryFallbackDestinations)&&data.factoryFallbackDestinations.length
     ?" Factory-origin fallback used for: "+data.factoryFallbackDestinations.join(", ")+"."
     :" Selected warehouse origin used wherever it returned usable routes.";
-   cjLinkStatus("Saved "+Number(data.quoteCount||0)+" freight quote(s) for this exact CJ variant."+fallback+" Estimates expire after 24 hours; no supplier order or payment was made.");
+   cjLinkStatus("Saved "+Number(data.quoteCount||0)+" freight quote(s) for this exact product and CJ variant"+(destinationCountry?" for "+destinationCountry:"")+". "+fallback+" Estimates expire after 24 hours; no supplier order or payment was made.");
   }
  }catch(error){
   const messages={401:"Owner session expired. Sign in again.",409:error.message==="supplier_inventory_refresh_required"?"Refresh supplier stock before approval.":error.message==="fresh_destination_freight_quote_required"?"Refresh freight for the selected destination before approval.":error.message==="supplier_reported_stock_unavailable"?"No supplier-reported stock is available for this mapping.":error.message==="supplier_cost_missing"?"This mapping has no verified supplier cost. Reload CJ variants and create a fresh mapping with variant cost.":error.message==="mapping_id_required"?"Choose one exact CJ variant mapping.":"The mapping is not ready for this operation.",502:"CJ did not return usable data. Previous saved values remain unchanged."};

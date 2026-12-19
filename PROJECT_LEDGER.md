@@ -1529,3 +1529,12 @@ Updated: 2026-12-11
 - Read-only Cloudflare DNS audit: `shopnexsora.store` apex A record points to Vercel `76.76.21.21`; `www` CNAME points to the apex; the apex and `www` Vercel aliases are verified. Cloudflare MX/SPF/DKIM/DMARC and Resend notification records remain present and were not changed.
 - Live public homepage audit: `shopnexsora.store` currently serves the intended NEXSORA everyday-essentials landing page, but it is explicitly marked `COMING SOON` and states that products/pricing/delivery will be published before orders open. This is consistent with checkout/payment flags remaining disabled; it is not the Store Manager error.
 - Authenticated end-to-end CJ variant loading and image/video upload still require a browser session. The stable Production manager URL has not yet received the fix because the deployment quota blocked the release.
+
+## 2026-12-19 — Product-specific CJ freight display
+
+- Updated the Store Manager product editor so Refresh Freight requests a quote for the exact open NEXSORA product and its selected CJ variant mapping, scoped to the currently selected destination country in the CJ catalogue destination selector.
+- Saved-quote lookup now applies the same destination filter, so the product card does not display freight options for unrelated destination markets.
+- This replaces the previous default behavior that requested all nine supported destinations for every product mapping.
+- No customer delivery charge, storefront price, checkout/payment gate, supplier order, or fulfilment policy was changed. Freight remains an internal supplier-cost reference.
+- Commit: 99cef8b0b176fd00a003ed4909230886c3a62eef. PR #26 opened against feat/nexsora-manager-host-runtime: https://github.com/Nexora-Apparel/nexsora-storefront/pull/26.
+- Validation/deployment status: GitHub Actions workflow run was not yet returned for this commit; PR remains open and unmerged. Do not treat the change as live in the stable Store Manager until CI passes, the PR is merged, and a Vercel deployment is READY.
