@@ -14,7 +14,7 @@
 - Storefront project: existing `nexsora-storefront` project and its current production domain.
 - Store Manager project: a separate Vercel project and free `.vercel.app` hostname.
 - Both projects use the same repository and the same API implementation; no forked or duplicated business logic.
-- The manager project must serve the existing `admin/` interface at its own root path and route `/api/*` to the existing root API handlers.
+- Both projects share the same repository-level Vercel routing config. The customer storefront stays at `/`; the Store Manager is served at `/admin/` on its separate hostname. Both projects route `/api/*` to the shared root API handlers.
 - Manager and storefront deployments must be independently deployable and independently rollbackable.
 
 ## Authentication constraint
@@ -27,7 +27,7 @@ Before the manager project is deployed, inventory the active Preview environment
 
 ## Routing acceptance criteria
 
-1. Manager hostname `/` serves `admin/index.html`.
+1. Manager hostname `/admin/` serves `admin/index.html`; its `/` may serve the public storefront shell and must never rewrite to the manager.
 2. Manager hostname serves `/admin/admin.js` and `/admin/admin.css`.
 3. Manager hostname routes `/api/*` to the same API handlers and preserves query strings.
 4. Existing storefront hostname continues to serve the storefront homepage and its current assets.
@@ -66,12 +66,12 @@ If any manager test fails, disable or roll back only the separate manager projec
 - Manager runtime base deployment commit: `7b9a89d7e547f1ae525f3fd6ef5e03edce89def7`.
 - Latest manager branch commit: `d193a382288ceb157b5ee0da871ce9a0faa1e1cc` (includes noindex header configuration, entrypoint marker and updated rollout ledger); it has not yet been deployed.
 - Separate branch hostname: `https://nexsora-store-manager-git-feat-nexsora-ma-a431da-nexora-apparel.vercel.app`.
-- Manager-only routing uses ordered Vercel `routes`: root first maps to `/admin/index.html`, then API paths map to the shared `/api/index` dispatcher. The storefront project's routing file and production domain were not changed.
+- Shared Vercel routing must not rewrite `/` to the manager. Both projects serve the storefront shell at `/`; the manager login is available at `/admin/` on the isolated manager hostname. API paths route through the shared `/api/index` dispatcher. The manager host remains distinct so the host-only admin session cookie is not shared with the storefront domain.
 - Manager project has only the populated Preview Neon branch connection configured; it does not use the Production Neon main database.
-- Verified on the manager branch deployment: root HTML, admin CSS and admin JS return HTTP 200 and root HTML contains the private owner login interface.
+- Verified on the manager production hostname: `/admin/`, `/admin/admin.js`, and `/admin/admin.css` return HTTP 200; unauthenticated `/api/admin/auth/session` returns 401. The private owner login is at `https://nexsora-store-manager.vercel.app/admin/`.
 - Verified storefront safety: `https://shopnexsora.store/` returns HTTP 200 and serves the storefront homepage.
-- The first manager deployment preceded the database variable; a new Git-triggered deployment is required to load that variable and complete API/authentication checks.
-- Remaining acceptance checks: unauthenticated session must return 401 (not 503), protected admin API must return 401, owner login/session refresh/logout must be tested, and the stable project hostname must be confirmed to point to the corrected manager deployment.
+- Production manager deployment has a populated Neon main connection and setup status reports initialized. The next deployment must pick up the safe shared routing config; Vercel's build-rate limit is currently blocking that build.
+- Remaining acceptance checks: authenticate with the owner account, verify session refresh and logout, then complete product, inventory, policy and checkout smoke tests., protected admin API must return 401, owner login/session refresh/logout must be tested, and the stable project hostname must be confirmed to point to the corrected manager deployment.
 
 This document records implementation progress. It does not claim full authentication acceptance until the remaining checks above pass.
 
@@ -81,3 +81,17 @@ This document records implementation progress. It does not claim full authentica
 - Vercel rejected the required redeployment with HTTP 402: free daily API deployment limit reached (`api-deployments-free-per-day`), retry window 24 hours. Local Vercel CLI is not installed, so the mapped CLI fallback is unavailable. No billing or plan changes were made.
 - After quota reset, redeploy the latest commit on `feat/nexsora-manager-host-runtime` in the manager project. Then re-run session and setup-status checks; expected results are 401 for an unauthenticated session and 200 for setup status. Only after that test the owner login, refresh persistence and logout.
 
+
+
+## Launch audit update — 2026-12-19
+
+- The custom domain is still assigned to the existing storefront project and verified. Do not change its DNS or project assignment.
+- The live custom domain currently returns HTTP 200 but still serves the older "Coming soon" shell; its product and policy routes return 404. This is a production release gap, not a DNS outage.
+- The isolated manager production hostname serves the login interface at `/admin/`; its static assets return 200 and unauthenticated session API returns 401.
+- The previous shared `vercel.json` root rewrite sent `/` to `/admin/index.html` for both Vercel projects. That was unsafe for a future storefront deployment. The rewrite has now been removed on the feature branch; `/` remains the customer storefront and the manager is explicitly served at `/admin/`.
+- Latest source-validation CI run `50538038132` passed Node tests and PostgreSQL 18 migration rehearsal. Vercel builds are currently rate-limited on the free account.
+- Production catalogue contains 8 records: 6 drafts and 2 archived. No product is published. All 10 product image records remain without rights verification.
+- Steamer has one verified CJ mapping and cost $4.71; water dispenser has two verified mappings and cost $4.09, but its CJ-owned stock is zero and the available factory stock is not dispatch-ready warehouse stock. Three supplier mappings remain pending.
+- Production orders and payment attempts are both zero. One active admin account exists. Paystack USD acceptance/settlement is still unverified; checkout remains fail-closed.
+- Store policy records now include free delivery, separate CJ-warehouse (1–7 day) and factory-sourced (1–14 day) windows, 30-day returns, NEXSORA-paid reasonable return shipping for approved returns, no store-added FX markup or checkout tax, and the current support email.
+- Next release gates: deploy the routing correction when Vercel quota resets; validate the public storefront routes on a fresh deployment; verify image rights; resolve product-level supplier/shipping margins; verify owner sign-in; and complete payment settlement checks before enabling checkout.
