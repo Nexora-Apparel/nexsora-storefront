@@ -8,17 +8,21 @@ WITH normalized AS (
       replace(
         replace(
           replace(
-            body,
-            $$Our standard delivery estimate is 1–7 days. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control. Any product- or destination-specific estimate shown before purchase takes precedence over this general estimate.$$,
+            replace(
+              body,
+              $$Our standard delivery estimate is 1–7 days. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control. Any product- or destination-specific estimate shown before purchase takes precedence over this general estimate.$$,
+              ''
+            ),
+            $$Our standard delivery estimate is 1–7 days. This is an estimate, not a guaranteed arrival date. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control.$$,
             ''
           ),
-          $$Our standard delivery estimate is 1–7 days. This is an estimate, not a guaranteed arrival date. Actual delivery may take longer depending on the destination, supplier processing, transport, customs inspections, carrier capacity, weather, public holidays or other circumstances outside NEXSORA's reasonable control.$$,
-          ''
+          $$Product and destination restrictions may apply.$$ || E'\\n\\n' || $$Product and destination restrictions may apply.$$,
+          $$Product and destination restrictions may apply.$$
         ),
-        $$Product and destination restrictions may apply.$$ || E'\n\n' || $$Product and destination restrictions may apply.$$,
-        $$Product and destination restrictions may apply.$$
+        'For factory-sourced inventory, the For factory-sourced inventory, the standard delivery estimate is 1–14 days',
+        'For factory-sourced inventory, the standard delivery estimate is 1–14 days'
       ),
-      'standard delivery estimate is 1–14 days',
+      'Our standard delivery estimate is 1–14 days',
       'For factory-sourced inventory, the standard delivery estimate is 1–14 days'
     ) AS base_body
   FROM public.store_policies
