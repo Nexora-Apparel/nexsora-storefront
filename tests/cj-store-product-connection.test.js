@@ -1,7 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildStoreProductPayload, buildStoreVariantPayload, validateCjSupplierVariants, validateConnectionRows } = require("../lib/cj/store-product-connection");
+const { normalizeStoreVariants, normalizeStoreMappings, buildStoreProductPayload, buildStoreVariantPayload,
+  validateCjSupplierVariants, validateConnectionRows } = require("../lib/cj/store-product-connection");
 const product = { id:"b1447198-de19-4b90-ba66-c69735a9f899", name:"Example NEXSORA Product",
   description:"Example description", price_usd_cents:3799, dsers_sku:"NXS-EXAMPLE",
   variants:[{id:"89cee13a-535d-4db1-821c-b88c720bec1a",label:"Black",sku:"NXS-BLACK",priceUsdCents:3799},
@@ -23,8 +24,23 @@ test("builds CJ variant payloads from arbitrary exact NEXSORA variants",()=>{
  assert.equal(payload.length,2);assert.equal(payload[0].sku,"NXS-BLACK");assert.equal(payload[1].sku,"NXS-BLACK-GREEN");
  assert.ok(payload.every(row=>row.productId===product.id));
 });
-test("rejects missing variants and invalid product images",()=>{
- assert.throws(()=>buildStoreVariantPayload({...product,variants:[]},image,detail),/cj_store_variants_invalid/);
+test("normalizes products without explicit variants to one stable default option",()=>{
+ const simple={...product,variants:[]};const variants=normalizeStoreVariants(simple);
+ assert.equal(variants.length,1);assert.equal(variants[0].id,simple.id);assert.equal(variants[0].label,"Default");
+ const implicitMapping={store_variant_id:null,supplier_product_id:cjProductId,supplier_product_sku:cjProductSku,
+   supplier_variant_id:mappings[0].supplier_variant_id,supplier_variant_sku:mappings[0].supplier_variant_sku,
+   supplier_cost_usd_cents:409,mapping_status:"pending",warehouse_country:"CN"};
+ const normalized=normalizeStoreMappings(simple,[implicitMapping]);
+ assert.equal(normalized.length,1);assert.equal(normalized[0].store_variant_id,simple.id);
+ const payload=buildStoreVariantPayload({...simple,variants,_cjMappings:normalized},image,detail);
+ assert.equal(payload.length,1);assert.equal(payload[0].id,simple.id);assert.equal(payload[0].title,"Default");
+});
+test("rejects missing or ambiguous default-option supplier mappings",()=>{
+ const simple={...product,variants:[]};
+ assert.equal(normalizeStoreMappings(simple,[]),null);
+ assert.equal(normalizeStoreMappings(simple,[mappings[0],mappings[1]]),null);
+});
+test("rejects invalid product images",()=>{
  assert.throws(()=>buildStoreProductPayload(product,"http://example.com/a.jpg"),/cj_store_product_payload_invalid/);
 });
 test("requires live CJ product identity, exact variant IDs/SKUs and costs",()=>{
