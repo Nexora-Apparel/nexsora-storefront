@@ -1577,3 +1577,16 @@ Updated: 2026-12-11
 - An earlier Preview deployment `dpl_GtcThhk9e6ByqDidjghGY3AadftN` included the API route and returned HTTP 405 for GET (the endpoint correctly requires POST); it predates the final UI action and live supplier preflight, so it is not considered the completed deployment.
 - Current operational state: internal NEXSORA mappings remain pending; CJ native connection remains uncreated; both product connection lists are empty. Do not mark the dispenser connected until the merged code is deployed, the owner-only registration action runs successfully, and the exact two CJ connections are read back.
 - CJ's inventory-sync-detail API explicitly excludes API-type stores. Continue using NEXSORA's server-side stock refresh and manual fulfilment workflow; do not claim CJ automatic inventory push is available for this shop type.
+
+
+
+## 2026-12-19 — CJ controls across all product editors and generic product registration
+
+- Removed the product-ID allowlist from the CJ native connection helper and endpoint. Registration now derives the CJ product ID/SKU from the exact saved variant mappings for the selected NEXSORA product.
+- The owner-only handler requires a complete one-to-one mapping for every NEXSORA variant, a single CJ supplier product, consistent supplier identity, live CJ product/variant IDs and SKUs, and matching supplier costs before any CJ shop registration or connection mutation.
+- CJ product and variant registration payloads now use the selected NEXSORA product and its actual variant set. Existing connection read-back is validated against the dynamically selected CJ product ID.
+- Product editor now reveals the CJ connection panel in both create and edit flows. After a new product is saved, the editor reopens on that product so its CJ mappings can be configured without searching for it again.
+- The generic native connection workflow currently supports China-origin connections using the previously verified `CJPacket SP Sensitive` logistics and `defaultArea=1`. Non-China origin registrations are deliberately rejected until their CJ area/logistics identifiers are verified; the stock refresh and destination-specific freight controls remain independent and appear after mappings are saved.
+- A product must have a primary image and at least one explicit NEXSORA variant before native CJ registration. Products without variants must add an option before linking.
+- Tests were rewritten to cover arbitrary NEXSORA product/variant IDs, live CJ supplier identity/cost matching, and dynamic CJ product connection read-back.
+- Changes are isolated on branch `feat/cj-connect-all-products` pending CI and review. Do not claim this is live until PR checks pass, the change is merged, and the manager deployment is READY.
