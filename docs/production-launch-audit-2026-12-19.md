@@ -35,7 +35,7 @@ No customer orders, payment attempts, supplier orders, or supplier payments were
 
 - Production main has 24 public tables and 269 public columns.
 - The updated read-only migration classifier reports migrations 0005–0026 and the ordered sequence as `applied_and_verified`.
-- The PostgreSQL 18 rehearsal for migrations 0001–0026 is running in GitHub Actions run `50538492189`. The Node syntax, browser syntax, relative-import checks, and full Node test suite have completed successfully; the migration job was still running at the last check.
+- GitHub Actions run `50538734785` passed the complete Node.js test suite, syntax/import checks, and PostgreSQL 18 rehearsal for migrations 0001–0026.
 - Production currently contains 8 product records, 10 image metadata rows, 6 supplier mappings, 5 published policies, 0 orders, 0 payment attempts, and 1 active admin account.
 - No test orders, payment attempts, customer records, support records, or Preview transactional data were copied into Production.
 
@@ -71,10 +71,10 @@ All five Production policy rows are published and the read-only checks pass:
 
 ## 6. Checkout and order handling
 
-- Public configuration returns USD currency and no Paystack public key.
-- Checkout status returns `enabled:false`, `orderCreationReady:false`, and `checkoutReady:false`.
-- Paystack and Flutterwave are both disabled in the live runtime.
-- Paystack USD card acceptance and USD settlement eligibility remain unverified. Do not enable checkout until provider acceptance, settlement, server-side initialization, callback verification, idempotency, order creation, and refund handling have been validated.
+- The current Storefront production deployment's configuration endpoint returns a configured live Paystack public key and USD display currency. Checkout status nevertheless returns `enabled:false`, `orderCreationReady:false`, and `checkoutReady:false`.
+- Provider configuration is deliberately conservative: Paystack is configured for NGN only; Flutterwave supports USD and NGN in code, but its currency flags are disabled in Production. No provider is currently enabled.
+- For a Nigeria-based Paystack merchant, international payments must be enabled in the merchant Dashboard after compliance activation. Paystack's current support documentation states that USD settlement for Nigerian merchants requires a Zenith Bank USD domiciliary account; local-currency settlement remains an option. See https://support.paystack.com/en/articles/2130690.
+- The current store design is Paystack NGN for Nigerian customers and Flutterwave USD for international customers. Verify the account's international-card eligibility and settlement destination in the Flutterwave Dashboard before enabling its USD flag. Do not enable checkout until provider acceptance, settlement, server-side initialization, callback verification, idempotency, order creation, and refund handling have been validated.
 - Manual fulfilment remains the intended model. Supplier order drafts are review-only; do not automatically place CJ orders or supplier payments.
 - Current order and payment-attempt counts are both zero.
 
@@ -98,3 +98,10 @@ All five Production policy rows are published and the read-only checks pass:
 8. Only after all gates pass, merge the release integration, deploy to Production, and verify the new storefront deployment before allowing it to serve `shopnexsora.store`.
 9. Run a final end-to-end customer journey and launch checklist. Do not announce the store as open before that check.
 
+
+
+### Final follow-up — 2026-12-19
+
+- Fixed a duplicated phrase in the Production Shipping & Delivery policy: the factory-sourced 1–14 day estimate now appears once and is correctly labelled. Rechecked the live row after the correction.
+- Updated migration 0026 to normalize that duplicate safely and pinned its exact Git blob in the PostgreSQL rehearsal script.
+- Latest CI run `50538734785` completed successfully for the migration pin and all source checks.
