@@ -1620,3 +1620,18 @@ Updated: 2026-12-11
 - GitHub Actions run `50507815226` completed successfully: full Node.js tests, API/browser syntax, relative imports, and PostgreSQL 18 migration rehearsal all passed.
 - Deployment remains blocked by Vercel's free daily deployment limit (Vercel bot reported `api-deployments-free-per-day`, retry after 24 hours). Do not claim the new handler is live until a READY deployment for the merge commit is verified.
 - Garment-steamer CJ connection remains unregistered pending deployment and an authenticated owner-triggered registration/read-back test. No credentials or manual login session were available to the automation.
+
+
+## Production launch reconciliation — 2026-12-19
+
+- Production Neon main is now the shared database for the Storefront and Store Manager production runtimes. The Manager production `DATABASE_URL` was updated only after verifying the target branch and database identity.
+- Production catalogue/reference data now includes 8 products (6 drafts, 2 archived), 10 image metadata rows, 6 CJ mapping rows, 10 unexpired CJ shipping quotes, and 5 published policies. No orders, payment attempts, or customer data were copied.
+- Read-only migration classifier confirms migrations 0005–0026 and the ordered sequence are `applied_and_verified` on Production main.
+- Live Manager checks: `/admin/`, manager CSS/JS, and setup-status return 200; unauthenticated session and protected admin routes return 401. Public products returns an empty catalogue; public policies returns the published policies; checkout status remains disabled.
+- Custom domain `shopnexsora.store` remains verified on the correct Storefront project, but currently serves an older coming-soon deployment. Its `/api/products` and `/shipping` routes return 404. Do not change DNS or assign the domain to another project.
+- Corrected shared `vercel.json`: removed the root rewrite to the manager and removed the global noindex header. The public storefront stays at `/`; the private manager interface is served at `/admin/` on its isolated host. The admin HTML retains its own noindex meta tag.
+- Latest production audit: `docs/production-launch-audit-2026-12-19.md`. Store Manager rollout record: `docs/store-manager-isolated-host-rollout.md`.
+- Latest known CI run before the audit-document-only update: `50538492189`; Node/syntax/import checks passed and PostgreSQL 18 migration rehearsal was still running at last inspection. The newest audit-document commit will trigger another run.
+- Vercel Preview/Production builds are blocked by the free account's build-rate limit. No upgrade, domain reassignment, checkout activation, or repeat deployment attempt was made.
+- Product launch remains NO-GO: no published products; all 10 images lack verified commercial-use rights; steamer has only $0.99 gross headroom before payment fees after current US shipping; water dispenser is factory-sourcing only with zero CJ-owned stock; three supplier mappings are pending; Paystack USD settlement is unverified.
+- No customer order, payment attempt, supplier order, or supplier payment was created.
