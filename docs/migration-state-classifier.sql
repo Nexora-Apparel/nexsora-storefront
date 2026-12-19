@@ -82,7 +82,8 @@ cols AS (
         AND (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0)) AS returns_30_days_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='terms' AND is_published=true
-        AND position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0) AS terms_no_store_added_fees_ok,
+        AND (position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
+          OR position('does not add a separate foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0)) AS terms_no_store_added_fees_ok,
     (SELECT count(*) > 0 FROM public.store_policies
       WHERE policy_key IN ('shipping','returns','privacy','terms','contact')) AS policy_defaults_any,
     (SELECT count(*) >= 12 FROM information_schema.columns WHERE table_schema='public' AND table_name='homepage_content') AS homepage_column_count_ok,
