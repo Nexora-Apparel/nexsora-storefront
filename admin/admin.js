@@ -887,7 +887,8 @@ function renderCJExistingMappings(product){
  if(!cjExistingMappingsContainer)return;
  if(!cjExistingMappings.length){cjExistingMappingsContainer.replaceChildren();return;}
  const storeVariants=Array.isArray(product?.variants)?product.variants:[];
- cjExistingMappingsContainer.innerHTML=cjExistingMappings.map(mapping=>{
+ const nativeConnectionAction=product?.id==="b1447198-de19-4b90-ba66-c69735a9f899"?'<div class="cj-mapping-actions"><button class="secondary" type="button" data-cj-register-connect>Register NEXSORA product with CJ and connect exact variants</button></div>':"";
+ cjExistingMappingsContainer.innerHTML=nativeConnectionAction+cjExistingMappings.map(mapping=>{
   const store=storeVariants.find(v=>String(v.id||"")===String(mapping.store_variant_id||""));
   const label=store?.label||"Default product option";
   const cost=mapping.supplier_cost_usd_cents==null?"Supplier cost not recorded":usd.format(Number(mapping.supplier_cost_usd_cents)/100)+" supplier cost";
@@ -939,6 +940,22 @@ async function loadCJFreightQuotes(mappingId){
  }catch(error){target.textContent=error.status===401?"Owner session expired. Sign in again.":"Could not load saved freight quotes."; }
 }
 cjExistingMappingsContainer.addEventListener("click",async event=>{
+ const nativeButton=event.target.closest("[data-cj-register-connect]");
+ if(nativeButton){
+  if(!window.confirm("Register this existing NEXSORA product and its two variants in the NEXSORA CJ API shop, then connect them to the exact CJ dispenser variants? This does not create an order or charge money."))return;
+  nativeButton.disabled=true;nativeButton.textContent="Registering and verifying…";
+  try{
+   const data=await request("/api/admin/cj/store-connection",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value})});
+   cjLinkStatus("CJ API connection verified: "+Number(data.connections?.length||0)+" exact variants linked. Oil-sprayer dispenser links: "+Number(data.oilSprayerDispenserConnections||0)+". No order or payment was created.");
+   const product=productCache.find(p=>p.id===productForm.elements.id.value);
+   if(product)await loadCJExistingMappings(product);
+  }catch(error){
+   const detail=error.data||{};
+   cjLinkStatus("CJ API connection failed at "+String(detail.stage||"an unknown stage")+(detail.error?": "+detail.error:"")+(detail.cjCode?"; CJ code "+detail.cjCode:"")+(detail.requestId?"; request "+detail.requestId:"")+". Existing NEXSORA mappings were not auto-approved.",true);
+   nativeButton.disabled=false;nativeButton.textContent="Register NEXSORA product with CJ and connect exact variants";
+  }
+  return;
+ }
  const stockButton=event.target.closest("[data-cj-refresh-stock]");
  const freightButton=event.target.closest("[data-cj-refresh-freight]");
  const loadButton=event.target.closest("[data-cj-load-freight]");
