@@ -79,7 +79,7 @@ cols AS (
         AND position('hello@shopnexsora.store' in body) > 0) AS contact_email_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='returns' AND is_published=true
-        AND position('customers are responsible for return shipping costs' in lower(body)) > 0) AS returns_customer_pays_ok,
+        AND (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0)) AS returns_30_days_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='terms' AND is_published=true
         AND position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0) AS terms_no_store_added_fees_ok,
@@ -241,7 +241,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
   UNION ALL
   SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
-    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok AND c.returns_customer_pays_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
+    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok AND c.returns_30_days_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
   FROM objects o CROSS JOIN cols c
   UNION ALL
   SELECT '0020','owner-review CJ supplier order drafts',o.cj_shipping_quotes_exists,
