@@ -70,7 +70,12 @@ cols AS (
         AND is_published = true AND length(btrim(body)) > 0) AS policy_defaults_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='shipping' AND is_published=true
-        AND position('1–7 days' in body) > 0) AS shipping_estimate_ok,
+        AND position('1–7 days' in body) > 0
+        AND position('cj-owned warehouse' in lower(body)) > 0) AS shipping_estimate_ok,
+    (SELECT count(*) = 1 FROM public.store_policies
+      WHERE policy_key='shipping' AND is_published=true
+        AND position('1–14 days' in body) > 0
+        AND position('factory-sourced inventory' in lower(body)) > 0) AS shipping_factory_window_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='shipping' AND is_published=true
         AND position('NEXSORA offers free delivery' in body) > 0) AS shipping_free_delivery_ok,
@@ -80,6 +85,10 @@ cols AS (
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='returns' AND is_published=true
         AND (position('30 days' in lower(body)) > 0 OR position('30-day' in lower(body)) > 0)) AS returns_30_days_ok,
+    (SELECT count(*) = 1 FROM public.store_policies
+      WHERE policy_key='returns' AND is_published=true
+        AND (position('nexsora covers reasonable return shipping costs' in lower(body)) > 0
+          OR position('nexsora will cover reasonable return shipping costs' in lower(body)) > 0)) AS returns_nexsora_pays_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='terms' AND is_published=true
         AND (position('does not add a foreign-exchange markup or store-applied checkout tax' in lower(body)) > 0
@@ -242,7 +251,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
   UNION ALL
   SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
-    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok AND c.returns_30_days_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
+    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_factory_window_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok AND c.returns_30_days_ok AND c.returns_nexsora_pays_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
   FROM objects o CROSS JOIN cols c
   UNION ALL
   SELECT '0020','owner-review CJ supplier order drafts',o.cj_shipping_quotes_exists,
@@ -284,7 +293,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
   UNION ALL
   SELECT '0026','owner policy alignment',o.store_policies_exists,
-    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok,
+    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_factory_window_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok AND c.returns_30_days_ok AND c.returns_nexsora_pays_ok AND c.terms_no_store_added_fees_ok,
     c.policy_defaults_any OR c.shipping_estimate_ok OR c.shipping_free_delivery_ok OR c.contact_email_ok
   FROM objects o CROSS JOIN cols c
 ),
