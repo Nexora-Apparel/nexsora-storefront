@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+<!-- Isolated Store Manager entrypoint; deployed only by the manager project branch. -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -55,10 +56,10 @@
       <section class="view active" id="view-overview">
         <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
         <div class="metric-grid">
-          <article class="metric"><span>Live products</span><strong>—</strong><small>Awaiting database connection</small></article>
-          <article class="metric"><span>Orders</span><strong>—</strong><small>Verified orders awaiting fulfilment</small></article>
-          <article class="metric"><span>Reviews to answer</span><strong>—</strong><small>Customer review feed not connected</small></article>
-          <article class="metric"><span>Customer messages</span><strong>—</strong><small>Inbox not connected</small></article>
+          <article class="metric"><span>Live products</span><strong id="overview-live-products">—</strong><small id="overview-live-products-status">Loading catalogue…</small></article>
+          <article class="metric"><span>Verified orders</span><strong id="overview-orders">—</strong><small id="overview-orders-status">Loading fulfilment summary…</small></article>
+          <article class="metric"><span>Reviews to answer</span><strong id="overview-reviews">—</strong><small id="overview-reviews-status">Loading review queue…</small></article>
+          <article class="metric"><span>Customer messages</span><strong id="overview-messages">—</strong><small id="overview-messages-status">Open Customer messages to view the inbox</small></article>
         </div>
         <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Store management</h2></div></div>
         <div class="quick-grid">
@@ -73,6 +74,20 @@
       <section class="view" id="view-products">
         <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2><p>Create and maintain product records, USD prices, stock and publication status.</p></div><button class="primary" id="add-product-button" type="button">＋ Add product</button></div>
         <div class="toolbar"><input id="product-search" type="search" placeholder="Search products"><select id="product-category"><option value="">All categories</option><option value="home">Home</option><option value="lifestyle">Lifestyle</option><option value="personal-care">Personal care</option></select><select id="product-status"><option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
+<section class="verification-panel cj-catalog-panel" aria-labelledby="cj-catalog-title">
+          <div class="editor-heading"><div><strong id="cj-catalog-title">CJdropshipping catalogue</strong><p>Search supplier products by keyword and destination. Preparing a draft never publishes a product or places a supplier order.</p></div><button class="secondary" id="cj-check-connection" type="button">Check CJ connection</button></div>
+          <p class="inline-status" id="cj-connection-status" role="status" hidden></p>
+          <form id="cj-search-form" class="toolbar cj-search-form">
+            <input id="cj-search-query" type="search" minlength="2" maxlength="80" placeholder="Search CJ products (e.g. cabinet light)" required>
+            <select id="cj-search-country" aria-label="Destination country">
+              <option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AU">Australia</option><option value="CA">Canada</option><option value="FR">France</option><option value="IT">Italy</option><option value="NL">Netherlands</option><option value="BE">Belgium</option>
+            </select>
+            <label>Maximum CJ price (USD)<input id="cj-search-max-price" type="number" min="0.01" max="10000" step="0.01" value="20"></label>
+            <button class="primary" id="cj-search-button" type="submit">Search CJ</button>
+          </form>
+          <p class="inline-status" id="cj-search-message" role="status" hidden></p>
+          <div id="cj-search-results" class="cj-search-results" aria-live="polite"><p class="table-empty">Search the CJ catalogue to inspect available products.</p></div>
+        </section>
         <div class="verification-panel dsers-panel"><strong>DSers sourcing & fulfilment</strong><p>Export your catalogue to DSers, map each product SKU to its supplier and warehouse, then export eligible paid orders for manual review and fulfilment in DSers.</p><div class="editor-actions"><a class="secondary" href="/api/admin/dsers/export?type=products">Download product CSV</a><a class="secondary" href="/api/admin/dsers/export?type=orders">Download paid-order CSV</a></div><small>Order exports include only payment-verified orders with complete delivery details. Review shipping method, warehouse and address in DSers before placing supplier orders.</small></div>
         <p class="inline-status" id="product-status-message" role="status" hidden></p>
         <div class="product-table-wrap"><table class="product-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead><tbody id="product-rows"><tr><td colspan="6">Loading catalogue…</td></tr></tbody></table></div>
@@ -99,14 +114,38 @@
               <button class="secondary" id="add-variant-button" type="button">+ Add variant</button>
             </div>
           </section>
+          <section class="variant-editor-panel cj-link-editor" id="cj-link-editor" hidden aria-labelledby="cj-link-title">
+            <strong id="cj-link-title">Connect this product to CJdropshipping</strong>
+            <p>This CJ setup panel is available when creating or editing every product. Save the NEXSORA product and its primary image first, then load the exact CJ product and map every NEXSORA variant to one CJ variant. Save pending mappings before registering the product. Mapping and freight tools never place supplier orders or payments.</p>
+            <div class="editor-grid">
+              <label>CJ product ID or product SKU<input id="cj-link-identifier" maxlength="100" placeholder="CJ product ID or SKU"></label>
+              <label>CJ inventory warehouse country<select id="cj-link-country"><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AU">Australia</option><option value="CA">Canada</option><option value="FR">France</option><option value="IT">Italy</option><option value="NL">Netherlands</option><option value="BE">Belgium</option></select></label>
+              <label>Freight origin (must match the selected inventory warehouse)<select id="cj-link-origin"><option value="CN" selected>China</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AU">Australia</option><option value="CA">Canada</option><option value="FR">France</option><option value="IT">Italy</option><option value="NL">Netherlands</option><option value="BE">Belgium</option></select></label>
+            </div>
+            <div class="editor-actions"><button class="secondary" id="cj-load-variants" type="button">Load CJ variants</button></div>
+            <p class="inline-status" id="cj-link-message" role="status" hidden></p>
+            <div id="cj-variant-map-rows" class="cj-search-results"></div>
+            <div id="cj-existing-mappings" class="cj-search-results"></div>
+            <div class="editor-actions"><button class="primary" id="cj-save-mapping" type="button" disabled>Save pending mapping</button></div>
+          </section>
           <label class="full-label">Product description<textarea name="description" rows="5" minlength="10" maxlength="5000" required></textarea></label>
           <div class="image-upload-panel">
             <strong>Product image</strong>
+            <p id="saved-product-image-status" class="saved-product-image-status" hidden>Currently saved image</p>
+            <img id="saved-product-image-preview" class="saved-product-image-preview" alt="" hidden>
+            <div id="product-image-list" class="product-image-list" aria-label="Saved product images"></div>
+            <video id="saved-product-video-preview" class="saved-product-video-preview" controls playsinline preload="metadata" hidden></video>
             <p>Upload a JPEG, PNG or WebP image up to 3 MB. Only upload images you own or are authorised to use.</p>
-            <label class="full-label">Choose image<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="full-label">Choose product images<input name="productImage" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <p class="policy-editor-note">Select multiple images at once. The first selected image becomes the primary collection image; the remaining images follow in gallery order. Each image must be 3 MB or smaller.</p>
             <div class="editor-grid">
               <label>Image description (alt text)<input name="imageAlt" maxlength="240" placeholder="Describe the product shown"></label>
             </div>
+          </div>
+          <div class="image-upload-panel">
+            <strong>Product video (optional)</strong>
+            <p>Upload a short MP4 or WebM demonstration video, up to 3 MB. It plays muted when a customer opens the product page, then the photo gallery takes over.</p>
+            <label class="full-label">Choose product video<input name="productVideo" type="file" accept="video/mp4,video/webm"></label>
           </div>
           <label class="check-line"><input type="checkbox" name="featured"> Feature this product on the storefront</label>
           <p class="policy-editor-note">Supplier stock quantity is private and never shown to customers. Keep it updated from the supplier; it is not a reservation. Confirm variant, destination shipping and image usage rights before publishing. A product needs an image and descriptive alt text to publish.</p>
@@ -121,6 +160,7 @@
         <div class="metric-grid order-report-metrics" id="order-report-summary" aria-live="polite"><article class="metric"><span>Verified orders</span><strong>—</strong></article><article class="metric"><span>Order value (USD)</span><strong>—</strong></article><article class="metric"><span>Awaiting processing</span><strong>—</strong></article><article class="metric"><span>Processing / shipped / delivered</span><strong>—</strong></article></div>
         <p class="policy-editor-note order-attention-summary" id="order-attention-summary" aria-live="polite">Fulfilment exceptions will appear here.</p>
         <p class="inline-status" id="orders-message" role="status" hidden></p>
+        <section class="verification-panel" aria-labelledby="cj-order-drafts-title"><div class="section-heading"><div><p class="eyebrow">INTERNATIONAL FULFILMENT</p><h3 id="cj-order-drafts-title">CJ supplier order drafts</h3><p>Owner-review preparation only. Each draft requires payment verification, an owner-approved exact variant, fresh supplier stock and current destination freight. No supplier purchase or payment is made here.</p></div><button class="secondary" id="refresh-cj-order-drafts" type="button">Refresh drafts</button></div><div id="cj-order-draft-list"><div class="empty-state"><p>Loading prepared supplier drafts…</p></div></div></section>
         <div id="order-list"><div class="empty-state"><h3>Loading orders…</h3></div></div>
         <div class="order-pagination"><span id="order-page-status" aria-live="polite">Page 1</span><div><button class="secondary" id="order-prev-page" type="button" disabled>Previous</button><button class="secondary" id="order-next-page" type="button" disabled>Next</button></div></div>
         <p class="policy-editor-note">Only orders with verified payment appear here. Supplier references are optional and are never required to process, ship or complete an order. Saving fulfilment details does not send emails or place supplier orders. Never enter card details or passwords in fulfilment notes.</p>
@@ -140,7 +180,35 @@
 
       <section class="view" id="view-messages">
         <div class="section-heading"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Customer messages</h2><p>A shared inbox for customer enquiries and order support.</p></div></div>
-        <div class="empty-state"><span>✉</span><h3>Customer inbox awaiting connection</h3><p>The inbox will support customer identity and order context, message history, status, internal notes and replies. Email or WhatsApp replies will be sent only after the relevant channel is configured and verified.</p></div>
+        <div class="toolbar support-toolbar">
+          <input id="support-search" type="search" placeholder="Search customer, email or subject" aria-label="Search customer messages">
+          <select id="support-status" aria-label="Filter message status"><option value="all">All messages</option><option value="open">Open</option><option value="waiting">Waiting</option><option value="closed">Closed</option></select>
+          <button class="secondary" id="refresh-support" type="button">Refresh inbox</button>
+        </div>
+        <p class="inline-status" id="support-message" role="status" hidden></p>
+        <div class="support-layout">
+          <div class="support-thread-list" id="support-thread-list" aria-label="Customer message threads">
+            <div class="empty-state"><h3>Loading inbox…</h3></div>
+          </div>
+          <section class="support-thread-detail" aria-label="Selected customer conversation">
+            <div class="empty-state" id="support-thread-empty"><span>✉</span><h3>Select a conversation</h3><p>Choose a customer message to view its history and prepare a reply.</p></div>
+            <div id="support-thread-content" hidden>
+              <div class="support-thread-heading">
+                <div><h3 id="support-thread-title">Customer enquiry</h3><p id="support-thread-meta"></p></div>
+                <label>Conversation status
+                  <select id="support-thread-status"><option value="open">Open</option><option value="waiting">Waiting</option><option value="closed">Closed</option></select>
+                </label>
+              </div>
+              <div class="support-message-list" id="support-message-list" aria-live="polite"></div>
+              <form class="support-reply-form" id="support-reply-form">
+                <label for="support-reply-body">Prepare a reply</label>
+                <textarea id="support-reply-body" rows="5" maxlength="5000" required placeholder="Write a clear response for the customer…"></textarea>
+                <p class="policy-editor-note">Saving creates a reply draft only. Open the Gmail compose link in the conversation and send the message manually.</p>
+                <div class="editor-actions"><button class="primary" id="support-save-reply" type="submit">Save reply draft</button></div>
+              </form>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="view" id="view-trust">

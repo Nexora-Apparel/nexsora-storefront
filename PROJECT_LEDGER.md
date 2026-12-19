@@ -1505,3 +1505,139 @@ Updated: 2026-12-11
 - Production checkout and order-creation flags remain `false`; Paystack NGN and Flutterwave USD/NGN flags remain `false`. The diagnostic flag and sensitive token are configured, but the authenticated runtime probe has not yet been executed. Production DATABASE_URL is integration-managed and its decrypted value is not available through the current connector response.
 - No Production DDL/DML, catalogue transfer, owner provisioning, payment activation, domain cutover, or promotion occurred. The user's current engineering Preview branch and its storefront/admin URLs remain untouched.
 - Next step: after Vercel's free daily deployment limit resets, deploy the current `main` commit as a Production candidate. Execute the protected `SELECT 1` identity diagnostic and proceed only if the runtime endpoint matches `ep-polished-night-aw8loktb`. Then disable/remove the temporary diagnostic variables and redeploy; only after that run Production migrations 0005–0015, verify catalogue/admin state, and complete end-to-end checks. Keep payment gates disabled and custom-domain cutover last.
+
+
+## 2026-12-19 — CJ QPS and product-media storage remediation
+
+- Investigated the owner-reported CJ response `1600200` / `Too Many Requests, QPS limit is 1 time/1second`. Root cause: the shared CJ API client had no global pacing or provider-rate-limit retry; multiple Vercel function instances could issue concurrent requests.
+- Added a Neon-backed atomic global request gate (`cj_api_request_gate`) shared across Store Manager Production and Preview runtimes. All CJ endpoint calls, including initial access-token acquisition, now reserve a slot at 1.25-second spacing. Provider QPS failures retry with bounded exponential backoff; ordinary provider errors are not retried.
+- Added migration `0025_cj_api_request_gate.sql`, applied its non-destructive table creation to the existing populated Neon Preview branch `br-odd-violet-awjrhy0d`, and extended the PostgreSQL migration rehearsal and read-only schema classifier to migration 0025.
+- Corrected CJ variant extraction so an empty `variants` array cannot hide a populated `variantList`.
+- Confirmed the Store Manager had no Blob storage token configured. Created dedicated public Vercel Blob store `nexsora-product-media` in `iad1`, connected to project `nexsora-store-manager`; Vercel added `BLOB_READ_WRITE_TOKEN` for Production, Preview and Development. Image and video handlers use this same configured store. No existing media rows or objects were modified.
+- Added tests for CJ QPS retry, shared pacing, initial token-request pacing, and the empty-variants/populated-variantList fallback. Full CI and authenticated end-to-end upload/product-variant verification remain release gates.
+- The latest production deployment before this remediation remains unchanged until the Preview build and test suite pass. No checkout/payment flags, fulfilment settings, product mappings, product records, storefront styling or public domain assignments were changed.
+- Public-domain audit note: a web-indexed crawl of `shopnexsora.store` returned an older Nexora-Apparel clothing catalogue and 7-day returns copy, not the current NEXSORA home-essentials storefront configuration. The crawl was dated four months earlier and could be stale; direct live verification was unavailable in this session, so treat domain content/alias alignment as an open audit item rather than a confirmed current-site defect.
+
+
+## 2026-12-19 — Verification and production-release status
+
+- GitHub Actions run `50465381951` completed successfully: all 173 Node.js tests passed; the PostgreSQL 18 rehearsal applied and verified migrations `0001`–`0025` successfully.
+- PR `#25` was squash-merged into `feat/nexsora-manager-host-runtime` at commit `754bf823a7d7302efac34abff0e94bc9749d527a`.
+- The merged commit built successfully as Vercel Preview deployment `dpl_3mdvDcrMSz74sVyiiQhyjGid13aF` (`READY`). The stable manager alias still points to the previous Production deployment `dpl_7AdhxCFUhY6k2tYpcWm6339g26Yy` until a new Production deployment is created.
+- Attempted the authorized Production deployment. Vercel rejected the API request with HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, and `retryAfter=86400`. The Vercel CLI is not installed in the available runtime and no CLI authentication is available, so there is no safe CLI fallback. No paid plan change was made. Production release is blocked until Vercel's daily deployment quota resets or the account owner resolves the quota.
+- The Vercel Blob store is active, has no quota-exceeded flag, and is configured for the manager project's Production, Preview and Development environments. The new Preview deployment includes the storage configuration; the old Production deployment cannot use newly added environment variables until it is redeployed.
+- Read-only Cloudflare DNS audit: `shopnexsora.store` apex A record points to Vercel `76.76.21.21`; `www` CNAME points to the apex; the apex and `www` Vercel aliases are verified. Cloudflare MX/SPF/DKIM/DMARC and Resend notification records remain present and were not changed.
+- Live public homepage audit: `shopnexsora.store` currently serves the intended NEXSORA everyday-essentials landing page, but it is explicitly marked `COMING SOON` and states that products/pricing/delivery will be published before orders open. This is consistent with checkout/payment flags remaining disabled; it is not the Store Manager error.
+- Authenticated end-to-end CJ variant loading and image/video upload still require a browser session. The stable Production manager URL has not yet received the fix because the deployment quota blocked the release.
+
+## 2026-12-19 — Product-specific CJ freight display
+
+- Updated the Store Manager product editor so Refresh Freight requests a quote for the exact open NEXSORA product and its selected CJ variant mapping, scoped to the currently selected destination country in the CJ catalogue destination selector.
+- Saved-quote lookup now applies the same destination filter, so the product card does not display freight options for unrelated destination markets.
+- This replaces the previous default behavior that requested all nine supported destinations for every product mapping.
+- No customer delivery charge, storefront price, checkout/payment gate, supplier order, or fulfilment policy was changed. Freight remains an internal supplier-cost reference.
+- Commit: 99cef8b0b176fd00a003ed4909230886c3a62eef. PR #26 opened against feat/nexsora-manager-host-runtime: https://github.com/Nexora-Apparel/nexsora-storefront/pull/26.
+- Validation/deployment status: GitHub Actions workflow run was not yet returned for this commit; PR remains open and unmerged. Do not treat the change as live in the stable Store Manager until CI passes, the PR is merged, and a Vercel deployment is READY.
+
+
+## 2026-12-19 — Product-specific CJ freight release status
+
+- PR #26 successfully squash-merged into `feat/nexsora-manager-host-runtime`.
+- Merge commit: `7977815e6bf1131e260955a6c6034c543f2700ef`.
+- Merged behavior: Refresh Freight requests only the currently selected destination for the exact product and CJ variant mapping; saved quote loading uses the same product, mapping, and destination filters. This removes the previous all-nine-destinations behavior.
+- Production deployment was attempted immediately after merge and rejected by Vercel HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry-after 86400 seconds. No deployment was created; stable manager hostname still serves the prior build.
+- No Vercel plan, billing, team, environment, domain, or security setting was changed. Runtime/CLI fallback is unavailable in this session.
+- CI status for this change has no GitHub Actions run. Vercel's storefront and manager checks report deployment build-rate-limit failures, not application test results. The code is merged but not yet production-verified.
+- No storefront pricing, free customer delivery, checkout/payment settings, supplier orders, or fulfilment policies changed.
+
+
+## 2026-12-19 — CJ API-shop connection implementation for the water dispenser
+
+- CJ official API documentation confirms custom websites are supported through an API-type shop. The previous inventory-sync error was specific to the inventory-sync-detail endpoint, whose supported platform list excludes API shops; it does not mean API-shop product connections are unsupported.
+- Confirmed NEXSORA CJ shop ID `2612140147420645500`, China area ID `1`, and the product-specific CJPacket SP Sensitive freight option.
+- Added a tightly allowlisted owner-only Store Manager operation to register the existing water dispenser product and its two store variants with CJ, create the exact CJ variant links, read them back, and verify that the old oil-sprayer product does not retain this dispenser connection.
+- Exact product and variant IDs are hard-coded into the guarded integration helper. The operation refuses conflicting CJ connection rows and does not auto-approve internal mappings.
+- The operation uses the existing server-side `CJ_API_KEY`; no credentials are exposed. It does not create supplier orders, make payments, publish products, or change storefront prices/delivery.
+- Added a Store Manager action and tests for payload construction, exact variant identity and connection read-back validation.
+- PR #27: https://github.com/Nexora-Apparel/nexsora-storefront/pull/27
+- Branch: `feat/cj-api-store-product-connection`; latest commit: `36b29faa6c47f9f5827da760a38983dd28d385f2`.
+- GitHub Actions run `50483915320`: syntax/import validation and full Node.js test suite passed; PostgreSQL 18 migration rehearsal still running at time of ledger update.
+- Vercel checks are currently reporting the team's existing daily build-rate limit. Do not claim the Store Manager action is live until a Preview deployment reaches READY.
+- After deployment, owner must use the new one-click action in the existing product editor. The endpoint then performs the CJ API mutations and verifies both links. CJ API-shop inventory push remains unsupported by CJ's documented inventory-sync-detail endpoint; stock will continue to be refreshed into NEXSORA's own database.
+
+
+## 2026-12-19 — CJ API product registration and native connection blocker
+
+- PR #27 was squash-merged into `feat/nexsora-manager-host-runtime` at `711e20532553a4eba4e9d5e05e8c120d41db65fc`.
+- The merged implementation adds an owner-only Store Manager action and API handler for the exact dispenser product. It registers the NEXSORA store product and its two variants with CJ, verifies the live CJ product/variant IDs, SKUs and supplier costs, creates the exact connection, reads it back, and checks oil-sprayer separation. It does not create supplier orders or payments and does not auto-approve internal mappings.
+- Latest GitHub Actions run `50484093926` completed successfully: syntax checks, browser checks, relative-import validation, full 178-test suite, and PostgreSQL 18 migration rehearsal for migrations `0001`–`0025` all passed. A missing helper export was caught by CI and fixed before merge.
+- Direct CJ connector attempt to create the native product connection returned `Shop Product not exists` (request ID `00ce12d2f9db4475ac0d64c90fc471bd`). This confirms the CJ API shop requires the NEXSORA store product and variants to be registered first using CJ `saveProduct` and `saveVariantBatch` endpoints. The merged server-side workflow implements that prerequisite.
+- Read-after-failure checks: CJ native connection list returned zero rows for both the dispenser product ID and the old oil-sprayer product ID. No partial connection was created.
+- Vercel Preview deployment attempt for the merged implementation was rejected with HTTP 402 `payment_required`, resource `api-deployments-free-per-day`, retry-after 86400 seconds. The Vercel CLI is not installed in the available runtime, so no CLI fallback exists. No plan upgrade or billing setting was changed.
+- An earlier Preview deployment `dpl_GtcThhk9e6ByqDidjghGY3AadftN` included the API route and returned HTTP 405 for GET (the endpoint correctly requires POST); it predates the final UI action and live supplier preflight, so it is not considered the completed deployment.
+- Current operational state: internal NEXSORA mappings remain pending; CJ native connection remains uncreated; both product connection lists are empty. Do not mark the dispenser connected until the merged code is deployed, the owner-only registration action runs successfully, and the exact two CJ connections are read back.
+- CJ's inventory-sync-detail API explicitly excludes API-type stores. Continue using NEXSORA's server-side stock refresh and manual fulfilment workflow; do not claim CJ automatic inventory push is available for this shop type.
+
+
+
+## 2026-12-19 — CJ controls across all product editors and generic product registration
+
+- Removed the product-ID allowlist from the CJ native connection helper and endpoint. Registration now derives the CJ product ID/SKU from the exact saved variant mappings for the selected NEXSORA product.
+- The owner-only handler requires a complete one-to-one mapping for every NEXSORA variant, a single CJ supplier product, consistent supplier identity, live CJ product/variant IDs and SKUs, and matching supplier costs before any CJ shop registration or connection mutation.
+- CJ product and variant registration payloads now use the selected NEXSORA product and its actual variant set. Existing connection read-back is validated against the dynamically selected CJ product ID.
+- Product editor now reveals the CJ connection panel in both create and edit flows. After a new product is saved, the editor reopens on that product so its CJ mappings can be configured without searching for it again.
+- The generic native connection workflow currently supports China-origin connections using the previously verified `CJPacket SP Sensitive` logistics and `defaultArea=1`. Non-China origin registrations are deliberately rejected until their CJ area/logistics identifiers are verified; the stock refresh and destination-specific freight controls remain independent and appear after mappings are saved.
+- A product must have a primary image and at least one explicit NEXSORA variant before native CJ registration. Products without variants must add an option before linking.
+- Tests were rewritten to cover arbitrary NEXSORA product/variant IDs, live CJ supplier identity/cost matching, and dynamic CJ product connection read-back.
+- Changes are isolated on branch `feat/cj-connect-all-products` pending CI and review. Do not claim this is live until PR checks pass, the change is merged, and the manager deployment is READY.
+
+
+
+### Follow-up — CJ all-product editor release status
+- PR #29 was squash-merged into `feat/nexsora-manager-host-runtime`; merge commit `5ba4226a9a9f5a8e0fec0371661f789c3db4a2a0`.
+- GitHub Actions run `50499493918` completed successfully: API/handler syntax, browser module syntax, relative import validation, full Node.js test suite, and PostgreSQL 18 rehearsal of migrations 0001–0025 all passed. The run was against the immediately preceding source head; the final post-run UI-only change keeps the disabled registration placeholder visible before mappings are saved.
+- The Vercel manager project has not created a deployment for the merge commit. Its latest deployment context still points at the previous production deployment, and earlier Vercel checks on this PR reported the team's existing daily build-rate limit. No billing upgrade was made.
+- Code is merged but not yet live in Store Manager. Do not claim the all-product controls are available in the live UI until a READY deployment for merge commit `5ba4226a9a9f5a8e0fec0371661f789c3db4a2a0` is verified.
+- Generic native registration is intentionally restricted to China-origin logistics until the CJ area/logistics identifiers for other warehouse origins are verified. Stock and destination freight actions remain product-specific after exact mappings are saved.
+
+
+## 2026-12-19 — CJ registration for products without explicit variants
+
+- Root cause of `nexsora_product_variants_required`: the generic CJ registration handler rejected any NEXSORA product whose JSON `variants` array was empty, even when a single exact CJ supplier mapping already existed.
+- Added a deterministic implicit default option for variantless products. The NEXSORA product UUID is used as the stable platform-variant UUID; display label is `Default`; the product SKU is reused where available.
+- A variantless product is accepted only when exactly one active CJ mapping exists and it identifies one exact supplier product, supplier variant ID/SKU, live supplier cost, and pending/verified mapping state. Ambiguous or missing mappings remain blocked.
+- Existing explicit multi-variant products retain strict one-to-one mapping checks. Live CJ product/variant identity and supplier-cost checks, origin guard, conflict detection, idempotent existing-connection handling, and read-after-write verification remain in place.
+- Added regression tests for the implicit default option, single mapping requirement, and ambiguity rejection.
+- The garment steamer currently has exactly one mapping, no explicit NEXSORA variants, and a US warehouse origin. The new default-option path addresses the reported variants-required failure, but the current native-connection handler still deliberately rejects non-China origins because its area/logistics configuration is China-specific. Do not mark garment-steamer registration complete until a US-origin logistics route is validated and a live CJ connection is read back.
+- Branch: `fix/cj-default-product-registration`. CI, review, merge, and Preview deployment are pending.
+
+- Follow-up hardening: mapping normalization now uses the original variantless product shape (not its synthetic default-variant payload), avoiding a false exact-mapping rejection.
+- After CJ read-back verification, the implicit default platform variant ID is persisted into `product_supplier_mappings.store_variant_id`; the handler verifies the database write before returning success.
+- Added origin-aware native connection defaults for verified CN (area 1, `CJPacket SP Sensitive`) and US (area 2, `USPS+`). US route was checked live for the steamer's 397g ELECTRONIC/OVERSIZE profile from US to US (3–7 days). Other origins remain explicitly blocked until a route is verified.
+- The garment steamer's mapped green US variant is present in CJ US warehouse inventory; the US origin no longer needs to be coerced to CN.
+
+- Final verification: PR #30 merged as `165ee0bbbc5c146f6cdf7018e2681a35859ec6fd`.
+- GitHub Actions run `50507815226` completed successfully: full Node.js tests, API/browser syntax, relative imports, and PostgreSQL 18 migration rehearsal all passed.
+- Deployment remains blocked by Vercel's free daily deployment limit (Vercel bot reported `api-deployments-free-per-day`, retry after 24 hours). Do not claim the new handler is live until a READY deployment for the merge commit is verified.
+- Garment-steamer CJ connection remains unregistered pending deployment and an authenticated owner-triggered registration/read-back test. No credentials or manual login session were available to the automation.
+
+
+## Production launch reconciliation — 2026-12-19
+
+- Production Neon main is now the shared database for the Storefront and Store Manager production runtimes. The Manager production `DATABASE_URL` was updated only after verifying the target branch and database identity.
+- Production catalogue/reference data now includes 8 products (6 drafts, 2 archived), 10 image metadata rows, 6 CJ mapping rows, 10 unexpired CJ shipping quotes, and 5 published policies. No orders, payment attempts, or customer data were copied.
+- Read-only migration classifier confirms migrations 0005–0026 and the ordered sequence are `applied_and_verified` on Production main.
+- Live Manager checks: `/admin/`, manager CSS/JS, and setup-status return 200; unauthenticated session and protected admin routes return 401. Public products returns an empty catalogue; public policies returns the published policies; checkout status remains disabled.
+- Custom domain `shopnexsora.store` remains verified on the correct Storefront project, but currently serves an older coming-soon deployment. Its `/api/products` and `/shipping` routes return 404. Do not change DNS or assign the domain to another project.
+- Corrected shared `vercel.json`: removed the root rewrite to the manager and removed the global noindex header. The public storefront stays at `/`; the private manager interface is served at `/admin/` on its isolated host. The admin HTML retains its own noindex meta tag.
+- Latest production audit: `docs/production-launch-audit-2026-12-19.md`. Store Manager rollout record: `docs/store-manager-isolated-host-rollout.md`.
+- Latest known CI run before the audit-document-only update: `50538492189`; Node/syntax/import checks passed and PostgreSQL 18 migration rehearsal was still running at last inspection. The newest audit-document commit will trigger another run.
+- Vercel Preview/Production builds are blocked by the free account's build-rate limit. No upgrade, domain reassignment, checkout activation, or repeat deployment attempt was made.
+- Product launch remains NO-GO: no published products; all 10 images lack verified commercial-use rights; steamer has only $0.99 gross headroom before payment fees after current US shipping; water dispenser is factory-sourcing only with zero CJ-owned stock; three supplier mappings are pending; Paystack USD settlement is unverified.
+- No customer order, payment attempt, supplier order, or supplier payment was created.
+
+
+- Follow-up correction: normalized the factory-sourced 1–14 day Shipping & Delivery sentence so the prefix appears once; verified the Production policy row after correction.
+- Migration 0026 now prevents the duplicated factory-shipping phrase and the PostgreSQL rehearsal pins the exact current migration blob.
+- CI run `50538734785` passed Node tests, syntax/import checks, and the full PostgreSQL 18 migration rehearsal for migrations 0001–0026.
+- Payment configuration audit: Paystack is configured for NGN only; Flutterwave USD/NGN flags remain disabled. The Storefront Production deployment returns a configured live Paystack public key, but checkout/order creation remain fail-closed. Paystack's current Nigeria USD settlement requirements are documented in the production audit.
