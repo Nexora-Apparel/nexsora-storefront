@@ -1610,3 +1610,8 @@ Updated: 2026-12-11
 - Added regression tests for the implicit default option, single mapping requirement, and ambiguity rejection.
 - The garment steamer currently has exactly one mapping, no explicit NEXSORA variants, and a US warehouse origin. The new default-option path addresses the reported variants-required failure, but the current native-connection handler still deliberately rejects non-China origins because its area/logistics configuration is China-specific. Do not mark garment-steamer registration complete until a US-origin logistics route is validated and a live CJ connection is read back.
 - Branch: `fix/cj-default-product-registration`. CI, review, merge, and Preview deployment are pending.
+
+- Follow-up hardening: mapping normalization now uses the original variantless product shape (not its synthetic default-variant payload), avoiding a false exact-mapping rejection.
+- After CJ read-back verification, the implicit default platform variant ID is persisted into `product_supplier_mappings.store_variant_id`; the handler verifies the database write before returning success.
+- Added origin-aware native connection defaults for verified CN (area 1, `CJPacket SP Sensitive`) and US (area 2, `USPS+`). US route was checked live for the steamer's 397g ELECTRONIC/OVERSIZE profile from US to US (3–7 days). Other origins remain explicitly blocked until a route is verified.
+- The garment steamer's mapped green US variant is present in CJ US warehouse inventory; the US origin no longer needs to be coerced to CN.
