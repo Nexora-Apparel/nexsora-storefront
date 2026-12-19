@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeStoreVariants, normalizeStoreMappings, buildStoreProductPayload, buildStoreVariantPayload,
+const { normalizeStoreVariants, normalizeStoreMappings, getNativeConnectionConfig, buildStoreProductPayload, buildStoreVariantPayload,
   validateCjSupplierVariants, validateConnectionRows } = require("../lib/cj/store-product-connection");
 const product = { id:"b1447198-de19-4b90-ba66-c69735a9f899", name:"Example NEXSORA Product",
   description:"Example description", price_usd_cents:3799, dsers_sku:"NXS-EXAMPLE",
@@ -54,4 +54,18 @@ test("verifies every exact product and variant pair against the dynamic CJ produ
  assert.equal(validateConnectionRows(rows,expected,cjProductId),true);
  assert.equal(validateConnectionRows(rows,expected,"wrong"),false);
  assert.equal(validateConnectionRows(rows.slice(0,1),expected,cjProductId),false);
+});
+
+test("selects origin-specific CJ native connection area and validated logistics",()=>{
+ assert.deepEqual(getNativeConnectionConfig("CN"),{defaultArea:1,logistics:"CJPacket SP Sensitive"});
+ assert.deepEqual(getNativeConnectionConfig("US"),{defaultArea:2,logistics:"USPS+"});
+ assert.equal(getNativeConnectionConfig("GB"),null);
+});
+test("normalizes the implicit mapping against the original variantless product shape",()=>{
+ const simple={...product,variants:[]};
+ const synthetic={...simple,variants:normalizeStoreVariants(simple)};
+ const mapping={store_variant_id:null,supplier_product_id:cjProductId,supplier_product_sku:cjProductSku,
+   supplier_variant_id:mappings[0].supplier_variant_id,supplier_variant_sku:mappings[0].supplier_variant_sku,
+   supplier_cost_usd_cents:409,mapping_status:"pending",warehouse_country:"CN"};
+ assert.equal(normalizeStoreMappings({...synthetic,variants:[]},[mapping])[0].store_variant_id,simple.id);
 });
