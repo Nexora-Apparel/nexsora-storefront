@@ -70,7 +70,13 @@ cols AS (
         AND is_published = true AND length(btrim(body)) > 0) AS policy_defaults_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='shipping' AND is_published=true
-        AND position('standard delivery estimate is 1–14 days' in lower(body)) > 0) AS shipping_estimate_ok,
+        AND position('1–7 days' in body) > 0) AS shipping_estimate_ok,
+    (SELECT count(*) = 1 FROM public.store_policies
+      WHERE policy_key='shipping' AND is_published=true
+        AND position('NEXSORA offers free delivery' in body) > 0) AS shipping_free_delivery_ok,
+    (SELECT count(*) = 1 FROM public.store_policies
+      WHERE policy_key='contact' AND is_published=true
+        AND position('hello@shopnexsora.store' in body) > 0) AS contact_email_ok,
     (SELECT count(*) = 1 FROM public.store_policies
       WHERE policy_key='returns' AND is_published=true
         AND position('customers are responsible for return shipping costs' in lower(body)) > 0) AS returns_customer_pays_ok,
@@ -235,7 +241,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
   UNION ALL
   SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
-    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.returns_customer_pays_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
+    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok AND c.returns_customer_pays_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
   FROM objects o CROSS JOIN cols c
   UNION ALL
   SELECT '0020','owner-review CJ supplier order drafts',o.cj_shipping_quotes_exists,
@@ -275,6 +281,11 @@ checks AS (
     o.cj_api_request_gate_exists AND c.cj_api_gate_columns_ok AND k.cj_api_gate_pk_ok,
     o.cj_api_request_gate_exists OR c.cj_api_gate_columns_ok OR k.cj_api_gate_pk_ok
   FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k
+  UNION ALL
+  SELECT '0026','owner policy alignment',o.store_policies_exists,
+    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.shipping_free_delivery_ok AND c.contact_email_ok,
+    c.policy_defaults_any OR c.shipping_estimate_ok OR c.shipping_free_delivery_ok OR c.contact_email_ok
+  FROM objects o CROSS JOIN cols c
 ),
 classified AS (
   SELECT migration, name,
@@ -289,9 +300,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 21
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 22
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 20
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 22
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state
