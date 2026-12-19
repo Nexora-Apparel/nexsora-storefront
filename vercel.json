@@ -2,10 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "routes": [
     {
-      "src": "^/$",
-      "dest": "/admin/index.html"
-    },
-    {
       "src": "^/api$",
       "dest": "/api/index?route=config"
     },
