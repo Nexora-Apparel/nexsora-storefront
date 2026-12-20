@@ -15,6 +15,12 @@
       "path": "/api/email-retries",
       "requestMethod": "GET",
       "jitter": 15
+    },
+    "nexsora-cj-global-refresh": {
+      "schedule": "*/30 * * * *",
+      "path": "/api/internal/cj-auto-refresh",
+      "requestMethod": "GET",
+      "jitter": 15
     }
   }
 }
