@@ -850,6 +850,7 @@ cjSearchResults.addEventListener("click",event=>{
  const cjLinkIdentifier=document.querySelector("#cj-link-identifier");
  const cjLinkCountry=document.querySelector("#cj-link-country");
  const cjLinkOrigin=document.querySelector("#cj-link-origin");
+ const cjApprovalDestination=document.querySelector("#cj-approval-destination");
  const cjLinkMessage=document.querySelector("#cj-link-message");
  const cjVariantMapRows=document.querySelector("#cj-variant-map-rows");
  let cjLoadedDetail=null,cjLoadedVariants=[],cjExistingMappings=[];
@@ -904,7 +905,7 @@ async function loadCJExistingMappings(product){
   const data=await request("/api/admin/cj/mappings?productId="+encodeURIComponent(productId));
   if(String(productForm.elements.id.value)!==productId)return;
   cjExistingMappings=Array.isArray(data.mappings)?data.mappings:[];
-  if(cjExistingMappings[0]?.warehouse_country){cjLinkCountry.value=cjExistingMappings[0].warehouse_country;cjLinkOrigin.value=cjExistingMappings[0].warehouse_country;}
+  if(cjExistingMappings[0]?.warehouse_country){cjLinkOrigin.value=cjExistingMappings[0].warehouse_country;}
   renderCJExistingMappings(product);
   if(cjExistingMappings.length){
    const pending=cjExistingMappings.filter(mapping=>mapping.mapping_status!=="verified").length;
@@ -953,10 +954,10 @@ cjExistingMappingsContainer.addEventListener("click",async event=>{
  button.textContent=stockButton?"Checking stock…":approveButton?"Approving…":"Refreshing freight…";
  try{
   if(approveButton){
-   const data=await request("/api/admin/cj/mappings/approve",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId,destinationCountry:cjLinkCountry.value})});
+   const data=await request("/api/admin/cj/mappings/approve",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId,destinationCountry:cjApprovalDestination.value})});
    Object.assign(mapping,data.mapping||{});
    renderCJExistingMappings(productCache.find(p=>p.id===productForm.elements.id.value));
-   cjLinkStatus("Exact CJ variant mapping approved for "+cjLinkCountry.value+". Each order still requires fresh stock and destination freight checks.");
+   cjLinkStatus("Exact CJ variant mapping approved for "+cjApprovalDestination.value+". Each order still requires fresh stock and destination freight checks.");
   }else if(stockButton){
    const data=await request("/api/admin/cj/inventory/refresh",{method:"POST",body:JSON.stringify({productId:productForm.elements.id.value,mappingId})});
    Object.assign(mapping,data.inventory||{});
