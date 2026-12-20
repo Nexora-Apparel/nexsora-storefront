@@ -1697,3 +1697,13 @@ Updated: 2026-12-11
 - Approval endpoint execution still requires an authenticated owner session. The unauthenticated static page check is not an authenticated workflow test. Do not mark approval end-to-end tested until an owner-authorized Preview session executes it and the mapping/audit read-back is checked.
 - No supplier order, order draft, supplier payment, customer payment, or Production mutation was created. Checkout remains disabled.
 - Store Manager Preview URL: https://nexsora-store-manager-4w7fnvihk-nexora-apparel.vercel.app/admin/
+
+
+## 2026-12-20 — Preview runtime smoke tests and complete CI gate
+
+- Verified deployed Preview routes on `dpl_bsXb5iwsQ6tuSuE7NaJzuGeJQTgw`: `/admin/` HTTP 200; `/api/admin/auth/session` returns 401 unauthenticated; `/api/admin/auth/setup-status` returns 200 with `initialized:true`; approval endpoint rejects GET with 405 and `Allow: POST`.
+- Preview public `/api/products` returns six active catalogue records from the isolated Preview environment. This is Preview-only evidence and must not be described as Production publication. Preview `/api/checkout-status` confirms `enabled:false`, `orderCreationReady:false`, `checkoutReady:false`, and `canSubmitOrder:false`.
+- Updated `.github/workflows/validate-storefront.yml` so pushes to `feat/nexsora-manager-host-runtime` also run the PostgreSQL migration rehearsal rather than skipping it.
+- Workflow run `50665955905` on commit `e989485b1d28cd9f2e5c674d0e02c3db53e55fca`: `syntax` passed (including complete Node.js test suite); `migration-postgres` passed (migrations 0001–0026 rehearsed on ephemeral PostgreSQL 18). Both job conclusions are success.
+- Authenticated owner approval remains untested because no owner session was supplied. The CJ mapping remains pending; do not bypass login or mutate approval state without authenticated owner action.
+- Storefront Vercel build-rate-limit status remains a separate deployment blocker. No Production deployment, Production DB write, supplier order/draft, or payment. Checkout remains disabled.
