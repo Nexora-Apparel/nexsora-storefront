@@ -1682,3 +1682,18 @@ Updated: 2026-12-11
 - Commits: `8f9b66338557c701a26e2f9bb148c268010078a2` (handler) and `93e1abe17d1e387558e698a979cd4b44692aafab` (regression test).
 - Preview deployment `dpl_46n5osWkSHQw4si9Hr9Kr6UfomUj` reached READY for prior commit `1a3adb19b7ecb4fa623436f431856fd56fb8b1f7`; it does not contain these two latest commits and is not evidence of this policy change being deployed.
 - The new code requires a fresh Preview deployment and CI run. No Production data was changed, no supplier order or payment was created, and checkout remains disabled.
+
+
+## 2026-12-20 — Preview deployment and CJ eligibility revalidation
+
+- Store Manager Preview deployment `dpl_bsXb5iwsQ6tuSuE7NaJzuGeJQTgw` is READY for branch `feat/nexsora-manager-host-runtime`, exact commit `5098363a2178d8045eee119d6f5c9e7a7cc853b8`. Build logs confirm cloning that commit and successful deployment completion.
+- Preview `/admin/` returns HTTP 200 and serves the isolated private owner login interface. No owner credentials or session were used.
+- GitHub Actions run `50659766441` (Storefront source validation) completed successfully. The combined commit status separately reports the Manager Vercel check successful; the Storefront Vercel check still reports the free-tier build-rate-limit failure.
+- Re-read the Preview database schema and mapping. The Motion-Sensor Cabinet Light mapping remains pending; its stored inventory snapshot was stale before this refresh.
+- Fresh live CJ lookup for exact variant `2509290831161602000`: 0 CJ-owned warehouse units, 5,576 factory units, 5,576 total, China Warehouse / CN. Factory stock remains explicitly distinguished from CJ-owned warehouse stock.
+- Refreshed the Preview mapping inventory snapshot at `2026-12-20T18:44:04.807Z`, preserving warehouse=0, factory=5,576 and total=5,576. Added an audit event. Production was not touched.
+- Fresh live CJ CN→US freight calculation for the mapped 220g BATTERY + HAVE_MAGNETISM product returned a current selected recommendation of YunExpress Sensitive at USD 9.05, estimated 4–7 days. Persisted this quote to Preview with a 24-hour expiry and added an audit event. A lower-priced CJPacket SP Sensitive option also returned at USD 7.37 / 7–13 days, but the persisted recommended quote is the balanced/fastest YunExpress option.
+- Read-only eligibility preflight now returns true: supplier cost present (430 cents), positive combined warehouse/factory inventory, inventory timestamp within six hours, and unexpired US destination quote. Mapping remains `pending`; no approval mutation was performed.
+- Approval endpoint execution still requires an authenticated owner session. The unauthenticated static page check is not an authenticated workflow test. Do not mark approval end-to-end tested until an owner-authorized Preview session executes it and the mapping/audit read-back is checked.
+- No supplier order, order draft, supplier payment, customer payment, or Production mutation was created. Checkout remains disabled.
+- Store Manager Preview URL: https://nexsora-store-manager-4w7fnvihk-nexora-apparel.vercel.app/admin/
