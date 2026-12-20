@@ -1507,33 +1507,30 @@ Updated: 2026-12-11
 - Next step: after Vercel's free daily deployment limit resets, deploy the current `main` commit as a Production candidate. Execute the protected `SELECT 1` identity diagnostic and proceed only if the runtime endpoint matches `ep-polished-night-aw8loktb`. Then disable/remove the temporary diagnostic variables and redeploy; only after that run Production migrations 0005–0015, verify catalogue/admin state, and complete end-to-end checks. Keep payment gates disabled and custom-domain cutover last.
 
 
-## Stage: Production pricing correction and payment credential review
+## 2026-12-20 — Production domain recovery, catalogue restoration, and guarded live payment credentials
 
-Updated: 2026-12-20
+- PR #32 was squash-merged to `main` at `3e335d870ec7f41ddf02efc5e76e8785c82d45bf` after both source validation and PostgreSQL 18 migration rehearsal passed. The run completed 98 Node.js tests with 98 passed and 0 failed; all migrations 0001–0015 rehearsed successfully on ephemeral PostgreSQL 18.
+- Payment credential selection is fail-closed. Paystack continues to use `PAYSTACK_SECRET_KEY` by default and only selects `PAYSTACK_LIVE_SECRET_KEY` when `PAYSTACK_USE_LIVE_KEY=true`. Flutterwave continues to use `FLW_SECRET_KEY` by default and only selects `FLW_LIVE_SECRET_KEY` when `FLW_USE_LIVE_KEY=true`. Both providers reject live mode if the live key is missing rather than falling back to test credentials.
+- Flutterwave webhook verification selects `FLW_WEBHOOK_SECRET_HASH` for test mode and `FLW_LIVE_WEBHOOK_SECRET_HASH` only when live mode is explicitly selected. Current integration remains Flutterwave v3 Standard; v4 checkout initiation is not implemented and must not be enabled.
+- Production Vercel switches `PAYSTACK_USE_LIVE_KEY=false` and `FLW_USE_LIVE_KEY=false` were explicitly added. The protected `PAYSTACK_LIVE_SECRET_KEY` entry is reserved for launch. No live payment switch has been enabled.
+- Production deployment `dpl_F4qa7FpiQGo8kjg29CW9DbUHaMvx` is READY on the merged commit. The verified apex domain `shopnexsora.store` was reassigned from the incomplete deployment `dpl_BzZPuTyV3fvaqszi29AfNwXTh1pR` to the working Git-backed Production deployment. Verified apex responses: `/`, `/shop/`, `/api/products`, and `/api/checkout-status` all return HTTP 200.
+- Production catalogue restoration: six draft products with existing product images were moved to `published`; each change received a `catalogue_restore_published` audit event with a null actor (automated owner-requested restoration). Prices, variants, supplier costs, product images, and existing stock statuses were not changed. Two archived records remain archived. The public API now returns six products. The garment steamer remains USD 29.99. Checkout remains disabled, so orders cannot be submitted.
+- Store Manager production deployment `dpl_BqdmjwXgDJvZvtZMT4vB55NQYxcD` is READY and `https://nexsora-store-manager.vercel.app/admin/` returns HTTP 200. The admin products API returns the expected HTTP 401 without an authenticated owner session; no password or session was accessed.
+- Payment lifecycle unit coverage includes hosted checkout initialization, exact transaction verification, amount/currency/reference matching, webhook signature validation, duplicate idempotency, provider mismatch rejection, and fail-closed live-key selection. These tests are mocked CI tests, not real provider sandbox card transactions.
+- Production and Preview checkout/order gates and currency flags remain false. Production `FLW_SECRET_KEY` exists but is protected; Preview has `FLW_SECRET_KEY` and `FLW_WEBHOOK_SECRET_HASH`. No Flutterwave live key or live webhook hash has been added. The user must add `FLW_LIVE_SECRET_KEY` and `FLW_LIVE_WEBHOOK_SECRET_HASH` as protected Production variables once issued by Flutterwave; keep `FLW_USE_LIVE_KEY=false` until launch.
+- Remaining release work: authenticated Store Manager product-list verification; provider account eligibility and currency/settlement confirmation; safe Preview-only sandbox payment run with verified test credentials; verify test webhook delivery and duplicate handling; verify domain and `www` redirect after cache propagation; only then consider opening checkout gates. Never activate live payment keys before launch approval.
 
-### Owner-authorized production price correction
-- Updated the production `products` record used by Store Manager for Portable Mini Garment Steamer (ID `ceb8407e-7ab6-448b-a90d-04934ee26fb9`).
-- Previous price: USD 15.99. New price: USD 29.99.
-- Removed the obsolete compare-at price of USD 19.99 because it was below the new selling price.
-- Verified supplier cost: USD 4.71; current US-to-US USPS+ quote: USD 10.29; estimated delivery 3–7 days.
-- Gross contribution at the new price with free shipping: USD 14.99 before payment fees and other operating costs.
-- Product remains draft and is not published. The change was confirmed by a production database RETURNING read and recorded in `audit_events` as `product_price_adjusted`.
 
-### Pricing review of other drafts
-- Water dispenser pump remains USD 29.99. Current China-to-US freight is USD 8.25 (7–13 days) on the cheapest quote, plus USD 4.09 supplier cost. Factory stock only; no price change made pending a confirmed fulfilment policy and warehouse stock.
-- Oil dispenser remains USD 27.99. Supplier mapping remains pending, has multiple variant costs, and freight varies by variant; no price change made until the selected variant is approved.
-- Motion-sensor light, makeup brush cleaner, and heatless curling set remain unchanged because current verified freight and/or approved supplier mappings are missing.
-- Do not infer publish readiness from supplier factory inventory. No additional products were published.
+## 2026-12-20 — Isolated Preview payment sandbox provisioned
 
-### Payment credential handling
-- Owner supplied Paystack live keys and a Flutterwave public key in chat. The Paystack secret is considered exposed and must be rotated before production use; do not copy it into source control, logs, or another chat.
-- Existing production provider environment variables were inspected by key/target metadata; no payment environment values were exposed in the ledger.
-- Existing integration is Paystack NGN plus Flutterwave v3 Standard. Flutterwave v4 has partial authentication/verification scaffolding, but checkout initiation explicitly rejects v4. Keep v3 until a separately tested v4 migration is complete.
-- Checkout/order-creation release gates remain closed. No live charges, orders, supplier purchases, or deployments were initiated.
-
-### Remaining launch blockers
-1. Rotate the exposed Paystack secret in Paystack and add the replacement directly to Vercel encrypted Production environment variables.
-2. Verify merchant permissions and settlement destinations for Paystack NGN and Flutterwave USD.
-3. Refresh freight quotes and complete supplier mapping approvals for the remaining draft products.
-4. Verify commercial image rights for all launch product images; current production image metadata has no rights-verification timestamps.
-5. Complete product/order/payment lifecycle tests with checkout disabled, then validate the approved Preview deployment before any production cutover.
+- Created branch-scoped Preview environment variables for `fix/paystack-live-key-staging-switch`; no Production variables were enabled or overwritten.
+- Preview `DATABASE_URL` is pinned to Neon sandbox branch `br-odd-violet-awjrhy0d` (the seeded `preview-sandbox-checkout` branch). The privileged connection string remains a protected Vercel secret and was not written to the repository or output.
+- Preview-only gates are true for checkout and order creation. Paystack NGN and Flutterwave USD are enabled only on this Preview branch. Flutterwave NGN remains disabled so Nigerian payments use Paystack. Both `PAYSTACK_USE_LIVE_KEY` and `FLW_USE_LIVE_KEY` are explicitly false on Preview.
+- Preview callback URL is the monolithic API endpoint `/api/payment-return`; a GET without a reference returns the expected HTTP 400 `payment_reference_required`, confirming the route and database connection are reachable. Do not use `/payment/callback` (that page does not exist).
+- Mirrored the six published Production product prices, compare-at values, and parent stock statuses into the seeded Preview database for accurate payment tests. Variants and images were preserved; changes are audit logged as `preview_catalogue_sync`.
+- Fresh Git-backed Preview deployment `dpl_BBEc3GYt8MCNtXLULSpWQxQb4bpe` is READY. Its checkout-status API reports Paystack NGN and Flutterwave USD available; the product API returns six products and the garment steamer at USD 29.99. The branch Preview alias is `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app`.
+- Test-mode webhook endpoints for the isolated Preview are:
+  - `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app/api/webhooks/paystack`
+  - `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app/api/webhooks/flutterwave`
+- The existing Preview Paystack and Flutterwave secret/hash entries remain protected and were not decrypted. No sandbox card transaction has yet been initiated; the remaining manual test is one successful Paystack NGN test payment and one Flutterwave USD test payment, with matching test-mode webhook delivery and callback verification. Do not point live-mode provider webhooks at this Preview endpoint.
+- Production remains unchanged by this sandbox setup: apex domain is on the verified Production deployment; Production checkout/order gates remain false; both live-key switches remain false.
