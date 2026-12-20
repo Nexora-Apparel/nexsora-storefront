@@ -132,8 +132,8 @@
 
 
 /* Compact mobile WhatsApp control and safe footer clearance. */
-.whatsapp-float{z-index:8}
-@media(max-width:760px){.whatsapp-float{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;min-height:46px;padding:0;gap:0;justify-content:center;z-index:8}.whatsapp-float svg{width:21px;height:21px}.whatsapp-float span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.site-footer{padding-bottom:calc(104px + env(safe-area-inset-bottom))}}
+.whatsapp-float{z-index:30}
+@media(max-width:760px){.whatsapp-float{right:24px;bottom:calc(24px + env(safe-area-inset-bottom));width:76px;height:76px;min-height:76px;padding:0;gap:0;justify-content:center;z-index:30;border-radius:50%;box-shadow:0 8px 22px rgba(25,54,39,.24)}.whatsapp-float svg{width:32px;height:32px}.whatsapp-float span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.site-footer{padding-bottom:calc(116px + env(safe-area-inset-bottom))}}
 body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
 
 
