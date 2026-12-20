@@ -1659,3 +1659,14 @@ Updated: 2026-12-11
 2. Owner signs in to the Preview Store Manager and runs registration only for a product with exact mapped variants and verified origin logistics; read back the CJ connection IDs before marking connected.
 3. Resolve the published catalogue's image-rights and supplier readiness gaps. Do not represent factory stock as warehouse stock; do not publish products with missing mappings or non-dispatchable stock.
 4. Keep Production checkout disabled until provider permissions, settlement, webhook delivery, shipping, taxes and pricing checks pass.
+
+
+## 2026-12-20 — CJ mapping approval failure: dispatchable stock guard
+
+- Reproduced the affected Motion-Sensor Cabinet Light mapping identity from Production read-only records: mapping `ba24e53f-87df-45e0-b255-226ea744e984`, product `e31a0857-47cc-4c12-abf9-c00dd772d596`, CJ variant `2509290831161602000`.
+- CJ live inventory confirms China-origin stock only: 0 CJ-owned units and 5,576 factory units. Factory quantity must not be counted as dispatchable CJ warehouse stock.
+- Preview database snapshot also shows inventory checked 2026-12-16 and stored US freight quotes expired 2026-12-17. Approval eligibility therefore fails on freshness/freight as well as dispatchable stock.
+- Fixed approval preflight and atomic write-time SQL to require positive CJ-owned inventory only. Added a regression test proving factory stock cannot satisfy the guard.
+- Commits: `120efd53ff5017721527c206fd66e670247180f1` (handler), `422434f186d28be1b8954ecd94f7ded0e4f9c817` (test), `ecba6db863be535e06be8ffb9295caa2829c6674` (audit update).
+- Current branch continues from `feat/nexsora-manager-host-runtime`; CI and Preview deployment for the latest head must be checked before any Production promotion.
+- No Production mapping was approved, no supplier order/draft was created, and no payment was made. Keep checkout disabled.
