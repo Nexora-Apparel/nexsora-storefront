@@ -1670,3 +1670,15 @@ Updated: 2026-12-11
 - Commits: `120efd53ff5017721527c206fd66e670247180f1` (handler), `422434f186d28be1b8954ecd94f7ded0e4f9c817` (test), `ecba6db863be535e06be8ffb9295caa2829c6674` (audit update).
 - Current branch continues from `feat/nexsora-manager-host-runtime`; CI and Preview deployment for the latest head must be checked before any Production promotion.
 - No Production mapping was approved, no supplier order/draft was created, and no payment was made. Keep checkout disabled.
+
+
+## 2026-12-20 — CJ factory-stock eligibility policy correction
+
+- Owner clarified that stock reported by CJ in either its own warehouse or its factory is considered available for fulfilment by NEXSORA.
+- Updated `lib/handlers/admin/cj/mapping-approval.js`: approval now accepts positive combined CJ-warehouse plus factory inventory, while still requiring a fresh inventory check (maximum age six hours), a valid mapping and an unexpired destination freight quote.
+- Atomic write-time eligibility uses the same combined stock rule, preventing preflight/write-time policy drift.
+- Audit metadata now records the reported stock source as `cj_warehouse`, `factory`, or `cj_warehouse_and_factory`, as well as combined reported quantity.
+- Updated `tests/cj-audit-atomicity.test.js` to assert that positive factory stock qualifies.
+- Commits: `8f9b66338557c701a26e2f9bb148c268010078a2` (handler) and `93e1abe17d1e387558e698a979cd4b44692aafab` (regression test).
+- Preview deployment `dpl_46n5osWkSHQw4si9Hr9Kr6UfomUj` reached READY for prior commit `1a3adb19b7ecb4fa623436f431856fd56fb8b1f7`; it does not contain these two latest commits and is not evidence of this policy change being deployed.
+- The new code requires a fresh Preview deployment and CI run. No Production data was changed, no supplier order or payment was created, and checkout remains disabled.
