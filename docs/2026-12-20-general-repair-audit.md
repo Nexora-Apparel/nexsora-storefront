@@ -47,3 +47,15 @@ Release PR: #31
 ## Safety boundary
 
 No Production migrations, DML, mapping approvals, product publication changes, price changes, payment activation, domain/DNS changes, supplier orders or supplier payments were performed during this audit.
+
+
+## 2026-12-20 — CJ dispatchable-stock guard correction
+
+- Live CJ read-only inventory lookup for variant `2509290831161602000` confirms China warehouse `cjInventoryNum=0`, `factoryInventoryNum=5576`; no CJ-owned stock is available for dispatch.
+- CJ OAuth connection is authorized. Product detail confirms the mapped supplier product is the Motion-Sensor Cabinet Light.
+- Preview Neon copy of mapping `ba24e53f-87df-45e0-b255-226ea744e984` still has 0 CJ-owned units, 5,576 factory units, and inventory timestamp `2026-12-16T07:49:19.779Z`. Its saved US freight quotes expired `2026-12-17T07:49:32.836Z`.
+- Identified a second approval-eligibility defect: source treated CJ-owned stock plus factory stock as dispatchable. Corrected both preflight and atomic write-time conditions to require `supplier_cj_stock_quantity > 0` only.
+- Added regression test asserting factory inventory cannot satisfy approval stock eligibility.
+- Commits: `120efd53ff5017721527c206fd66e670247180f1` (handler) and `422434f186d28be1b8954ecd94f7ded0e4f9c817` (test).
+- This guard prevents incorrectly approving a factory-only mapping. It does not make this product eligible: fresh inventory and current destination freight are still required. No CJ order, mapping approval, Production data mutation, or supplier payment was performed.
+- CI and Preview deployment for the latest head remain pending verification.
