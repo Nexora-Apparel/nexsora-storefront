@@ -59,3 +59,18 @@ No Production migrations, DML, mapping approvals, product publication changes, p
 - Commits: `120efd53ff5017721527c206fd66e670247180f1` (handler) and `422434f186d28be1b8954ecd94f7ded0e4f9c817` (test).
 - This guard prevents incorrectly approving a factory-only mapping. It does not make this product eligible: fresh inventory and current destination freight are still required. No CJ order, mapping approval, Production data mutation, or supplier payment was performed.
 - CI and Preview deployment for the latest head remain pending verification.
+
+
+## 2026-12-20 — Owner policy correction: CJ factory inventory qualifies
+
+- Owner explicitly clarified that stock shown by CJ as available in either a CJ-owned warehouse or CJ's factory counts as available for NEXSORA fulfilment.
+- Supersedes the warehouse-only approval policy recorded above. Approval now accepts positive combined CJ warehouse and factory quantities; the atomic SQL rechecks the same combined quantity.
+- Audit metadata records the reported source category (`cj_warehouse`, `factory`, or `cj_warehouse_and_factory`) and combined quantity. Factory stock is not relabelled as warehouse stock.
+- Updated regression test to assert that either stock source qualifies.
+- Commits: `8f9b66338557c701a26e2f9bb148c268010078a2` (handler), `93e1abe17d1e387558e698a979cd4b44692aafab` (test), `b11f0cbf0fec062ae2d95ea0486129fd46f74585` (ledger).
+- Live CJ inventory distribution for the exact mapped variant `2509290831161602000` confirms 0 CJ warehouse units and 5,576 factory units. This qualifies under the owner's stock policy.
+- A current CN-to-US logistics lookup for the product's battery/magnetic properties and 220g mapped variant returned eligible routes; CJPacket SP Sensitive quoted $7.37 and 7–13 days. This is a fresh lookup result, not yet persisted as the application's destination freight quote.
+- The approval handler still requires inventory data no older than six hours and an unexpired quote saved in `cj_shipping_quotes`; those persisted records must be refreshed before approval.
+- Added the feature branch to the workflow's push trigger. GitHub check run for commit `a06a6bd3a090022ee7ef8e0b19d0b337446882e0` is queued for syntax/test validation; PostgreSQL migration job was skipped by workflow conditions. No passing result is claimed yet.
+- Vercel Preview deployment attempt for the updated branch was rejected by `api-deployments-free-per-day` with retry-after 86400 seconds. The earlier READY Preview predates this policy correction. No Production deployment or mutation was made.
+- No supplier order, order draft or payment was created; checkout remains disabled.
