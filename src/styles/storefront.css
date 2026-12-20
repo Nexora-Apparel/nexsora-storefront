@@ -135,3 +135,72 @@
 .whatsapp-float{z-index:8}
 @media(max-width:760px){.whatsapp-float{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;min-height:46px;padding:0;gap:0;justify-content:center;z-index:8}.whatsapp-float svg{width:21px;height:21px}.whatsapp-float span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.site-footer{padding-bottom:calc(104px + env(safe-area-inset-bottom))}}
 body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
+
+
+/* Branded social icon links in the NEXSORA footer. */
+.footer-socials{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  max-width:1240px;
+  margin:0 auto;
+  padding:0 0 26px;
+}
+.footer-socials a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:38px;
+  height:38px;
+  border:1px solid rgba(163,177,168,.42);
+  border-radius:50%;
+  color:#F5F2EB;
+  text-decoration:none;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+.footer-socials a:hover{
+  color:#14261C;
+  background:#A3B1A8;
+  border-color:#A3B1A8;
+  transform:translateY(-2px);
+}
+.footer-socials a:focus-visible{
+  outline:2px solid #F5F2EB;
+  outline-offset:3px;
+}
+.footer-socials svg{display:block;width:18px;height:18px}
+@media(max-width:760px){
+  .footer-socials{gap:11px;padding:0 0 24px}
+  .footer-socials a{width:40px;height:40px}
+}
+
+/* Product media and quantity controls — retain NEXSORA's existing visual language. */
+.product-detail-image{position:relative;overflow:hidden;touch-action:pan-y}
+.product-gallery-main-image,.product-gallery-video{display:block;width:100%;height:100%;min-height:320px;object-fit:cover}
+.product-gallery-video{background:#14261C}
+.product-gallery-thumbnails{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:thin}
+.product-gallery-thumbnail{flex:0 0 66px;width:66px;height:66px;padding:0;border:1px solid var(--line);background:transparent;cursor:pointer;overflow:hidden}
+.product-gallery-thumbnail[aria-pressed="true"]{border:2px solid #14261C}
+.product-gallery-video-thumbnail{display:flex;align-items:center;justify-content:center;background:#14261C;color:#F5F2EB;font-size:22px}
+.product-gallery-video-thumbnail[aria-pressed="true"]{outline:2px solid #14261C;outline-offset:2px}
+.product-gallery-nav{position:absolute;z-index:3;top:42%;width:40px;height:40px;border:1px solid rgba(245,242,235,.75);border-radius:50%;background:rgba(20,38,28,.78);color:#F5F2EB;font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.product-gallery-nav-previous{left:12px}
+.product-gallery-nav-next{right:12px}
+.product-gallery-position{position:absolute;z-index:3;right:12px;bottom:86px;padding:5px 9px;border-radius:20px;background:rgba(20,38,28,.78);color:#F5F2EB;font-size:11px;pointer-events:none}
+.product-gallery-nav:focus-visible{outline:2px solid #F5F2EB;outline-offset:3px}
+
+.product-gallery-thumbnail img{width:100%;height:100%;object-fit:cover}
+.product-quantity-control{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0 14px}
+.product-quantity-control>label{font-size:11px;color:#686c63}
+.product-quantity-stepper{display:inline-flex;align-items:center;border:1px solid var(--line);min-height:42px;background:#fff}
+.product-quantity-stepper button{width:42px;height:40px;border:0;background:transparent;color:#26332d;font:500 19px var(--sans);cursor:pointer}
+.product-quantity-stepper input{width:42px;height:40px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:center;font:500 13px var(--sans);background:transparent;color:var(--ink);appearance:textfield}
+.product-quantity-stepper input::-webkit-inner-spin-button,.product-quantity-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+.product-quantity-stepper button:focus-visible,.product-quantity-stepper input:focus-visible,.product-gallery-thumbnail:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){.product-gallery-main-image,.product-gallery-video{min-height:260px}.product-gallery-thumbnail{flex-basis:58px;width:58px;height:58px}}
+
+/* The gallery's display rule must not override the native hidden state.
+   This is essential when a product video ends and the image gallery returns. */
+.product-gallery-main-image[hidden],
+.product-gallery-video[hidden]{display:none!important}
