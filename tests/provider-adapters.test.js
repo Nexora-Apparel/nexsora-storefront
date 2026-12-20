@@ -299,3 +299,41 @@ test("Flutterwave v4 verification rejects missing credentials and malformed char
     transactionId: "chg_Abc12345", expectedAmountMinor: 1999, expectedCurrency: "USD"
   }, { ...baseEnv, FLW_API_VERSION: "v4" }), /credentials are not configured/);
 });
+
+test("Paystack live key is used only when explicitly selected", async () => {
+  const originalFetch = global.fetch;
+  let authorization;
+  global.fetch = async (url, options) => {
+    authorization = options.headers.Authorization;
+    return Response.json({ status: true, data: { authorization_url: "https://checkout.paystack.com/live-test" } });
+  };
+  try {
+    await initializePayment({
+      provider: "paystack", currency: "NGN", amountMinor: 125000,
+      email: "buyer@example.com", reference: "nxp-live-12345678", callbackUrl
+    }, { ...baseEnv, PAYSTACK_LIVE_SECRET_KEY: "sk_live_unit", PAYSTACK_USE_LIVE_KEY: "true" });
+    assert.equal(authorization, "Bearer sk_live_unit");
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Paystack live-key switch fails closed instead of falling back to the test key", async () => {
+  const originalFetch = global.fetch;
+  let networkCalled = false;
+  global.fetch = async () => { networkCalled = true; throw new Error("unexpected network request"); };
+  try {
+    await assert.rejects(() => initializePayment({
+      provider: "paystack", currency: "NGN", amountMinor: 125000,
+      email: "buyer@example.com", reference: "nxp-live-missing-123", callbackUrl
+    }, { ...baseEnv, PAYSTACK_USE_LIVE_KEY: "true", PAYSTACK_LIVE_SECRET_KEY: "" }), /credentials are not configured/);
+    assert.equal(networkCalled, false);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Paystack webhook fallback uses the explicitly selected credential set", () => {
+  const raw = Buffer.from('{"event":"charge.success"}');
+  const liveSecret = "sk_live_webhook_unit";
+  const signature = createHmac("sha512", liveSecret).update(raw).digest("hex");
+  const env = { ...baseEnv, PAYSTACK_USE_LIVE_KEY: "true", PAYSTACK_LIVE_SECRET_KEY: liveSecret };
+  assert.equal(verifyPaystackWebhook(raw, signature, env), true);
+  assert.equal(verifyPaystackWebhook(raw, createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(raw).digest("hex"), env), false);
+});
