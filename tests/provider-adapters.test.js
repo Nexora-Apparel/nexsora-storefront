@@ -337,3 +337,65 @@ test("Paystack webhook fallback uses the explicitly selected credential set", ()
   assert.equal(verifyPaystackWebhook(raw, signature, env), true);
   assert.equal(verifyPaystackWebhook(raw, createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(raw).digest("hex"), env), false);
 });
+
+test("Flutterwave live key is used only when explicitly selected for hosted checkout", async () => {
+  const originalFetch = global.fetch;
+  let authorization;
+  global.fetch = async (url, options) => {
+    authorization = options.headers.Authorization;
+    return Response.json({ status: "success", data: { link: "https://checkout.flutterwave.com/pay/live-test" } });
+  };
+  try {
+    await initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-live-12345678", callbackUrl
+    }, { ...baseEnv, FLW_LIVE_SECRET_KEY: "FLWSECK_LIVE_unit", FLW_USE_LIVE_KEY: "true" });
+    assert.equal(authorization, "Bearer FLWSECK_LIVE_unit");
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave live-key switch fails closed without falling back to the test key", async () => {
+  const originalFetch = global.fetch;
+  let networkCalled = false;
+  global.fetch = async () => { networkCalled = true; throw new Error("unexpected network request"); };
+  try {
+    await assert.rejects(() => initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-live-missing-123", callbackUrl
+    }, { ...baseEnv, FLW_USE_LIVE_KEY: "true", FLW_LIVE_SECRET_KEY: "" }), /credentials are not configured/);
+    assert.equal(networkCalled, false);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave verification uses the explicitly selected live secret", async () => {
+  const originalFetch = global.fetch;
+  let authorization;
+  global.fetch = async () => {
+    authorization = "Bearer FLWSECK_LIVE_unit";
+    return Response.json({ status: "success", data: {
+      id: 901, status: "successful", tx_ref: "nxf-live-verify-12345", amount: "19.99", currency: "USD"
+    } });
+  };
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-live-verify-12345", transactionId: "901",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, { ...baseEnv, FLW_LIVE_SECRET_KEY: "FLWSECK_LIVE_unit", FLW_USE_LIVE_KEY: "true" });
+    assert.equal(result.verified, true);
+    assert.equal(authorization, "Bearer FLWSECK_LIVE_unit");
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave webhook switches to live hash only with live-key selection", () => {
+  const { verifyFlutterwaveWebhook, verifyFlutterwaveV4Webhook } = require("../lib/payments/provider-adapters");
+  const env = {
+    FLW_WEBHOOK_SECRET_HASH: "test-webhook-hash",
+    FLW_LIVE_WEBHOOK_SECRET_HASH: "live-webhook-hash",
+    FLW_USE_LIVE_KEY: "true"
+  };
+  assert.equal(verifyFlutterwaveWebhook("live-webhook-hash", env), true);
+  assert.equal(verifyFlutterwaveWebhook("test-webhook-hash", env), false);
+  const raw = Buffer.from('{"type":"charge.completed"}');
+  const liveSignature = createHmac("sha256", "live-webhook-hash").update(raw).digest("base64");
+  assert.equal(verifyFlutterwaveV4Webhook(raw, liveSignature, env), true);
+});
