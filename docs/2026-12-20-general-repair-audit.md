@@ -84,3 +84,13 @@ No Production migrations, DML, mapping approvals, product publication changes, p
 - Re-queried freight for CN→US, 220g, BATTERY + HAVE_MAGNETISM. Persisted YunExpress Sensitive at USD 9.05 and 4–7 days as the selected recommended quote, expiring 24 hours after capture. Live CJPacket SP Sensitive was also available at USD 7.37 / 7–13 days.
 - Preview read-only eligibility query passes all current preflight conditions, including supplier cost, fresh inventory and unexpired destination quote. Mapping remains pending because authenticated owner approval has not been run.
 - No Production writes, supplier orders, supplier drafts, or payments. Checkout remains disabled.
+
+
+## 2026-12-20 — Preview runtime and PostgreSQL migration CI verification
+
+- Preview route smoke test: `/admin/` HTTP 200; unauthenticated `/api/admin/auth/session` HTTP 401; `/api/admin/auth/setup-status` HTTP 200 with initialized=true; approval route GET returns 405 with POST allowed.
+- Preview `/api/products` returns six active records from the isolated Preview environment only. Preview checkout status remains fail-closed: enabled=false, orderCreationReady=false, checkoutReady=false, canSubmitOrder=false.
+- Changed the migration CI push condition to include `feat/nexsora-manager-host-runtime`; this ensures branch pushes execute the PostgreSQL rehearsal instead of skipping it.
+- GitHub Actions run `50665955905` on commit `e989485b1d28cd9f2e5c674d0e02c3db53e55fca`: syntax/test job passed; PostgreSQL 18 migration rehearsal for migrations 0001–0026 passed. Both job conclusions are success.
+- Authenticated owner approval remains a manual authenticated-session gate. No mapping approval mutation performed.
+- Storefront Vercel build-rate-limit failure remains unresolved. Production remains untouched; no supplier order/draft/payment; checkout disabled.
