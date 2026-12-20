@@ -10,6 +10,7 @@ on:
       - feat/nexsora-product-media-quantity-cj-visual-search
       - fix/cj-global-qps-and-media-storage
       - feat/cj-api-store-product-connection
+      - feat/nexsora-manager-host-runtime
   pull_request:
     branches:
       - development/storefront-build
