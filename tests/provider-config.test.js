@@ -83,3 +83,15 @@ test("Paystack live credentials are selected only behind the explicit live-key s
   assert.equal(getProviderAvailability({ ...base, PAYSTACK_USE_LIVE_KEY: "true" })[0].enabled, true);
   assert.equal(getProviderAvailability({ ...base, PAYSTACK_USE_LIVE_KEY: "true", PAYSTACK_LIVE_SECRET_KEY: "" })[0].enabled, false);
 });
+
+test("Flutterwave live credentials require the explicit live-key switch and fail closed without a live secret", () => {
+  const base = {
+    NEXSORA_CHECKOUT_READY: "true",
+    FLW_SECRET_KEY: "FLWSECK_TEST_unit",
+    FLW_LIVE_SECRET_KEY: "FLWSECK_LIVE_unit",
+    FLUTTERWAVE_USD_ENABLED: "true"
+  };
+  assert.equal(getProviderAvailability(base)[1].enabled, true);
+  assert.equal(getProviderAvailability({ ...base, FLW_USE_LIVE_KEY: "true" })[1].enabled, true);
+  assert.equal(getProviderAvailability({ ...base, FLW_USE_LIVE_KEY: "true", FLW_LIVE_SECRET_KEY: "" })[1].enabled, false);
+});
