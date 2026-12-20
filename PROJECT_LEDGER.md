@@ -1519,3 +1519,18 @@ Updated: 2026-12-11
 - Payment lifecycle unit coverage includes hosted checkout initialization, exact transaction verification, amount/currency/reference matching, webhook signature validation, duplicate idempotency, provider mismatch rejection, and fail-closed live-key selection. These tests are mocked CI tests, not real provider sandbox card transactions.
 - Production and Preview checkout/order gates and currency flags remain false. Production `FLW_SECRET_KEY` exists but is protected; Preview has `FLW_SECRET_KEY` and `FLW_WEBHOOK_SECRET_HASH`. No Flutterwave live key or live webhook hash has been added. The user must add `FLW_LIVE_SECRET_KEY` and `FLW_LIVE_WEBHOOK_SECRET_HASH` as protected Production variables once issued by Flutterwave; keep `FLW_USE_LIVE_KEY=false` until launch.
 - Remaining release work: authenticated Store Manager product-list verification; provider account eligibility and currency/settlement confirmation; safe Preview-only sandbox payment run with verified test credentials; verify test webhook delivery and duplicate handling; verify domain and `www` redirect after cache propagation; only then consider opening checkout gates. Never activate live payment keys before launch approval.
+
+
+## 2026-12-20 — Isolated Preview payment sandbox provisioned
+
+- Created branch-scoped Preview environment variables for `fix/paystack-live-key-staging-switch`; no Production variables were enabled or overwritten.
+- Preview `DATABASE_URL` is pinned to Neon sandbox branch `br-odd-violet-awjrhy0d` (the seeded `preview-sandbox-checkout` branch). The privileged connection string remains a protected Vercel secret and was not written to the repository or output.
+- Preview-only gates are true for checkout and order creation. Paystack NGN and Flutterwave USD are enabled only on this Preview branch. Flutterwave NGN remains disabled so Nigerian payments use Paystack. Both `PAYSTACK_USE_LIVE_KEY` and `FLW_USE_LIVE_KEY` are explicitly false on Preview.
+- Preview callback URL is the monolithic API endpoint `/api/payment-return`; a GET without a reference returns the expected HTTP 400 `payment_reference_required`, confirming the route and database connection are reachable. Do not use `/payment/callback` (that page does not exist).
+- Mirrored the six published Production product prices, compare-at values, and parent stock statuses into the seeded Preview database for accurate payment tests. Variants and images were preserved; changes are audit logged as `preview_catalogue_sync`.
+- Fresh Git-backed Preview deployment `dpl_BBEc3GYt8MCNtXLULSpWQxQb4bpe` is READY. Its checkout-status API reports Paystack NGN and Flutterwave USD available; the product API returns six products and the garment steamer at USD 29.99. The branch Preview alias is `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app`.
+- Test-mode webhook endpoints for the isolated Preview are:
+  - `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app/api/webhooks/paystack`
+  - `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app/api/webhooks/flutterwave`
+- The existing Preview Paystack and Flutterwave secret/hash entries remain protected and were not decrypted. No sandbox card transaction has yet been initiated; the remaining manual test is one successful Paystack NGN test payment and one Flutterwave USD test payment, with matching test-mode webhook delivery and callback verification. Do not point live-mode provider webhooks at this Preview endpoint.
+- Production remains unchanged by this sandbox setup: apex domain is on the verified Production deployment; Production checkout/order gates remain false; both live-key switches remain false.
