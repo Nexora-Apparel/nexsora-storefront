@@ -74,3 +74,13 @@ No Production migrations, DML, mapping approvals, product publication changes, p
 - Added the feature branch to the workflow's push trigger. GitHub check run for commit `a06a6bd3a090022ee7ef8e0b19d0b337446882e0` is queued for syntax/test validation; PostgreSQL migration job was skipped by workflow conditions. No passing result is claimed yet.
 - Vercel Preview deployment attempt for the updated branch was rejected by `api-deployments-free-per-day` with retry-after 86400 seconds. The earlier READY Preview predates this policy correction. No Production deployment or mutation was made.
 - No supplier order, order draft or payment was created; checkout remains disabled.
+
+
+## 2026-12-20 — Preview deployment and live CJ refresh follow-up
+
+- Verified Store Manager Preview deployment `dpl_bsXb5iwsQ6tuSuE7NaJzuGeJQTgw` READY at commit `5098363a2178d8045eee119d6f5c9e7a7cc853b8`; build logs show successful completion. Preview `/admin/` returned HTTP 200.
+- GitHub Actions source validation run `50659766441` completed successfully. Manager Vercel status is success; Storefront Vercel status remains failed due to the account build-rate limit.
+- Re-queried exact CJ variant `2509290831161602000`: CJ warehouse 0, factory 5,576, total 5,576 (CN). Persisted the fresh inventory snapshot into Preview only.
+- Re-queried freight for CN→US, 220g, BATTERY + HAVE_MAGNETISM. Persisted YunExpress Sensitive at USD 9.05 and 4–7 days as the selected recommended quote, expiring 24 hours after capture. Live CJPacket SP Sensitive was also available at USD 7.37 / 7–13 days.
+- Preview read-only eligibility query passes all current preflight conditions, including supplier cost, fresh inventory and unexpired destination quote. Mapping remains pending because authenticated owner approval has not been run.
+- No Production writes, supplier orders, supplier drafts, or payments. Checkout remains disabled.
