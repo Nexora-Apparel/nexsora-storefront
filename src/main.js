@@ -69,13 +69,60 @@ async function loadHomepageMedia() {
     for (const [id, url, alt, parentSelector] of slots) {
       const image = document.getElementById(id);
       if (!image || !url || !/^https:\/\//i.test(url)) continue;
-      image.src = url;
       image.alt = alt || "";
-      image.hidden = false;
-      document.querySelector(parentSelector)?.classList.add("has-photo");
+      image.onload = () => {
+        image.hidden = false;
+        document.querySelector(parentSelector)?.classList.add("has-photo");
+      };
+      image.onerror = () => {
+        image.hidden = true;
+        image.removeAttribute("src");
+        document.querySelector(parentSelector)?.classList.remove("has-photo");
+      };
+      image.src = url;
     }
   } catch {
     // Keep the built-in art direction if homepage media is unavailable.
   }
 }
 loadHomepageMedia();
+
+
+/* The homepage product rail is driven only by owner-published, owner-featured catalogue records. */
+async function loadFeaturedProducts() {
+  const section = document.querySelector("#featured-products");
+  const grid = document.querySelector("#featured-product-grid");
+  if (!section || !grid) return;
+  try {
+    const response = await fetch("/api/products", { headers: { Accept: "application/json" }, cache: "no-store" });
+    if (!response.ok) throw new Error("catalogue_unavailable");
+    const data = await response.json();
+    const products = Array.isArray(data.products) ? data.products.filter(product => product.featured === true && product.active !== false) : [];
+    grid.replaceChildren();
+    for (const product of products) {
+      if (!product.slug || !product.image) continue;
+      const card = document.createElement("a");
+      card.className = "featured-product-card";
+      card.href = "/product/?slug=" + encodeURIComponent(product.slug);
+      const image = document.createElement("img");
+      image.src = product.image;
+      image.alt = product.imageAlt || product.name || "NEXSORA product";
+      image.loading = "lazy";
+      image.onerror = () => card.remove();
+      const details = document.createElement("div");
+      details.className = "featured-product-details";
+      const name = document.createElement("h3");
+      name.textContent = product.name || "";
+      const price = document.createElement("p");
+      const amount = Number(product.priceUsdCents);
+      price.textContent = Number.isFinite(amount) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount / 100) : "";
+      details.append(name, price);
+      card.append(image, details);
+      grid.append(card);
+    }
+    section.hidden = grid.children.length === 0;
+  } catch {
+    section.hidden = true;
+  }
+}
+loadFeaturedProducts();
