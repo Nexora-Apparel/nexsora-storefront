@@ -1505,3 +1505,35 @@ Updated: 2026-12-11
 - Production checkout and order-creation flags remain `false`; Paystack NGN and Flutterwave USD/NGN flags remain `false`. The diagnostic flag and sensitive token are configured, but the authenticated runtime probe has not yet been executed. Production DATABASE_URL is integration-managed and its decrypted value is not available through the current connector response.
 - No Production DDL/DML, catalogue transfer, owner provisioning, payment activation, domain cutover, or promotion occurred. The user's current engineering Preview branch and its storefront/admin URLs remain untouched.
 - Next step: after Vercel's free daily deployment limit resets, deploy the current `main` commit as a Production candidate. Execute the protected `SELECT 1` identity diagnostic and proceed only if the runtime endpoint matches `ep-polished-night-aw8loktb`. Then disable/remove the temporary diagnostic variables and redeploy; only after that run Production migrations 0005–0015, verify catalogue/admin state, and complete end-to-end checks. Keep payment gates disabled and custom-domain cutover last.
+
+
+## Stage: Production pricing correction and payment credential review
+
+Updated: 2026-12-20
+
+### Owner-authorized production price correction
+- Updated the production `products` record used by Store Manager for Portable Mini Garment Steamer (ID `ceb8407e-7ab6-448b-a90d-04934ee26fb9`).
+- Previous price: USD 15.99. New price: USD 29.99.
+- Removed the obsolete compare-at price of USD 19.99 because it was below the new selling price.
+- Verified supplier cost: USD 4.71; current US-to-US USPS+ quote: USD 10.29; estimated delivery 3–7 days.
+- Gross contribution at the new price with free shipping: USD 14.99 before payment fees and other operating costs.
+- Product remains draft and is not published. The change was confirmed by a production database RETURNING read and recorded in `audit_events` as `product_price_adjusted`.
+
+### Pricing review of other drafts
+- Water dispenser pump remains USD 29.99. Current China-to-US freight is USD 8.25 (7–13 days) on the cheapest quote, plus USD 4.09 supplier cost. Factory stock only; no price change made pending a confirmed fulfilment policy and warehouse stock.
+- Oil dispenser remains USD 27.99. Supplier mapping remains pending, has multiple variant costs, and freight varies by variant; no price change made until the selected variant is approved.
+- Motion-sensor light, makeup brush cleaner, and heatless curling set remain unchanged because current verified freight and/or approved supplier mappings are missing.
+- Do not infer publish readiness from supplier factory inventory. No additional products were published.
+
+### Payment credential handling
+- Owner supplied Paystack live keys and a Flutterwave public key in chat. The Paystack secret is considered exposed and must be rotated before production use; do not copy it into source control, logs, or another chat.
+- Existing production provider environment variables were inspected by key/target metadata; no payment environment values were exposed in the ledger.
+- Existing integration is Paystack NGN plus Flutterwave v3 Standard. Flutterwave v4 has partial authentication/verification scaffolding, but checkout initiation explicitly rejects v4. Keep v3 until a separately tested v4 migration is complete.
+- Checkout/order-creation release gates remain closed. No live charges, orders, supplier purchases, or deployments were initiated.
+
+### Remaining launch blockers
+1. Rotate the exposed Paystack secret in Paystack and add the replacement directly to Vercel encrypted Production environment variables.
+2. Verify merchant permissions and settlement destinations for Paystack NGN and Flutterwave USD.
+3. Refresh freight quotes and complete supplier mapping approvals for the remaining draft products.
+4. Verify commercial image rights for all launch product images; current production image metadata has no rights-verification timestamps.
+5. Complete product/order/payment lifecycle tests with checkout disabled, then validate the approved Preview deployment before any production cutover.
