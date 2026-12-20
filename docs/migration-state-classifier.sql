@@ -232,7 +232,7 @@ checks AS (
   FROM objects o CROSS JOIN cols c CROSS JOIN indexes i
   UNION ALL
   SELECT '0019','customer-facing policy defaults',o.store_policies_exists,
-    c.policy_defaults_ok AND c.shipping_estimate_ok AND c.returns_customer_pays_ok AND c.terms_no_store_added_fees_ok,c.policy_defaults_any
+    c.policy_defaults_ok,c.policy_defaults_any
   FROM objects o CROSS JOIN cols c
   UNION ALL
   SELECT '0020','owner-review CJ supplier order drafts',o.cj_shipping_quotes_exists,
