@@ -57,4 +57,5 @@ test("CJ approval SQL explicitly casts every parameter used in the atomic approv
   assert.match(transaction, /\$\{productId\}::uuid/);
   assert.match(transaction, /\$\{destination\}::text/);
   assert.match(transaction, /\$\{admin\.id\}::uuid/);
+  assert.doesNotMatch(transaction, /::text::text/);
 });
