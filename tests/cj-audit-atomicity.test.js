@@ -48,3 +48,13 @@ test("CJ mapping approval explicitly types JSONB metadata parameters", () => {
   const approval = handlers.find(x => x.file.endsWith("mapping-approval.js")).source;
   assert.ok(approval.includes("'destination_country', ${destination}::text"));
 });
+
+
+test("CJ approval SQL explicitly casts every parameter used in the atomic approval statement", () => {
+  const approval = handlers.find(x => x.file.endsWith("mapping-approval.js")).source;
+  const transaction = approval.split('stage = "approval_and_audit_transaction";')[1] || "";
+  assert.match(transaction, /\$\{mappingId\}::uuid/);
+  assert.match(transaction, /\$\{productId\}::uuid/);
+  assert.match(transaction, /\$\{destination\}::text/);
+  assert.match(transaction, /\$\{admin\.id\}::uuid/);
+});
