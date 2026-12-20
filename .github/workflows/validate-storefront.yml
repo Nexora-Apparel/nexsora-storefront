@@ -92,7 +92,7 @@ jobs:
 
   migration-postgres:
     if: |
-      (github.event_name == 'push' && (github.ref == 'refs/heads/development/storefront-build' || github.ref == 'refs/heads/feat/nexsora-product-media-quantity-cj-visual-search' || github.ref == 'refs/heads/fix/cj-global-qps-and-media-storage')) ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/development/storefront-build' || github.ref == 'refs/heads/feat/nexsora-product-media-quantity-cj-visual-search' || github.ref == 'refs/heads/fix/cj-global-qps-and-media-storage' || github.ref == 'refs/heads/feat/nexsora-manager-host-runtime')) ||
       (github.event_name == 'pull_request' && (github.base_ref == 'development/storefront-build' || github.base_ref == 'main' || github.base_ref == 'feat/nexsora-manager-host-runtime' || startsWith(github.base_ref, 'release/')))
     runs-on: ubuntu-latest
     services:
