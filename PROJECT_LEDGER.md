@@ -1576,3 +1576,31 @@ Updated: 2026-12-11
 ### Remaining owner-session verification
 - Authenticated Store Manager edits, media upload/deletion, CJ live catalogue search and mapping approval still require an owner browser session.
 - Actual Paystack and Flutterwave sandbox transactions and webhook reconciliation remain outstanding. Production payments must stay disabled until those tests and the live provider credential checks are complete.
+
+
+## 2026-12-20 — Featured catalogue release and production verification
+
+### Homepage integration
+- PR #33, "Connect homepage featured products to Store Manager catalogue", passed GitHub Actions source validation and the complete Node.js test suite; its PostgreSQL 18 rehearsal also passed migrations 0001–0024.
+- The PR adds a responsive homepage featured-products section populated from the public `/api/products` catalogue. It renders only owner-featured, published products and reads their slugs, names, prices and images from the existing database-backed API. No product records or prices are hardcoded into the rail.
+- Homepage media loading now reveals saved images only after successful image load; failed image URLs restore the existing decorative fallback.
+- User explicitly deferred announcement, hero-copy, collection-copy and editorial-section editors. No such editors were added; static copy/layout remains as before.
+- PR #33 Preview deployment `dpl_2ETm4UpJG6D2khY464ULJxowXDrL` reached READY on commit `f39e340cf1c186aad3c55357c387e13a45358c66`. Preview homepage and API checks returned HTTP 200; catalogue API returned six published products, all six owner-featured.
+- PR #33 was squash-merged to `main` at `936dd2639ca209bdd5b817588d417eb598e5225d`.
+
+### Production deployment and domain
+- Storefront Production deployment `dpl_HzYMPKBA2XhbQ469DpLRSL2rBzqW` reached READY on merge commit `936dd2639ca209bdd5b817588d417eb598e5225d`.
+- Store Manager Production deployment `dpl_2cS2ELREX11pPCeCmg5Uvugpf5cB` reached READY on the same commit.
+- Reassigned apex alias `shopnexsora.store` to the new READY storefront deployment after confirming the domain still served the prior homepage version. The previous deployment was `dpl_H5s6qimKXm1aE97HZFwxMWyPMehf`.
+- Verified the canonical apex homepage returns HTTP 200 and includes the featured-products section. `www.shopnexsora.store` returns HTTP 308 to the apex.
+- Verified HTTP 200 on Production: `/`, `/shop/`, `/cart/`, `/product/?slug=portable-mini-garment-steamer`, `/faq/`, `/policies/`, `/track-order/`, `/admin/`, `/api/products`, `/api/homepage-content`, and `/api/checkout-status`.
+- Production `/api/products` returns six products, all six currently featured. `/api/homepage-content` returns all three saved collection image URLs; the hero image URL is empty, so the existing decorative hero fallback remains in use.
+- Unauthenticated `/api/admin/products` returns HTTP 401 as expected. Store Manager root and `/admin/` return HTTP 200; its unauthenticated admin products API returns HTTP 401.
+- Production checkout status remains fail-closed: `enabled=false`, `orderCreationReady=false`, `canSubmitOrder=false`. Production Neon currently has zero orders and zero payment attempts.
+
+### Payment sandbox verification
+- Read-only checks on Preview Neon branch `br-odd-violet-awjrhy0d` found five orders and five payment attempts.
+- Four payment attempts are marked successful and have non-null `verified_at`: two Paystack NGN and two Flutterwave USD. One Flutterwave USD attempt remains initiated/unverified.
+- The Preview checkout status endpoint reports Paystack NGN and Flutterwave USD enabled on the isolated Preview only. Both live-key selection switches remain false there.
+- This verifies recorded provider transaction verification in the Preview database; it does not independently prove provider-dashboard webhook delivery for every attempt.
+- No Production payment has been initiated. Production checkout and order creation remain disabled. Live payment activation remains blocked on owner/provider live-credential and approval checks, plus final live-mode verification.
