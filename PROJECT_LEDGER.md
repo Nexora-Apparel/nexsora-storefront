@@ -1534,3 +1534,45 @@ Updated: 2026-12-11
   - `https://nexsora-storefront-git-fix-paystack-live-958256-nexora-apparel.vercel.app/api/webhooks/flutterwave`
 - The existing Preview Paystack and Flutterwave secret/hash entries remain protected and were not decrypted. No sandbox card transaction has yet been initiated; the remaining manual test is one successful Paystack NGN test payment and one Flutterwave USD test payment, with matching test-mode webhook delivery and callback verification. Do not point live-mode provider webhooks at this Preview endpoint.
 - Production remains unchanged by this sandbox setup: apex domain is on the verified Production deployment; Production checkout/order gates remain false; both live-key switches remain false.
+
+
+## Complete storefront release — 20 December 2026
+
+### Source integration
+- PR #23 was retargeted to `main`, reconciled with the Production payment credential safeguards, validated, and squash-merged.
+- Merge commit: `c922e3322117351da1d493b37faf0440c73e93b3`.
+- Follow-up production copy corrections were committed to `main`; latest verified release source at the time of cutover: `f921761a989665e37924845b039f21af5b018822`.
+- GitHub Actions run 1292 (push) and 1293 (pull request) passed. Run 1294 also passed the full Node.js suite and PostgreSQL 18 rehearsal for migrations 0001–0024.
+- The migration-state classifier was corrected to verify the presence and publication state of the five owner-managed policy records without requiring their body text to match template wording. Existing owner-approved policy copy was not overwritten.
+- Migrations 0005–0024 classify as applied and verified on both Production Neon branch `br-sparkling-scene-aw9rrrrt` and Preview Neon branch `br-odd-violet-awjrhy0d`.
+
+### Included storefront and Store Manager capabilities
+- Customer product quantity selection and cart integration.
+- Product photo galleries, video playback and touch/pointer swipe navigation.
+- Owner-managed multi-image upload, primary-image selection, image deletion with durable cleanup queue, and optional product video upload.
+- CJ catalogue search with supplier imagery fallback, owner-reviewed product preparation, variant mapping approval, inventory refresh, destination-specific shipping quotes, and order-level freight quote support.
+- Support/contact message submission and owner-facing support inbox.
+- Existing monolithic API and Store Manager architecture retained; no separate manager service was introduced.
+- CJ catalogue API key is available to Production and Preview as a protected environment variable. CJ catalogue search remains read-only; no automatic product import, publication or supplier ordering was enabled.
+- Production Blob storage token remains configured for owner-managed media operations.
+
+### Production data alignment
+- Production catalogue contains six published products; current product prices, variants, stock states and existing images were preserved.
+- Three product-video metadata records from the approved Preview release were copied to the matching Production products (makeup brush cleaner, water dispenser pump and mini garment steamer). Existing public Blob URLs were retained.
+- Product video records were inserted only where no Production record existed; no existing Production video row was overwritten.
+- Existing owner-managed policy content was preserved.
+- Checkout and order creation remain disabled in Production. Paystack and Flutterwave provider switches remain false; both live-key switches remain false. No live charge or supplier order was made.
+
+### Production deployment and domain cutover
+- Production deployment: `dpl_H5s6qimKXm1aE97HZFwxMWyPMehf`, source commit `f921761a989665e37924845b039f21af5b018822`, READY.
+- `shopnexsora.store` was reassigned to that verified Production deployment.
+- `www.shopnexsora.store` retains its 308 redirect to the apex domain.
+- Verified HTTP 200: homepage, shop, cart, product detail, FAQ, policies, order tracking, Store Manager shell, public product API and checkout-status API.
+- Verified HTTP 401 for unauthenticated `/api/admin/products`, as expected.
+- Verified public product API returns all six published products and now exposes the three product demonstration video URLs.
+- Verified checkout-status reports disabled; no payment flow was activated.
+- Canonical Store Manager Production URL: `https://nexsora-store-manager.vercel.app/`. Its latest main-branch Production deployment is READY; root and `/admin/` return HTTP 200, while protected product API returns HTTP 401 without an owner session.
+
+### Remaining owner-session verification
+- Authenticated Store Manager edits, media upload/deletion, CJ live catalogue search and mapping approval still require an owner browser session.
+- Actual Paystack and Flutterwave sandbox transactions and webhook reconciliation remain outstanding. Production payments must stay disabled until those tests and the live provider credential checks are complete.
