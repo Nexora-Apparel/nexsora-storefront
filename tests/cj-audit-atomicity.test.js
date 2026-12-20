@@ -59,3 +59,10 @@ test("CJ approval SQL explicitly casts every parameter used in the atomic approv
   assert.match(transaction, /\$\{admin\.id\}::uuid/);
   assert.doesNotMatch(transaction, /::text::text/);
 });
+
+test("CJ mapping approval requires dispatchable CJ warehouse stock, not factory stock", () => {
+  const approval = handlers.find(x => x.file.endsWith("mapping-approval.js")).source;
+  assert.match(approval, /const available = Number\(mapping\.supplier_cj_stock_quantity \|\| 0\)/);
+  assert.match(approval, /COALESCE\(supplier_cj_stock_quantity, 0\) > 0/);
+  assert.doesNotMatch(approval, /COALESCE\(supplier_cj_stock_quantity, 0\)\s*\+\s*COALESCE\(supplier_factory_stock_quantity, 0\) > 0/);
+});
