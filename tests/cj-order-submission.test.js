@@ -43,3 +43,15 @@ test("a first-time paid order draft starts eligible for a single atomic submissi
  assert.match(submissionSource,/VALUES\(\$1,\$2,\$3,\$4::jsonb,'pending_review',NULL\) ON CONFLICT\(order_id\) DO NOTHING/);
  assert.match(submissionSource,/WHERE id=\$2 AND status IN \('pending_review','cj_created'\)/);
 });
+
+test("supplier submission checks CJ addSuccessOrders and reconciles missing add-cart acknowledgements",()=>{
+ assert.match(submissionSource,/addSuccessOrders/);
+ assert.match(submissionSource,/readCJOrderState\(\{orderId:cjOrderId,orderNumber:order\.order_number,readRequest\}\)/);
+ assert.match(submissionSource,/cj_add_cart_not_confirmed/);
+});
+
+test("supplier submission recovers a lost cart-confirm response only from verified UNPAID order detail",()=>{
+ assert.match(submissionSource,/remoteAfterConfirm\.orderStatus\|\|""\)\.toUpperCase\(\)==="UNPAID"/);
+ assert.match(submissionSource,/remoteAfterConfirm\.cjOrderId/);
+ assert.match(submissionSource,/cj_cart_confirmation_not_confirmed/);
+});
