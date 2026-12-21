@@ -38,3 +38,8 @@ test("stale submitting CJ mutations require reconciliation and cannot be reclaim
  assert.match(submissionSource,/if \(existing\.status==="submitting"\) \{[\s\S]*status:"manual_review_required"/);
  assert.doesNotMatch(submissionSource,/cj_last_attempt_at<now\(\)-interval '5 minutes'/);
 });
+
+test("a first-time paid order draft starts eligible for a single atomic submission claim",()=>{
+ assert.match(submissionSource,/VALUES\(\$1,\$2,\$3,\$4::jsonb,'pending_review',NULL\) ON CONFLICT\(order_id\) DO NOTHING/);
+ assert.match(submissionSource,/WHERE id=\$2 AND status IN \('pending_review','cj_created'\)/);
+});
