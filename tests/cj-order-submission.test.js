@@ -24,3 +24,12 @@ test("invalid exact variant is rejected without substitution",()=>{
 test("missing freight method blocks order submission",()=>{
  assert.throws(()=>buildCreateOrderPayload({order,items:[item],freight:{...freight,logistics_name:""}}),/cj_logistics_name_missing/);
 });
+
+const fs=require("node:fs");
+const path=require("node:path");
+const submissionSource=fs.readFileSync(path.join(__dirname,"../lib/cj/order-submission.js"),"utf8");
+test("blocked and cart-confirmation-uncertain CJ submissions cannot be replayed automatically",()=>{
+ assert.match(submissionSource,/status IN \('pending_review','cj_created'\)/);
+ assert.doesNotMatch(submissionSource,/status IN \([^)]*'blocked'/);
+ assert.doesNotMatch(submissionSource,/status IN \([^)]*'cj_in_cart'/);
+});
