@@ -153,7 +153,7 @@ If CJ does not offer a safe sandbox for order mutations, do not use a real custo
 
 - Added admin-authenticated GET route `/api/admin/cj/order-reconciliation?draftId=<uuid>`.
 - The handler reads the local supplier-order draft, then calls CJ's documented `GET /shopping/order/getOrderDetail` endpoint using the saved CJ order ID or the NEXSORA order number as CJ's supported custom order ID.
-- The response classifies `CREATED`, `IN_CART`, `UNPAID`, paid/processing, shipped, delivered, closed/cancelled, explicit not-found, identity mismatch and indeterminate outcomes.
+- The response classifies `CREATED`, `IN_CART`, `UNPAID`, paid/processing, shipped, delivered, closed/cancelled, not-found-or-not-owned, identity mismatch and indeterminate outcomes.
 - This is strictly read-only: it does not update the database, create an order, add/confirm a cart, generate payment, or pay CJ.
 - An explicit CJ not-found response is reported separately from network/provider errors. Even an explicit not-found result does not itself authorize an automatic retry; an operator must review the original request history.
 - CJ order identity is checked against the saved NEXSORA order number when returned by CJ.
