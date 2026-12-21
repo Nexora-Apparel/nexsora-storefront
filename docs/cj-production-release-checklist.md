@@ -159,3 +159,17 @@ If CJ does not offer a safe sandbox for order mutations, do not use a real custo
 - CJ order identity is checked against the saved NEXSORA order number when returned by CJ.
 - The route returns only bounded reconciliation metadata, not the customer's full shipping address or CJ credentials.
 - The release remains blocked until CI passes and Store Manager UI integration plus safe Preview verification are complete.
+
+
+## Production gate discrepancy discovered — 21 December 2026
+
+A read-only Vercel environment audit found a configuration discrepancy that overrides the earlier assumption that production ordering was disabled:
+
+- Storefront Production currently has `NEXSORA_ORDER_CREATION_READY=true`.
+- The current Storefront Production deployment is `dpl_6k1hBBPKm8hcuiC1oD36T7n3DE2T`, READY on `main` commit `c4c5f3d4a51c887ed44e091d187a9f24e16668d2`.
+- That deployed commit imports `submitPaidOrderToCJ` into the verified payment-event handler and invokes it after payment verification when the gate is true.
+- A `CJ_ORDER_API_KEY` variable record exists for Storefront Production; its value has not been decrypted or validated.
+- The Preview `NEXSORA_ORDER_CREATION_READY=true` record is scoped to branch `fix/paystack-live-key-staging-switch`; no `CJ_ORDER_API_KEY` Preview variable record was found in the read-only environment listing.
+- A read-only aggregate query against the recorded Neon Production branch found no rows in `orders` or `cj_supplier_order_drafts` at audit time. This is limited to that branch and does not establish whether a separate runtime database is in use.
+
+**Release consequence:** do not treat production CJ submission as disabled. The gate is currently open in the Vercel Production configuration. Under the owner’s instruction not to alter Production configuration during this release, no environment change was made. Before real customer orders are accepted with automatic CJ submission expected, the owner must resolve this discrepancy and the team must validate the production database binding and CJ order credential. Preview E2E cannot proceed until a valid Preview `CJ_ORDER_API_KEY` is configured through the approved secret-management process. Never copy or expose the Production secret.
