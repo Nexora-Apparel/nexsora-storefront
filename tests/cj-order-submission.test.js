@@ -46,7 +46,7 @@ test("a first-time paid order draft starts eligible for a single atomic submissi
 
 test("supplier submission checks CJ addSuccessOrders and reconciles missing add-cart acknowledgements",()=>{
  assert.match(submissionSource,/addSuccessOrders/);
- assert.match(submissionSource,/readCJOrderState\(\{orderId:cjOrderId,orderNumber:order\.order_number,readRequest\}\)/);
+ assert.match(submissionSource,/readCJOrderState\(\{orderId:cjOrderId,orderNumber:order\.order_number,readRequest:orderRequest\}\)/);
  assert.match(submissionSource,/cj_add_cart_not_confirmed/);
 });
 
