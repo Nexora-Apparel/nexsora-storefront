@@ -99,3 +99,8 @@ test("rejects missing, zero, or unsupported warehouse inventory",()=>{
  assert.equal(selectDispatchOrigin({variantInventories:[{vid:"v1",inventory:[{countryCode:"GB",factoryInventory:4,cjInventory:0}]}]},[{supplier_variant_id:"v1"}]),null);
  assert.equal(selectDispatchOrigin({inventories:[]},[{supplier_variant_id:"v1"}]),null);
 });
+
+test("uses a logistics option confirmed across the currently mapped Nigeria-bound CJ variants",()=>{
+ assert.equal(getNativeConnectionConfig("CN").defaultArea,1);
+ assert.equal(getNativeConnectionConfig("CN").logistics,"CJPacket Postal");
+});
