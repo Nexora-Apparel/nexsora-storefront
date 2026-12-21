@@ -15,6 +15,11 @@ test("CJ access token is cached for the same API key",async()=>{
  assert.equal(await getAccessToken({env:{CJ_API_KEY:"test-key"},fetchImpl}),"token-a");
  assert.equal(calls,1);
 });
+test("CJ access token accepts documented code/result response without success flag",async()=>{
+ clearTokenCache();
+ const fetchImpl=async()=>response({code:200,result:true,data:{accessToken:"documented-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});
+ assert.equal(await getAccessToken({env:{CJ_API_KEY:" test-key "},fetchImpl}),"documented-token");
+});
 test("CJ access token cache is scoped to the API key",async()=>{
  clearTokenCache();let calls=0;
  const fetchImpl=async(url,options)=>{calls++;const key=JSON.parse(options.body).apiKey;return response({success:true,data:{accessToken:"token-"+key,accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});};
