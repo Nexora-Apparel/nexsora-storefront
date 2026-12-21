@@ -74,3 +74,11 @@ The refresh worker currently checks US, GB, DE, AU, CA, FR, IT, NL and BE. CJ ma
 3. Confirm the next scheduled refresh succeeds in production.
 4. Review safe error metadata to distinguish CJ rate limiting, upstream server errors and provider validation failures.
 5. Keep supplier ordering disabled until stock, landed cost, destination freight and the owner's spending policy are independently verified.
+
+## Paid-order automation and ambiguous submission guard — 21 December 2026
+
+- The verified-payment handler invokes CJ submission only after the payment reconciliation service confirms the customer payment, and only when `NEXSORA_ORDER_CREATION_READY=true`.
+- The submission pipeline creates the CJ order, adds and confirms it in the CJ cart, then generates a CJ payable amount. It does not pay CJ.
+- A stale `submitting` record is now treated as ambiguous and returned as `manual_review_required`; elapsed time alone is never permission to replay a CJ create/cart mutation.
+- Production activation remains blocked until the dedicated `CJ_ORDER_API_KEY` and the explicit order-creation gate are safely configured, and CI plus both production deployments are verified.
+- Before activation, confirm destination freight, exact approved variant mappings and stock for each order. Unsupported destinations or incomplete/unmapped order lines must remain blocked for owner fulfilment/review.
