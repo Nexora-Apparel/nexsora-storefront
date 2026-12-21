@@ -987,10 +987,12 @@ cjLoadVariantsButton.addEventListener("click",async()=>{
  if(!identifier){cjLinkStatus("Enter a CJ product ID or product SKU.",true);return;}
  cjLoadVariantsButton.disabled=true;cjLoadVariantsButton.textContent="Loading…";cjSaveMappingButton.disabled=true;cjLoadedDetail=null;cjLoadedVariants=[];cjExistingMappings=[];
  try{
-  const params=new URLSearchParams({countryCode:cjLinkCountry.value});
+  // Load the complete CJ variant catalogue first. countryCode filters out variants
+  // without stock in that warehouse, which prevents valid products from being mapped.
+  const params=new URLSearchParams();
   if(/^\d+$/.test(identifier))params.set("pid",identifier);else params.set("productSku",identifier);
   const data=await request("/api/admin/cj/product?"+params.toString());
-  // countryCode filters CJ variants by their inventory warehouse; use that same country as freight origin.
+  // Keep warehouse selection for the later inventory and freight checks.
   cjLinkOrigin.value=cjLinkCountry.value;
   cjLoadedDetail=data.product||null;
   cjLoadedVariants=Array.isArray(cjLoadedDetail?.variants)?cjLoadedDetail.variants:[];
