@@ -94,6 +94,8 @@ Use a controlled test order and a CJ-supported test/sandbox process if available
 - [ ] Verify unsupported destinations, incomplete addresses, stale stock/quotes, unmapped variants, mixed carts, and Nigeria orders fail safely into owner review/manual fulfilment.
 - [ ] Verify an ambiguous timeout is marked for reconciliation and cannot be automatically replayed.
 - [ ] Verify Store Manager displays enough identifiers and status information for an owner to reconcile without exposing credentials.
+- [ ] Verify the read-only `/api/admin/cj/order-reconciliation` endpoint authenticates admins, queries CJ by the stored CJ order ID or NEXSORA custom order number, checks order identity, and never mutates CJ or local state.
+- [ ] Verify the Store Manager `Check CJ status (read-only)` control displays the returned state and does not expose recipient address details or credentials.
 
 If CJ does not offer a safe sandbox for order mutations, do not use a real customer order or pay CJ to simulate production. Keep production ordering disabled and record the missing verification as a blocker.
 
@@ -138,6 +140,7 @@ If CJ does not offer a safe sandbox for order mutations, do not use a real custo
 - GitHub Actions was functioning; the latest previously inspected run #1328 passed. Re-check after every new commit.
 - The Storefront `CJ_ORDER_API_KEY` variable record was visible in an earlier environment listing, but its value validity was not established.
 - Production `NEXSORA_ORDER_CREATION_READY` was not confirmed enabled and must remain disabled.
+- Read-only reconciliation endpoint and Store Manager status control are implemented on PR #38; fresh CI and Preview verification are still required.
 - No completed end-to-end Preview CJ supplier-order mutation test has been established in the available evidence.
 - Warehouse-origin mismatches remain intentionally unchanged.
 - No automatic CJ payment is permitted.
