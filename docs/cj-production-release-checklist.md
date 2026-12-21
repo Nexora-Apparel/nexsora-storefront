@@ -173,3 +173,13 @@ A read-only Vercel environment audit found a configuration discrepancy that over
 - A read-only aggregate query against the recorded Neon Production branch found no rows in `orders` or `cj_supplier_order_drafts` at audit time. This is limited to that branch and does not establish whether a separate runtime database is in use.
 
 **Release consequence:** do not treat production CJ submission as disabled. The gate is currently open in the Vercel Production configuration. Under the owner’s instruction not to alter Production configuration during this release, no environment change was made. Before real customer orders are accepted with automatic CJ submission expected, the owner must resolve this discrepancy and the team must validate the production database binding and CJ order credential. Preview E2E cannot proceed until a valid Preview `CJ_ORDER_API_KEY` is configured through the approved secret-management process. Never copy or expose the Production secret.
+
+
+## CJ Preview sandbox guard — 21 December 2026
+
+- The create-order payload now explicitly sets `isSandbox=1` only when `CJ_ORDER_SANDBOX=true`.
+- Preview order creation is blocked if the gate is enabled but sandbox mode is not explicitly enabled.
+- Production rejects `CJ_ORDER_SANDBOX=true`; its normal order payload uses `isSandbox=0`.
+- This guard allows a controlled CJ sandbox Preview test without real charges, logistics or fulfilment, as supported by CJ's API.
+- Preview verification still requires a separately provisioned Preview `CJ_ORDER_API_KEY` and Preview-only `CJ_ORDER_SANDBOX=true`. Do not copy or expose the Production secret.
+- No Vercel environment variables were changed as part of this code change.
