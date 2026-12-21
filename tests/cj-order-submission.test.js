@@ -55,3 +55,34 @@ test("supplier submission recovers a lost cart-confirm response only from verifi
  assert.match(submissionSource,/remoteAfterConfirm\.cjOrderId/);
  assert.match(submissionSource,/cj_cart_confirmation_not_confirmed/);
 });
+
+test("CJ sandbox mode is explicit and cannot be enabled in Production",()=>{
+ const previous={sandbox:process.env.CJ_ORDER_SANDBOX,vercel:process.env.VERCEL_ENV,gate:process.env.NEXSORA_ORDER_CREATION_READY};
+ try{
+  process.env.CJ_ORDER_SANDBOX="true";
+  process.env.VERCEL_ENV="preview";
+  process.env.NEXSORA_ORDER_CREATION_READY="true";
+  const p=buildCreateOrderPayload({order,items:[item],freight});
+  assert.equal(p.isSandbox,1);
+  process.env.VERCEL_ENV="production";
+  assert.throws(()=>buildCreateOrderPayload({order,items:[item],freight}),/cj_sandbox_forbidden_in_production/);
+ }finally{
+  if(previous.sandbox===undefined)delete process.env.CJ_ORDER_SANDBOX;else process.env.CJ_ORDER_SANDBOX=previous.sandbox;
+  if(previous.vercel===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=previous.vercel;
+  if(previous.gate===undefined)delete process.env.NEXSORA_ORDER_CREATION_READY;else process.env.NEXSORA_ORDER_CREATION_READY=previous.gate;
+ }
+});
+
+test("Preview order creation cannot submit a real CJ order when sandbox mode is absent",()=>{
+ const previous={sandbox:process.env.CJ_ORDER_SANDBOX,vercel:process.env.VERCEL_ENV,gate:process.env.NEXSORA_ORDER_CREATION_READY};
+ try{
+  delete process.env.CJ_ORDER_SANDBOX;
+  process.env.VERCEL_ENV="preview";
+  process.env.NEXSORA_ORDER_CREATION_READY="true";
+  assert.throws(()=>buildCreateOrderPayload({order,items:[item],freight}),/cj_preview_sandbox_required/);
+ }finally{
+  if(previous.sandbox===undefined)delete process.env.CJ_ORDER_SANDBOX;else process.env.CJ_ORDER_SANDBOX=previous.sandbox;
+  if(previous.vercel===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=previous.vercel;
+  if(previous.gate===undefined)delete process.env.NEXSORA_ORDER_CREATION_READY;else process.env.NEXSORA_ORDER_CREATION_READY=previous.gate;
+ }
+});
