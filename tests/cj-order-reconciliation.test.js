@@ -9,7 +9,7 @@ test("CJ reconciliation classifies an existing created order without mutating it
   let calls = 0;
   const result = await inspectCJOrder({ draft, request: async (path, options) => {
     calls++;
-    assert.match(path, /getOrderDetail\\?orderId=NXS-20261221-0001$/);
+    assert.match(path, /getOrderDetail\?orderId=NXS-20261221-0001$/);
     assert.equal(options.method, "GET");
     return { data: { orderNum: draft.order_number, orderId: "1234567890123456789", orderStatus: "CREATED" } };
   }});
