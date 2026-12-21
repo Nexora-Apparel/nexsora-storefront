@@ -1,5 +1,5 @@
 -- NEXSORA migration-state classifier (read-only)
--- Scope: public schema and required policy seeds, migrations 0005-0024 (20 release deltas). The runner separately verifies all 24 source files 0001-0024.
+-- Scope: public schema and required policy seeds, migrations 0005-0025 (21 release deltas). The runner separately verifies all 25 source files 0001-0025.
 -- Run one statement against a positively identified Neon branch.
 -- No DDL, DML, row contents, credentials, or customer/admin PII are read.
 -- Data backfill and singleton-row checks are separate release gates; this classifies schema only.
@@ -98,6 +98,11 @@ cols AS (
       (column_name='expires_at' AND data_type='timestamp with time zone' AND is_nullable='YES')
     )) AS cj_shipping_quote_columns_ok,
     (SELECT count(*) = 9 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts') AS cj_order_draft_columns_ok,
+    (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts' AND column_name IN (
+      'cj_order_id','cj_shipments_id','cj_pay_id','cj_order_status','cj_payable_amount_usd',
+      'cj_payment_expires_at','cj_request_id','cj_error_code','cj_error_message','cj_submitted_at',
+      'cj_last_attempt_at','cj_paid_at','cj_shipped_at','cj_tracking_number'
+    )) AS cj_order_submission_columns_ok,
     (SELECT count(*) = 17 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_order_freight_quotes') AS cj_order_freight_columns_ok,
     (SELECT count(*) = 7 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_videos') AS product_videos_columns_ok,
     (SELECT count(*) = 11 FROM information_schema.columns WHERE table_schema='public' AND table_name='product_media_cleanup_jobs') AS media_cleanup_jobs_columns_ok,
@@ -128,6 +133,9 @@ constraint_flags AS (
       'payment_attempts_status_check','payment_attempts_provider_reference_key'
     )) AS payment_attempt_checks_ok,
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.checkout_attempt_limits') AND conname='checkout_attempt_limits_attempts_check') AS checkout_attempts_check_exists,
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('public.cj_supplier_order_drafts')
+      AND conname='cj_supplier_order_drafts_status_check'
+      AND pg_get_constraintdef(oid, true) LIKE '%awaiting_manual_payment%') AS cj_order_submission_status_check_ok,
     (SELECT count(*) = 4 FROM pg_constraint WHERE conrelid=to_regclass('public.order_email_notifications') AND conname IN (
       'order_email_notifications_event_type_check','order_email_notifications_status_check',
       'order_email_notifications_attempts_check','order_email_notifications_order_event_unique'
@@ -150,6 +158,8 @@ indexes AS (
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_shipping_quotes_expiry_idx') AS cj_shipping_quote_expiry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_status_created_idx') AS cj_order_draft_status_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_destination_idx') AS cj_order_draft_destination_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_cj_order_id_unique') AS cj_order_submission_id_index_ok,
+    EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_supplier_order_drafts_manual_payment_idx') AS cj_order_manual_payment_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_order_freight_quotes_order_destination_idx') AS cj_order_freight_order_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='cj_order_freight_quotes_expiry_idx') AS cj_order_freight_expiry_index_ok,
     EXISTS (SELECT 1 FROM pg_class i JOIN pg_namespace n ON n.oid=i.relnamespace WHERE n.nspname='public' AND i.relname='product_supplier_mappings_inventory_checked_idx') AS cj_inventory_checked_index_ok,
@@ -267,6 +277,13 @@ checks AS (
       OR i.cj_mapping_active_default_index_ok OR i.cj_mapping_legacy_indexes_removed_ok
       OR k.cj_mapping_legacy_supplier_constraint_removed_ok
   FROM objects o CROSS JOIN indexes i CROSS JOIN constraint_flags k
+  UNION ALL
+  SELECT '0025','CJ supplier order creation with owner-paid payment stage',o.cj_supplier_order_drafts_exists,
+    c.cj_order_submission_columns_ok AND k.cj_order_submission_status_check_ok
+      AND i.cj_order_submission_id_index_ok AND i.cj_order_manual_payment_index_ok,
+    c.cj_order_submission_columns_ok OR k.cj_order_submission_status_check_ok
+      OR i.cj_order_submission_id_index_ok OR i.cj_order_manual_payment_index_ok
+  FROM objects o CROSS JOIN cols c CROSS JOIN constraint_flags k CROSS JOIN indexes i
 ),
 classified AS (
   SELECT migration, name,
@@ -281,9 +298,9 @@ classified AS (
 sequence_gate AS (
   SELECT
     CASE
-      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 20
+      WHEN count(*) FILTER (WHERE state = 'applied_and_verified') = 21
         THEN 'applied_and_verified'
-      WHEN count(*) FILTER (WHERE state = 'not_started') = 19
+      WHEN count(*) FILTER (WHERE state = 'not_started') = 20
         THEN 'not_started'
       ELSE 'partial_or_unknown'
     END AS state

@@ -3,11 +3,13 @@ name: Storefront source validation
 on:
   push:
     branches:
+      - main
       - development/storefront-build
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
       - integration/release-reconciliation
       - feat/nexsora-product-media-quantity-cj-visual-search
+  workflow_dispatch:
   pull_request:
     branches:
       - development/storefront-build
@@ -88,7 +90,8 @@ jobs:
 
   migration-postgres:
     if: |
-      (github.event_name == 'push' && (github.ref == 'refs/heads/development/storefront-build' || github.ref == 'refs/heads/feat/nexsora-product-media-quantity-cj-visual-search')) ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/storefront-build' || github.ref == 'refs/heads/feat/nexsora-product-media-quantity-cj-visual-search')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' && (github.base_ref == 'development/storefront-build' || github.base_ref == 'main' || startsWith(github.base_ref, 'release/')))
     runs-on: ubuntu-latest
     services:
@@ -110,7 +113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Rehearse migrations 0001–0024 on ephemeral PostgreSQL 18
+      - name: Rehearse migrations 0001–0025 on ephemeral PostgreSQL 18
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexsora_migration_test
         run: bash scripts/test-migrations-postgres.sh

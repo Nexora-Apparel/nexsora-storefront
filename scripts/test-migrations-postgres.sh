@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 24 ]]; then
-  echo "Expected exactly 24 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 25 ]]; then
+  echo "Expected exactly 25 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -52,8 +52,9 @@ check_blob "database/migrations/0021_cj_order_level_freight_quotes.sql" "791c85d
 check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c758bf2b36803b4792a5c"
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
+check_blob "database/migrations/0025_cj_supplier_order_submission.sql" "c2a37243169e83c13bf1814013d6db1c80ba984d"
 
-echo "Applying all 24 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 25 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -271,6 +272,20 @@ BEGIN
   ) THEN RAISE EXCEPTION '0021 failed: Nigeria exclusion CHECK missing'; END IF;
   IF to_regclass('public.cj_supplier_order_drafts') IS NULL
     THEN RAISE EXCEPTION '0020 failed: CJ supplier order draft table missing'; END IF;
+  SELECT count(*) INTO v_count FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='cj_supplier_order_drafts'
+    AND column_name IN ('cj_order_id','cj_shipments_id','cj_pay_id','cj_order_status',
+      'cj_payable_amount_usd','cj_payment_expires_at','cj_request_id','cj_error_code',
+      'cj_error_message','cj_submitted_at','cj_last_attempt_at','cj_paid_at',
+      'cj_shipped_at','cj_tracking_number');
+  IF v_count <> 14 THEN RAISE EXCEPTION '0025 failed: expected 14 CJ order lifecycle columns, got %', v_count; END IF;
+  IF to_regclass('public.cj_supplier_order_drafts_cj_order_id_unique') IS NULL
+    OR to_regclass('public.cj_supplier_order_drafts_manual_payment_idx') IS NULL
+    THEN RAISE EXCEPTION '0025 failed: CJ order idempotency/manual-payment indexes missing'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.cj_supplier_order_drafts'::regclass
+    AND conname='cj_supplier_order_drafts_status_check'
+    AND pg_get_constraintdef(oid) ILIKE '%awaiting_manual_payment%')
+    THEN RAISE EXCEPTION '0025 failed: CJ supplier order lifecycle status CHECK missing'; END IF;
   IF to_regclass('public.cj_supplier_order_drafts_status_created_idx') IS NULL
     OR to_regclass('public.cj_supplier_order_drafts_destination_idx') IS NULL
     THEN RAISE EXCEPTION '0020 failed: CJ supplier order draft indexes missing'; END IF;
@@ -450,4 +465,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 24 source-pinned migrations and their integration postconditions passed."
+echo "All 25 source-pinned migrations and their integration postconditions passed."
