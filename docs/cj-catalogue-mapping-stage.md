@@ -39,6 +39,14 @@ This patch must pass repository CI before it is merged or deployed. Do not claim
 - An ambiguous order mutation must be reconciled against CJ before an operator retries it. A timeout is not proof that CJ rejected the request.
 - This guard does not enable production supplier ordering. The order-creation gate and CJ order credential remain separate prerequisites.
 
+## Supplier-order submission hardening — 21 December 2026
+
+- The exact order-level freight quote is checked again immediately before the first CJ order-creation mutation, with a 30-second minimum remaining validity window.
+- A submission in the `blocked` state is no longer automatically eligible for another attempt. This is deliberate: a timeout or interrupted response may mean CJ accepted the prior mutation even when NEXSORA did not receive its identifier.
+- Blocked submissions require operator reconciliation against CJ before a new attempt. Do not clear the blocked state or manually retry until the CJ order/cart state has been checked.
+- Existing known CJ order, shipment and payment identifiers are retained on failure for reconciliation.
+- These changes do not enable production order creation or supplier payment.
+
 ## Safety boundaries
 
 - CJ credentials and access tokens remain server-side.
