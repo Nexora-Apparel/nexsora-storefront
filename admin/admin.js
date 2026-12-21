@@ -532,10 +532,32 @@ async function loadCJOrderDrafts(){
   container.innerHTML=drafts.length?drafts.map(draft=>{
    const payload=draft.draft_payload||{},lines=Array.isArray(payload.lines)?payload.lines:[];
    const items=lines.map(line=>'<li><strong>'+escapeHtml(line.productName||"Product")+'</strong>'+(line.variantLabel?' · '+escapeHtml(line.variantLabel):'')+' × '+Number(line.quantity)+'<div class="cj-mapping-meta">CJ variant '+escapeHtml(line.supplierVariantId||"—")+' · Supplier cost '+usd.format(Number(line.supplierUnitCostUsdCents||0)/100)+'</div><div class="cj-mapping-meta">Warehouse stock '+Number(line.supplierInventory?.cjWarehouse||0).toLocaleString("en-US")+' · Factory stock '+Number(line.supplierInventory?.factory||0).toLocaleString("en-US")+' · '+escapeHtml(line.sourcingNote||"")+'</div></li>').join("");
-   return '<article class="review-card"><div class="review-card-head"><div><strong>'+escapeHtml(draft.order_number)+'</strong><small>'+escapeHtml(draft.destination_country)+' · Prepared '+new Date(draft.created_at).toLocaleString()+'</small></div><span class="status-pill">'+escapeHtml(draft.status)+'</span></div><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(payload.recipient?.address||{}))+'</p><ul>'+items+'</ul><div class="review-card-meta"><span>Goods: '+usd.format(Number(payload.supplierGoodsTotalUsdCents||0)/100)+'</span><span>Consolidated freight: '+usd.format(Number(payload.supplierFreightTotalUsdCents||0)/100)+'</span></div><p class="cj-mapping-meta">Carrier: '+escapeHtml(payload.freight?.carrier||"—")+' · Transit estimate: '+Number(payload.freight?.estimatedMinDays||0)+'–'+Number(payload.freight?.estimatedMaxDays||0)+' days · Parcel weight: '+Number(payload.freight?.weightGrams||0)+' g</p><p class="cj-mapping-meta">CJ order: '+escapeHtml(draft.cj_order_id||"Not submitted") + ' · CJ state: '+escapeHtml(draft.cj_order_status||draft.status) + ' · CJ payment ID: '+escapeHtml(draft.cj_pay_id||"—") + '</p>'+(draft.cj_payable_amount_usd!=null?'<p class="cj-mapping-meta">Manual payment due: '+usd.format(Number(draft.cj_payable_amount_usd))+(draft.cj_payment_expires_at?' · Expires '+new Date(draft.cj_payment_expires_at).toLocaleString():'')+'</p>':'')+(draft.cj_error_message?'<p class="policy-editor-note">CJ hold: '+escapeHtml(draft.cj_error_message)+'</p>':'')+'<p class="policy-editor-note">'+escapeHtml(payload.instructions||"Owner review only; no supplier order placed.")+"</p></article>";
+   return '<article class="review-card"><div class="review-card-head"><div><strong>'+escapeHtml(draft.order_number)+'</strong><small>'+escapeHtml(draft.destination_country)+' · Prepared '+new Date(draft.created_at).toLocaleString()+'</small></div><span class="status-pill">'+escapeHtml(draft.status)+'</span></div><p><strong>Ship to:</strong> '+escapeHtml(orderAddress(payload.recipient?.address||{}))+'</p><ul>'+items+'</ul><div class="review-card-meta"><span>Goods: '+usd.format(Number(payload.supplierGoodsTotalUsdCents||0)/100)+'</span><span>Consolidated freight: '+usd.format(Number(payload.supplierFreightTotalUsdCents||0)/100)+'</span></div><p class="cj-mapping-meta">Carrier: '+escapeHtml(payload.freight?.carrier||"—")+' · Transit estimate: '+Number(payload.freight?.estimatedMinDays||0)+'–'+Number(payload.freight?.estimatedMaxDays||0)+' days · Parcel weight: '+Number(payload.freight?.weightGrams||0)+' g</p><p class="cj-mapping-meta">CJ order: '+escapeHtml(draft.cj_order_id||"Not submitted") + ' · CJ state: '+escapeHtml(draft.cj_order_status||draft.status) + ' · CJ payment ID: '+escapeHtml(draft.cj_pay_id||"—") + '</p>'+(draft.cj_payable_amount_usd!=null?'<p class="cj-mapping-meta">Manual payment due: '+usd.format(Number(draft.cj_payable_amount_usd))+(draft.cj_payment_expires_at?' · Expires '+new Date(draft.cj_payment_expires_at).toLocaleString():'')+'</p>':'')+(draft.cj_error_message?'<p class="policy-editor-note">CJ hold: '+escapeHtml(draft.cj_error_message)+'</p>':'')+'<div class="review-card-actions"><button class="secondary" type="button" data-reconcile-cj-draft="'+escapeHtml(draft.id)+'">Check CJ status (read-only)</button></div><p class="policy-editor-note">'+escapeHtml(payload.instructions||"Owner review only; no supplier order placed.")+"</p></article>";
   }).join(""):'<div class="empty-state"><h3>No supplier drafts prepared</h3><p>Eligible international orders appear after exact CJ mapping approval, fresh stock verification and a current destination freight quote.</p></div>';
  }catch(error){container.innerHTML='<div class="empty-state"><p>Supplier draft list unavailable. Confirm the Production schema migration is applied and refresh.</p></div>';}
 }
+document.querySelector("#cj-order-draft-list").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-reconcile-cj-draft]");
+ if(!button)return;
+ const draftId=button.getAttribute("data-reconcile-cj-draft");
+ button.disabled=true;button.textContent="Checking CJ…";
+ try{
+  const result=await request("/api/admin/cj/order-reconciliation?draftId="+encodeURIComponent(draftId));
+  const remote=result.cj||{},draft=result.draft||{};
+  const details=[
+   "Local: "+String(draft.localStatus||"unknown"),
+   "CJ: "+String(remote.orderStatus||remote.state||"indeterminate"),
+   remote.cjOrderId?"CJ order ID: "+remote.cjOrderId:"",
+   remote.cjOrderCode?"CJ order code: "+remote.cjOrderCode:"",
+   remote.shipmentOrderId?"Shipment ID: "+remote.shipmentOrderId:"",
+   remote.trackNumber?"Tracking: "+remote.trackNumber:"",
+   result.guidance||"Keep blocked until reconciled."
+  ].filter(Boolean).join(" · ");
+  window.alert(details);
+ }catch(error){
+  window.alert("CJ status could not be confirmed. Keep this draft blocked; do not retry supplier-order creation.");
+ }finally{button.disabled=false;button.textContent="Check CJ status (read-only)";}
+});
 async function loadOrders(){
  const sequence=++orderSequence;
  orderList.innerHTML='<div class="empty-state"><h3>Loading verified orders…</h3></div>';
