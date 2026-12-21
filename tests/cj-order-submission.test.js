@@ -33,3 +33,8 @@ test("blocked and cart-confirmation-uncertain CJ submissions cannot be replayed 
  assert.doesNotMatch(submissionSource,/status IN \([^)]*'blocked'/);
  assert.doesNotMatch(submissionSource,/status IN \([^)]*'cj_in_cart'/);
 });
+
+test("stale submitting CJ mutations require reconciliation and cannot be reclaimed",()=>{
+ assert.match(submissionSource,/if \(existing\.status==="submitting"\) \{[\s\S]*status:"manual_review_required"/);
+ assert.doesNotMatch(submissionSource,/cj_last_attempt_at<now\(\)-interval '5 minutes'/);
+});
