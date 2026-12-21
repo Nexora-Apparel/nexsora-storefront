@@ -740,7 +740,14 @@ cjCheckConnectionButton.addEventListener("click",async()=>{
   if(!data.connected){cjConnectionNotice("CJ API is not connected on this deployment. CJ_API_KEY is not configured.",true);return;}
   const balance=Number(data.balance?.amountUsd);
   cjConnectionNotice("CJ API connected. Account balance: "+(Number.isFinite(balance)?usd.format(balance):"not reported")+". No balance has been used.");
- }catch(error){cjConnectionNotice(error.status===401?"Your owner session has expired. Sign in again.":"CJ connection check failed. Verify the server-side CJ_API_KEY.",true);}
+ }catch(error){
+  if(error.status===401){cjConnectionNotice("Your owner session has expired. Sign in again.",true);return;}
+  const detail=error.data||{};
+  const providerCode=Number(detail.providerCode);
+  const codeText=Number.isFinite(providerCode)&&providerCode>0?" CJ error code: "+providerCode+".":"";
+  const reason=detail.error==="cj_authentication_failed"?"CJ rejected the server-side API key or its authorization.":detail.error==="cj_api_key_missing"?"CJ_API_KEY is missing from this deployment.":"CJ authentication could not be completed; check the deployment and network response.";
+  cjConnectionNotice(reason+codeText+(detail.requestId?" Reference: "+detail.requestId:""),true);
+ }
  finally{cjCheckConnectionButton.disabled=false;cjCheckConnectionButton.textContent="Check CJ connection";}
 });
 
