@@ -37,7 +37,7 @@ test("explicit CJ order-not-found response is distinct from transport failure", 
     error.cjCode = 1603100;
     throw error;
   }});
-  assert.equal(result.state, "not_found_confirmed");
+  assert.equal(result.state, "not_found_or_not_owned");
 });
 
 test("transport errors remain indeterminate and never authorize replay", async () => {
