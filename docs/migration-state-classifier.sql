@@ -97,7 +97,8 @@ cols AS (
       (column_name='quoted_at' AND data_type='timestamp with time zone' AND is_nullable='NO') OR
       (column_name='expires_at' AND data_type='timestamp with time zone' AND is_nullable='YES')
     )) AS cj_shipping_quote_columns_ok,
-    (SELECT count(*) = 9 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts') AS cj_order_draft_columns_ok,
+    (SELECT count(*) = 9 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts'
+      AND column_name IN ('id','order_id','order_number','destination_country','status','draft_payload','created_by_admin_id','created_at','updated_at')) AS cj_order_draft_columns_ok,
     (SELECT count(*) = 14 FROM information_schema.columns WHERE table_schema='public' AND table_name='cj_supplier_order_drafts' AND column_name IN (
       'cj_order_id','cj_shipments_id','cj_pay_id','cj_order_status','cj_payable_amount_usd',
       'cj_payment_expires_at','cj_request_id','cj_error_code','cj_error_message','cj_submitted_at',
