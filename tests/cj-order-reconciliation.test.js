@@ -49,3 +49,10 @@ test("transport errors remain indeterminate and never authorize replay", async (
 test("unknown CJ status remains indeterminate", () => {
   assert.equal(normalizeCJOrder({ orderStatus: "MAYBE" }).state, "indeterminate");
 });
+
+test("CJ result without the NEXSORA order number is not accepted as a verified match", async () => {
+  const result = await inspectCJOrder({ draft, request: async () => ({
+    data: { orderStatus: "UNPAID" }
+  })});
+  assert.equal(result.state, "identity_unverified");
+});
