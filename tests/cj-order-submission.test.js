@@ -1,0 +1,26 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {buildCreateOrderPayload}=require("../lib/cj/order-submission");
+const order={order_number:"NXS-20261221-0001",customer_name:"Buyer",customer_email:"buyer@example.com",customer_phone:"+15551234567",
+ shipping_address:{line1:"10 Main Street",line2:"Unit 2",city:"Boston",state:"MA",postalCode:"02110",countryCode:"US",countryName:"United States"}};
+const item={order_item_id:"item-1",supplier_variant_id:"1747511502350852096",supplier_variant_sku:"CJJT171419111KP",quantity:2};
+const freight={logistics_name:"CJPacket",origin_country:"CN"};
+test("CJ payload preserves exact mapped variant and quantity",()=>{
+ const p=buildCreateOrderPayload({order,items:[item],freight});
+ assert.equal(p.products[0].vid,item.supplier_variant_id);
+ assert.equal(p.products[0].sku,item.supplier_variant_sku);
+ assert.equal(p.products[0].quantity,2);
+ assert.equal(p.orderNumber,order.order_number);
+});
+test("CJ order is created unpaid and never requests account-balance payment",()=>{
+ const p=buildCreateOrderPayload({order,items:[item],freight});
+ assert.equal(p.payType,3); assert.equal(p.shopLogisticsType,2); assert.equal(p.orderFlow,1);
+ assert.equal("payId" in p,false);
+});
+test("invalid exact variant is rejected without substitution",()=>{
+ assert.throws(()=>buildCreateOrderPayload({order,items:[{...item,supplier_variant_id:"wrong"}],freight}),/cj_exact_variant_reference_invalid/);
+});
+test("missing freight method blocks order submission",()=>{
+ assert.throws(()=>buildCreateOrderPayload({order,items:[item],freight:{...freight,logistics_name:""}}),/cj_logistics_name_missing/);
+});
