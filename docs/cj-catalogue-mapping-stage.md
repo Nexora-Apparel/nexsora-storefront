@@ -32,6 +32,13 @@ This patch must pass repository CI before it is merged or deployed. Do not claim
 7. Reopen the saved product, load its CJ variants and map every NEXSORA variant to exactly one CJ variant.
 8. Save the mapping. New mappings remain pending until explicitly approved by the owner.
 
+## CJ order mutation retry safety — 21 December 2026
+
+- Automatic transient retries remain available for ordinary CJ reads and catalogue/refresh requests.
+- The separate CJ order client explicitly disables automatic retries for all order API calls. Order creation, cart submission/confirmation and payment-generation requests can create external state; replaying a POST after a timeout could duplicate a supplier order or cart.
+- An ambiguous order mutation must be reconciled against CJ before an operator retries it. A timeout is not proof that CJ rejected the request.
+- This guard does not enable production supplier ordering. The order-creation gate and CJ order credential remain separate prerequisites.
+
 ## Safety boundaries
 
 - CJ credentials and access tokens remain server-side.
