@@ -30,7 +30,8 @@ Before merging or deploying:
 - [ ] Confirm first-time submissions insert as `pending_review` and acquire one conditional atomic claim before external mutations.
 - [ ] Confirm stale `submitting`, `blocked`, and `cj_in_cart` states cannot be automatically reclaimed.
 - [ ] Confirm a successful CJ create-order response persists the CJ order ID before proceeding to cart operations.
-- [ ] Confirm a successful add-to-cart response persists the cart state before confirmation.
+- [ ] Confirm add-to-cart success is verified by the exact CJ order ID in `data.addSuccessOrders`; when absent or the response is ambiguous, query the exact CJ order detail and proceed only if its status is `IN_CART`.
+- [ ] Confirm a lost cart-confirmation response is recovered only when CJ order detail proves `UNPAID` and supplies the parent payment ID; otherwise the draft remains blocked.
 - [ ] Confirm cart confirmation persists shipment ID and unpaid status.
 - [ ] Confirm payment-generation stores CJ pay ID, payable amount and expiry only; it must not submit payment.
 - [ ] Confirm payment webhooks return successfully even when CJ submission is blocked; verified customer payment must never be reversed or reported as failed because CJ is unavailable.
@@ -140,7 +141,7 @@ If CJ does not offer a safe sandbox for order mutations, do not use a real custo
 - GitHub Actions was functioning; the latest previously inspected run #1328 passed. Re-check after every new commit.
 - The Storefront `CJ_ORDER_API_KEY` variable record was visible in an earlier environment listing, but its value validity was not established.
 - Production `NEXSORA_ORDER_CREATION_READY` was not confirmed enabled and must remain disabled.
-- Read-only reconciliation endpoint and Store Manager status control are implemented on PR #38; fresh CI and Preview verification are still required.
+- Read-only reconciliation endpoint and Store Manager status control are implemented on PR #38. The supplier submission path now verifies CJ `addSuccessOrders` and checks remote order status after ambiguous add-cart/cart-confirmation responses. Fresh CI and Preview verification are still required.
 - No completed end-to-end Preview CJ supplier-order mutation test has been established in the available evidence.
 - Warehouse-origin mismatches remain intentionally unchanged.
 - No automatic CJ payment is permitted.
