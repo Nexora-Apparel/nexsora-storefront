@@ -13,6 +13,7 @@ const routes = {
   "admin/cj/catalog": require("../lib/handlers/admin/cj/catalog"),
   "admin/cj/product": require("../lib/handlers/admin/cj/product"),
   "admin/cj/mappings": require("../lib/handlers/admin/cj/mappings"),
+  "admin/cj/store-connection": require("../lib/handlers/admin/cj/store-connection"),
   "admin/cj/mappings/approve": require("../lib/handlers/admin/cj/mapping-approval"),
   "admin/cj/inventory/refresh": require("../lib/handlers/admin/cj/inventory-refresh"),
   "admin/cj/shipping-quotes": require("../lib/handlers/admin/cj/shipping-quotes"),
