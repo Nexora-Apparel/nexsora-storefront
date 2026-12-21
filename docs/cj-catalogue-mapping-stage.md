@@ -82,3 +82,10 @@ The refresh worker currently checks US, GB, DE, AU, CA, FR, IT, NL and BE. CJ ma
 - A stale `submitting` record is now treated as ambiguous and returned as `manual_review_required`; elapsed time alone is never permission to replay a CJ create/cart mutation.
 - Production activation remains blocked until the dedicated `CJ_ORDER_API_KEY` and the explicit order-creation gate are safely configured, and CI plus both production deployments are verified.
 - Before activation, confirm destination freight, exact approved variant mappings and stock for each order. Unsupported destinations or incomplete/unmapped order lines must remain blocked for owner fulfilment/review.
+
+## First-time paid-order submission claim — 21 December 2026
+
+- A newly created `cj_supplier_order_drafts` row begins in `pending_review`, with no attempt timestamp.
+- The same invocation must win the conditional transition from `pending_review` to `submitting` before making the first CJ mutation. Concurrent invocations cannot both claim it.
+- Existing `submitting` rows remain ambiguous and require reconciliation; they are never reclaimed based only on elapsed time.
+- This fixes the first-run deadlock where inserting a row directly as `submitting` caused the same invocation to classify its own fresh row as ambiguous and exit before contacting CJ.
