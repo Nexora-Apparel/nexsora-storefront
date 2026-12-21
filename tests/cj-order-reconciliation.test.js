@@ -34,7 +34,7 @@ test("CJ reconciliation refuses identity mismatches", async () => {
 test("explicit CJ order-not-found response is distinct from transport failure", async () => {
   const result = await inspectCJOrder({ draft, request: async () => {
     const error = new Error("cj_api_request_failed");
-    error.cjCode = 803;
+    error.cjCode = 1603100;
     throw error;
   }});
   assert.equal(result.state, "not_found_confirmed");
