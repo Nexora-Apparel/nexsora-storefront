@@ -71,3 +71,13 @@ test("CJ API does not retry non-transient provider rejections",async()=>{
  await assert.rejects(()=>cjRequest("/product/query",{env:{CJ_API_KEY:"no-retry-key"},fetchImpl}),/cj_api_request_failed/);
  assert.equal(calls,2);
 });
+
+
+test("CJ order-style POSTs can disable transient retries to prevent duplicate external mutations",async()=>{
+ clearTokenCache();let calls=0;
+ const fetchImpl=async()=>{calls++;return calls===1
+  ? response({success:true,data:{accessToken:"mutation-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}})
+  : response({success:false,message:"ambiguous upstream result"},false,503);};
+ await assert.rejects(()=>cjRequest("/shopping/order/createOrderV2",{method:"POST",body:{orderNumber:"NXS-TEST"},retryTransient:false,env:{CJ_API_KEY:"mutation-key"},fetchImpl}),/cj_api_request_failed/);
+ assert.equal(calls,2);
+});
