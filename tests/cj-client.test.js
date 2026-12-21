@@ -3,7 +3,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {getAccessToken,cjRequest,getAccountBalance,clearTokenCache}=require("../lib/cj/client");
 const TOKEN_URL="https://developers.cjdropshipping.com/api2.0/v1/authentication/getAccessToken";
-function response(payload,ok=true){return{ok,json:async()=>payload};}
+function response(payload,ok=true,status=200){return{ok,status,headers:{get:()=>null},json:async()=>payload};}
 test("CJ access token requires a server-side API key",async()=>{
  clearTokenCache();
  await assert.rejects(()=>getAccessToken({env:{},fetchImpl:async()=>response({})}),/cj_api_key_missing/);
@@ -46,4 +46,28 @@ test("CJ account balance is parsed as read-only USD values",async()=>{
  const fetchImpl=async()=>{calls++;return calls===1?response({success:true,data:{accessToken:"balance-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}}):response({result:true,data:{amount:"12.34",noWithdrawalAmount:"1.25",freezeAmount:"0.50"}});};
  const balance=await getAccountBalance({env:{CJ_API_KEY:"balance-key"},fetchImpl});
  assert.deepEqual(balance,{amountUsd:12.34,bonusUsd:1.25,frozenUsd:0.5});
+});
+
+test("CJ API retries transient server errors and succeeds within the bounded retry budget",async()=>{
+ clearTokenCache();let calls=0;
+ const fetchImpl=async(url)=>{
+  calls++;
+  if(calls===1)return response({success:true,data:{accessToken:"retry-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});
+  if(calls===2)return response({success:false,message:"temporary"},false,503);
+  return response({result:true,data:{ok:true}});
+ };
+ const result=await cjRequest("/product/query",{env:{CJ_API_KEY:"retry-key"},fetchImpl});
+ assert.deepEqual(result.data,{ok:true});
+ assert.equal(calls,3);
+});
+test("CJ API does not retry non-transient provider rejections",async()=>{
+ clearTokenCache();let calls=0;
+ const fetchImpl=async()=>{
+  calls++;
+  return calls===1
+   ? response({success:true,data:{accessToken:"no-retry-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}})
+   : response({result:false,code:400,message:"invalid request"},false,400);
+ };
+ await assert.rejects(()=>cjRequest("/product/query",{env:{CJ_API_KEY:"no-retry-key"},fetchImpl}),/cj_api_request_failed/);
+ assert.equal(calls,2);
 });
