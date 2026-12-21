@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeStoreVariants, normalizeStoreMappings, getNativeConnectionConfig, buildStoreProductPayload, buildStoreVariantPayload,
+const { normalizeStoreVariants, normalizeStoreMappings, getNativeConnectionConfig, selectDispatchOrigin, buildStoreProductPayload, buildStoreVariantPayload,
   validateCjSupplierVariants, validateConnectionRows } = require("../lib/cj/store-product-connection");
 const product = { id:"b1447198-de19-4b90-ba66-c69735a9f899", name:"Example NEXSORA Product",
   description:"Example description", price_usd_cents:3799, dsers_sku:"NXS-EXAMPLE",
@@ -68,4 +68,34 @@ test("normalizes the implicit mapping against the original variantless product s
    supplier_variant_id:mappings[0].supplier_variant_id,supplier_variant_sku:mappings[0].supplier_variant_sku,
    supplier_cost_usd_cents:409,mapping_status:"pending",warehouse_country:"CN"};
  assert.equal(normalizeStoreMappings({...synthetic,variants:[]},[mapping])[0].store_variant_id,simple.id);
+});
+
+test("accepts CJ warehouse or factory inventory in any supported region and chooses the strongest stocked origin",()=>{
+ const selected=selectDispatchOrigin({variantInventories:[{vid:"v1",inventory:[
+  {countryCode:"CN",totalInventory:14481,cjInventory:0,factoryInventory:14481},
+  {countryCode:"US",totalInventory:916,cjInventory:916,factoryInventory:0}
+ ]}]},[{supplier_variant_id:"v1",warehouse_country:"US"}]);
+ assert.equal(selected.countryCode,"CN");
+ assert.equal(selected.total,14481);
+ assert.equal(selected.factory,14481);
+ assert.equal(selected.cj,0);
+});
+test("requires every mapped CJ variant to have stock in one common supported region",()=>{
+ const mappings=[{supplier_variant_id:"v1"},{supplier_variant_id:"v2"}];
+ const shared=selectDispatchOrigin({variantInventories:[
+  {vid:"v1",inventory:[{countryCode:"CN",factoryInventory:10,cjInventory:0},{countryCode:"US",factoryInventory:0,cjInventory:5}]},
+  {vid:"v2",inventory:[{countryCode:"US",factoryInventory:0,cjInventory:7}]}
+ ]},mappings);
+ assert.equal(shared.countryCode,"US");
+ assert.equal(shared.total,12);
+ const splitOnly=selectDispatchOrigin({variantInventories:[
+  {vid:"v1",inventory:[{countryCode:"CN",factoryInventory:10,cjInventory:0}]},
+  {vid:"v2",inventory:[{countryCode:"US",factoryInventory:0,cjInventory:7}]}
+ ]},mappings);
+ assert.equal(splitOnly,null);
+});
+test("rejects missing, zero, or unsupported warehouse inventory",()=>{
+ assert.equal(selectDispatchOrigin({variantInventories:[{vid:"v1",inventory:[{countryCode:"CN",factoryInventory:0,cjInventory:0}]}]},[{supplier_variant_id:"v1"}]),null);
+ assert.equal(selectDispatchOrigin({variantInventories:[{vid:"v1",inventory:[{countryCode:"GB",factoryInventory:4,cjInventory:0}]}]},[{supplier_variant_id:"v1"}]),null);
+ assert.equal(selectDispatchOrigin({inventories:[]},[{supplier_variant_id:"v1"}]),null);
 });
