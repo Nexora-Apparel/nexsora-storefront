@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {getAccessToken,cjRequest,getAccountBalance,clearTokenCache}=require("../lib/cj/client");
+const {getAccessToken,cjRequest,cjOrderRequest,getAccountBalance,clearTokenCache}=require("../lib/cj/client");
 const TOKEN_URL="https://developers.cjdropshipping.com/api2.0/v1/authentication/getAccessToken";
 function response(payload,ok=true,status=200){return{ok,status,headers:{get:()=>null},json:async()=>payload};}
 test("CJ access token requires a server-side API key",async()=>{
@@ -80,4 +80,23 @@ test("CJ order-style POSTs can disable transient retries to prevent duplicate ex
   : response({success:false,message:"ambiguous upstream result"},false,503);};
  await assert.rejects(()=>cjRequest("/shopping/order/createOrderV2",{method:"POST",body:{orderNumber:"NXS-TEST"},retryTransient:false,env:{CJ_API_KEY:"mutation-key"},fetchImpl}),/cj_api_request_failed/);
  assert.equal(calls,2);
+});
+
+test("dedicated CJ order client never replays an ambiguous supplier-order POST",async()=>{
+ clearTokenCache();let calls=0;
+ const prior=process.env.CJ_ORDER_API_KEY;
+ process.env.CJ_ORDER_API_KEY="test-order-key";
+ const fetchImpl=async()=>{
+  calls++;
+  if(calls===1)return response({success:true,data:{accessToken:"order-mutation-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});
+  return response({success:false,message:"ambiguous upstream result"},false,503);
+ };
+ try {
+  await assert.rejects(()=>cjOrderRequest("/shopping/order/createOrderV2",{method:"POST",body:{orderNumber:"NXS-TEST"},fetchImpl}),/cj_api_request_failed/);
+  assert.equal(calls,2);
+ } finally {
+  if(prior===undefined) delete process.env.CJ_ORDER_API_KEY;
+  else process.env.CJ_ORDER_API_KEY=prior;
+  clearTokenCache();
+ }
 });
