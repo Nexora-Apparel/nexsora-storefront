@@ -1,38 +1,61 @@
-# NEXSORA CJ catalogue and mapping stage
+# NEXSORA CJ catalogue, mapping and refresh stage
 
-This stage adds CJ account connectivity checks, catalogue search, product detail lookup, draft preparation and exact supplier-variant mapping inside the existing Store Manager.
+This stage covers CJ account connectivity, catalogue search, exact supplier-variant mapping, per-mapping inventory refresh and destination freight quotes inside the existing NEXSORA Store Manager and storefront API.
+
+## Verified production state — 21 December 2026
+
+- The production CJ connection was verified from the Store Manager.
+- Seven active CJ variant mappings are now marked `verified` in the production Neon database, including the two glass oil-dispenser mappings approved by the owner.
+- Recent production audit events confirm inventory refreshes and shipping quote refreshes for all seven mappings.
+- The automatic refresh worker is configured on a 30-minute schedule, with a batch limit of 25 and concurrency of two.
+- The garment steamer currently has no usable quote for Germany or Italy. Those destinations must remain unavailable until CJ returns valid routes.
+- The owner explicitly instructed that the existing warehouse-origin mismatches remain unchanged for now.
+
+## Refresh resilience work in progress
+
+The production audit recorded intermittent CJ API request failures in earlier refresh runs. A focused patch is being prepared on a separate branch to:
+- Retry only transient network errors, HTTP 429 and HTTP 5xx responses, with a strict two-retry limit.
+- Avoid retrying non-transient CJ/provider validation errors.
+- Preserve safe HTTP status, CJ response code and request ID metadata in failed-refresh audit records.
+- Add tests for transient recovery and non-transient rejection behavior.
+
+This patch must pass repository CI before it is merged or deployed. Do not claim the retry patch is live until deployment verification succeeds.
 
 ## Operator workflow
 
-1. Configure `CJ_API_KEY` as a server-only Vercel environment variable for Preview.
+1. Configure `CJ_API_KEY` as a server-only Vercel environment variable.
 2. Sign in to the existing `/admin` Store Manager and use **Check CJ connection**.
 3. Search the CJ catalogue using a destination country and maximum supplier price.
 4. Inspect a result and choose **Prepare draft**. The product editor is populated with a private draft; retail price remains blank.
 5. Review the description, supplier cost, variants, image rights and destination suitability. Upload an authorised image and descriptive alt text manually.
 6. Save the product as a draft.
 7. Reopen the saved product, load its CJ variants and map every NEXSORA variant to exactly one CJ variant.
-8. Save the mapping. It remains `pending`; this stage does not mark it fulfilment-ready.
+8. Save the mapping. New mappings remain pending until explicitly approved by the owner.
 
 ## Safety boundaries
 
 - CJ credentials and access tokens remain server-side.
 - Catalogue search and product detail are read-only.
-- Draft preparation does not save a product until the owner uses the existing Save product action.
 - Retail price is never inferred from supplier price.
-- Supplier inventory values from catalogue search are not copied into the private stock field.
+- Supplier inventory is kept separate from customer-facing store stock.
 - Product images are not imported from CJ; image rights and upload remain owner-controlled.
 - Exact one-to-one mapping is enforced, including duplicate CJ variant rejection.
-- No CJ order creation, supplier payment, shipment submission, tracking sync, product publication or customer notification is implemented in this stage.
+- Supplier order creation, supplier payment, shipment submission, tracking sync and automatic fulfilment remain disabled.
 - Existing manual fulfilment remains the operational fallback.
+- Warehouse-origin configuration is intentionally left unchanged per owner instruction.
 
 ## Destination support
 
-The initial catalogue country selector includes US, GB, DE, AU, CA, NG, FR, IT, NL and BE. Nigeria is explicitly included. The CJ API may still return no listing or no variant for a particular destination.
+The refresh worker currently checks US, GB, DE, AU, CA, FR, IT, NL and BE. CJ may return no usable route for a particular mapping and destination; unavailable routes must not be represented as delivery promises.
 
 ## Required configuration
 
-`CJ_API_KEY` is optional at build time. If it is absent, the connection endpoint reports `connected: false` and catalogue endpoints return a safe configuration error. Never put the key in browser JavaScript, repository files, customer-facing data or logs.
+`CJ_API_KEY` is a server-only Vercel environment variable. Never put the key in browser JavaScript, repository files, customer-facing data or logs.
 
 ## Next engineering stage
 
-Inventory refresh and destination freight quotes are deliberately excluded here. The Preview implementation's earlier product-level refresh endpoints reject products with more than one variant mapping, so they must be refactored to operate per mapping before being ported. No supplier-order or payment operation should be added until stock, landed cost, destination freight and the user's spending policy are verified.
+1. Complete CI for the bounded retry and safe-diagnostics patch.
+2. Merge and deploy only after CI passes.
+3. Confirm the next scheduled refresh succeeds in production.
+4. Review safe error metadata to distinguish CJ rate limiting, upstream server errors and provider validation failures.
+5. Keep supplier ordering disabled until stock, landed cost, destination freight and the owner's spending policy are independently verified.
