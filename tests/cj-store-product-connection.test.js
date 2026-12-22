@@ -57,7 +57,7 @@ test("verifies every exact product and variant pair against the dynamic CJ produ
 });
 
 test("selects origin-specific CJ native connection area and validated logistics",()=>{
- assert.deepEqual(getNativeConnectionConfig("CN"),{defaultArea:1,logistics:"CJPacket SP Sensitive"});
+ assert.deepEqual(getNativeConnectionConfig("CN"),{defaultArea:1,logistics:"CJPacket Postal"});
  assert.deepEqual(getNativeConnectionConfig("US"),{defaultArea:2,logistics:"USPS+"});
  assert.equal(getNativeConnectionConfig("GB"),null);
 });
