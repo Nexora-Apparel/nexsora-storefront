@@ -1,5 +1,5 @@
 title = "NEXSORA Gitleaks configuration"
-description = "Extend default detection rules and narrowly suppress one deterministic test fixture."
+description = "Extend default detection rules and narrowly suppress two owner-confirmed non-secret legacy URL identifiers plus one deterministic test fixture."
 
 [extend]
 useDefault = true
@@ -15,4 +15,15 @@ id = "generic-api-key"
   ]
   regexes = [
     '''0123456789abcdef0123456789abcdef''',
+  ]
+
+  [[rules.allowlists]]
+  description = "Exact legacy CJ product-link query identifier in historical project documentation; repository owner confirms it is not a credential"
+  condition = "AND"
+  paths = [
+    '''^PROJECT_LEDGER\\.md
+'',
+  ]
+  regexes = [
+    '''0b14b590-0a3b-4232-81e5-b793bb040fc2''',
   ]
