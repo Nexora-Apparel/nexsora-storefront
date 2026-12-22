@@ -4,25 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f6f2">
-  <meta name="description" content="NEXSORA — practical, thoughtfully selected essentials for better everyday living.">
-  <title>NEXSORA — Make room for better living</title>
+  <meta name="description" content="Shop practical gadgets, rechargeable home tools and everyday lifestyle essentials from NEXSORA.">
+  <title>Smart Everyday Essentials & Practical Gadgets — NEXSORA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/styles/storefront.css">
   <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/homepage-products.js"></script>
   <script type="module" src="/src/navigation.js"></script>
   <script type="module" src="/src/lib/social-links.js"></script>
 </head>
 <body>
-  <div class="announcement">Thoughtful finds for everyday living <span aria-hidden="true">✳</span> Made for your everyday</div>
+  <div class="announcement">SMART EVERYDAY ESSENTIALS <span aria-hidden="true">•</span> Practical tools for daily life</div>
   <header class="site-header">
     <a class="wordmark" href="/" aria-label="NEXSORA home">NEXSORA<span>.</span></a>
     <nav class="desktop-nav" aria-label="Main navigation">
       <a href="/shop/">Shop</a>
-      <a href="#collections">Collections</a>
-      <a href="#our-approach">Our approach</a>
-      <a href="#newsletter">Stay in the loop</a>
+      <a href="/shop/">All Products</a>
+      <a href="/shop/?category=home">Home Essentials</a>
+      <a href="/shop/?category=lifestyle">Lifestyle Gadgets</a>
+      <a href="/shop/?category=personal-care">Personal Care</a>
+      <a href="/track-order/">Track Order</a>
     </nav>
     <div class="header-actions">
       <span class="currency-label">USD $</span>
@@ -33,70 +36,57 @@
     </div>
   </header>
   <main>
-    <section class="hero">
+    <section class="hero hero-cro">
       <div class="hero-copy">
-        <p class="eyebrow"><span></span> THE EVERYDAY, ELEVATED</p>
-        <h1>Make room for<br><em>better living.</em></h1>
-        <p class="hero-description">Useful things. Considered choices. A little more ease in the everyday.</p>
-        <a class="primary-link" href="#collections">Explore the collection <span aria-hidden="true">↗</span></a>
-        <div class="hero-footnote"><span class="tiny-mark">✳</span> A more thoughtful way to shop everyday essentials.</div>
+        <p class="eyebrow hero-badge">SMART EVERYDAY ESSENTIALS</p>
+        <h1>Practical Gadgets That Make Daily Life Easier.</h1>
+        <p class="hero-description">Tested, reliable home and lifestyle tools—delivered fast to your door.</p>
+        <div class="hero-actions">
+          <a class="primary-link hero-shop-cta" href="#products">Shop Products <span aria-hidden="true">↗</span></a>
+          <a class="hero-secondary-link" href="/track-order/">Track Order</a>
+        </div>
+        <p class="hero-proof">Useful products. Clear details. Customer support when you need it.</p>
       </div>
-      <div class="hero-art" role="img" aria-label="NEXSORA homepage hero image"><img class="hero-photo" id="homepage-hero-photo" alt="" hidden>
-        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-        <div class="art-sun"></div>
-        <div class="art-vase vase-tall"><i></i></div>
-        <div class="art-vase vase-short"><i></i></div>
-        <div class="art-book book-one"></div><div class="art-book book-two"></div>
-        <div class="art-stone"></div>
-        <span class="art-caption">THE ART OF EVERYDAY</span>
+      <div class="hero-art hero-product-showcase" id="hero-product-showcase" aria-label="Featured NEXSORA product photos">
+        <div class="hero-showcase-placeholder"><span>NEXSORA</span><strong>Useful tools for everyday life.</strong></div>
       </div>
-      <div class="hero-index"><span>01</span> / 03</div>
-    </section>
+    </section>ion>
 
-    <section class="intro-strip" id="our-approach">
-      <p>Less clutter. More considered living.</p>
-      <span>We look for the practical details that make daily routines feel a little better.</span>
-    </section>
+ion>
 
-    <section class="collections section-wrap" id="collections">
-      <div class="section-heading">
-        <div><p class="eyebrow">THE NEXSORA EDIT</p><h2>Good things for<br><em>everyday moments.</em></h2></div>
-        <p>Explore the spaces and routines that make a place feel like yours.</p>
+    <section class="featured-products section-wrap" id="products" aria-labelledby="products-title">
+      <div class="featured-heading">
+        <div><p class="eyebrow">SHOP NEXSORA</p><h2 id="products-title">Featured Products</h2><p>Practical gadgets and essentials for your home and daily routine.</p></div>
+        <a class="featured-view-all" href="/shop/">View all products <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="collection-grid">
-        <a class="collection-card collection-home" href="/shop/?category=home">
-          <div class="collection-visual home-visual"><img class="collection-photo" id="collection-home-photo" alt="" hidden><div class="visual-arch"></div><div class="visual-cube"></div><div class="visual-vessel"></div><span>01</span></div>
-          <div class="collection-meta"><div><h3>Home essentials</h3><p>Small upgrades. Better everyday.</p></div><span class="round-arrow">↗</span></div>
-        </a>
-        <a class="collection-card collection-lifestyle" href="/shop/?category=lifestyle">
-          <div class="collection-visual lifestyle-visual"><img class="collection-photo" id="collection-lifestyle-photo" alt="" hidden><div class="visual-disc"></div><div class="visual-bag"></div><div class="visual-line"></div><span>02</span></div>
-          <div class="collection-meta"><div><h3>Lifestyle finds</h3><p>Useful pieces for life on the move.</p></div><span class="round-arrow">↗</span></div>
-        </a>
-        <a class="collection-card collection-care" href="/shop/?category=personal-care">
-          <div class="collection-visual care-visual"><img class="collection-photo" id="collection-care-photo" alt="" hidden><div class="visual-pedestal"></div><div class="visual-bottle"></div><div class="visual-leaf"></div><span>03</span></div>
-          <div class="collection-meta"><div><h3>Personal care</h3><p>Thoughtful touches for your routine.</p></div><span class="round-arrow">↗</span></div>
-        </a>
-      </div>
-    </section>
+      <nav class="product-filter-pills" aria-label="Filter products">
+        <button type="button" class="product-filter-pill is-active" data-category="all" aria-pressed="true">All</button>
+        <button type="button" class="product-filter-pill" data-category="home" aria-pressed="false">Home Essentials</button>
+        <button type="button" class="product-filter-pill" data-category="lifestyle" aria-pressed="false">Lifestyle</button>
+        <button type="button" class="product-filter-pill" data-category="personal-care" aria-pressed="false">Personal Care</button>
+      </nav>
+      <p class="featured-product-count" id="featured-product-count" aria-live="polite">Loading products…</p>
+      <div class="featured-product-grid" id="featured-product-grid" aria-live="polite"></div>
+      <p class="featured-product-status" id="featured-product-status" role="status"></p>
+    </section>ion>
 
-    <section class="manifesto" id="first-edit">
-      <div class="manifesto-mark">N<span>.</span></div>
-      <p class="eyebrow">A NOTE FROM NEXSORA</p>
-      <h2>Not more things.<br><em>Better everyday things.</em></h2>
-      <p>We believe useful can be beautiful, and everyday essentials deserve a little more thought. Explore the first product in the NEXSORA collection.</p>
-      <a class="primary-link" href="/product/?slug=portable-mini-garment-steamer">Explore the first find <span aria-hidden="true">↗</span></a>
-    </section>
+    <section class="manifesto why-nexsora" id="our-approach">
+      <p class="eyebrow">WHY NEXSORA</p>
+      <h2>Everyday products<br><em>that do a useful job.</em></h2>
+      <p>NEXSORA brings together practical home essentials, rechargeable gadgets and useful lifestyle tools. We focus on clear product information, quality checks and dependable customer support, so you can choose with confidence.</p>
+      <a class="primary-link" href="/shop/">Browse all products <span aria-hidden="true">↗</span></a>
+    </section>ion>
 
     <section class="newsletter section-wrap" id="newsletter">
-      <div><p class="eyebrow">THE NEXSORA PROMISE</p><h2>Useful finds. Thoughtfully chosen.</h2><p>Explore practical home and everyday essentials selected to make daily routines simpler, calmer and more considered.</p></div>
-      <a class="outline-link" href="/shop/">Shop the collection <span aria-hidden="true">↗</span></a>
+      <div><p class="eyebrow">NEED HELP?</p><h2>Questions about a product or order?</h2><p>Our support team can help with product details, delivery updates and order questions.</p></div>
+      <a class="outline-link" href="/shop/">Shop Products <span aria-hidden="true">↗</span></a>
     </section>
   </main>
   <footer class="site-footer">
   <div class="footer-main">
     <section class="footer-brand" aria-label="NEXSORA">
       <a class="footer-wordmark" href="/" aria-label="NEXSORA home">NEXSORA<span>.</span></a>
-      <p>Thoughtful everyday essentials designed for calmer, better living.</p>
+      <p>Practical gadgets, home essentials and useful lifestyle tools for everyday life.</p>
       <a class="footer-email" href="mailto:hello@shopnexsora.store">hello@shopnexsora.store</a>
     </section>
     <nav class="footer-column" aria-label="Shop">
@@ -123,8 +113,6 @@
     <p class="footer-copyright">© 2026 NEXSORA. All rights reserved.</p>
   </div>
 </footer>
-  <div class="mobile-menu" hidden>
-    <a href="/shop/">Shop</a><a href="#collections">Collections</a><a href="#our-approach">Our approach</a><a href="#newsletter">Stay in the loop</a>
-  </div>
+  <div class="mobile-menu" id="mobile-navigation" hidden></div>
 </body>
 </html>
