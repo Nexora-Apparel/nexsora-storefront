@@ -840,8 +840,8 @@ Updated: 2026-12-09
 | Digital kitchen scale | https://s.click.aliexpress.com/e/_c3PH2RB7 | https://s.click.aliexpress.com/e/_c3rEZHXx |
 | Foldable laundry hamper | https://s.click.aliexpress.com/e/_c392Qpgd | https://s.click.aliexpress.com/e/_c33JYEVF |
 | Olive oil sprayer | https://s.click.aliexpress.com/e/_c3s1w7kV | https://s.click.aliexpress.com/e/_c4oYelOp |
-| Electric makeup brush cleaner | https://www.cjdropshipping.com/product/electric-makeup-brush-cleaner-ubs-charging-p-1400740131811495936.html?token=0b14b590-0a3b-4232-81e5-b793bb040fc2 | https://www.aliexpress.com/item/1005007169744588.html |
-| Two-tier under-sink organiser | https://www.cjdropshipping.com/product/dual-sliding-cabinet-under-sink-organizer-p-1571735353147535360.html?token=0b14b590-0a3b-4232-81e5-b793bb040fc2 | No confirmed UK-warehouse offer |
+| Electric makeup brush cleaner | https://www.cjdropshipping.com/product/electric-makeup-brush-cleaner-ubs-charging-p-1400740131811495936.html | https://www.aliexpress.com/item/1005007169744588.html |
+| Two-tier under-sink organiser | https://www.cjdropshipping.com/product/dual-sliding-cabinet-under-sink-organizer-p-1571735353147535360.html | No confirmed UK-warehouse offer |
 
 - Additional refreshed alternatives identified during the follow-up supplier search:
   - Cabinet light: https://s.click.aliexpress.com/e/_c4ljJSO5 (US); https://s.click.aliexpress.com/e/_c4XO5qDL (UK).
