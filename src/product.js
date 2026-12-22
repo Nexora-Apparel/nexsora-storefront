@@ -247,6 +247,15 @@ const slug = new URLSearchParams(location.search).get("slug");
         comparePrice.style.cssText = "display:inline-block;margin-left:10px;color:#85877f;font-size:13px;font-weight:400";
         price.append(comparePrice);
       }
+      if(selectedVariant?.imageUrl && /^https:\/\//i.test(selectedVariant.imageUrl)){
+        image.hidden=false;visual.classList.remove("product-image-fallback");
+        image.src=selectedVariant.imageUrl;image.alt=selectedVariant.label+" — "+product.name;
+        thumbnails.querySelectorAll("button[data-gallery-index]").forEach(button=>button.setAttribute("aria-pressed","false"));
+      }else if(galleryImages[0]){
+        image.hidden=false;visual.classList.remove("product-image-fallback");
+        image.src=galleryImages[0].url;image.alt=galleryImages[0].alt||product.imageAlt||product.name;
+        thumbnails.querySelectorAll("button[data-gallery-index]").forEach((button,index)=>button.setAttribute("aria-pressed",String(index===0)));
+      }
       const status = selectedVariant ? selectedVariant.stockStatus : product.stockStatus;
       stock.textContent = status === "in-stock" ? "In stock" : status === "out-of-stock" ? "Out of stock" : "Available for preorder";
       add.disabled = status !== "in-stock";
@@ -354,7 +363,7 @@ const slug = new URLSearchParams(location.search).get("slug");
     const trust = document.createElement("ul");
     trust.className = "product-trust-badges";
     trust.setAttribute("aria-label", "Shopping information");
-    ["International shipping options", "Thoughtfully selected", "USD checkout coming soon"].forEach((label) => {
+    ["International shipping options", "Thoughtfully selected", "Secure payment options"].forEach((label) => {
       const badge = document.createElement("li");
       badge.textContent = label;
       trust.append(badge);
