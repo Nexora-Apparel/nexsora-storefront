@@ -1,6 +1,9 @@
 title = "NEXSORA Gitleaks configuration"
 description = "Narrow allowlist for a deterministic unit-test fixture only."
 
+[extend]
+useDefault = true
+
 [[allowlists]]
 description = "Fixed non-secret bearer-token fixture used by production DB identity unit tests"
 condition = "AND"
