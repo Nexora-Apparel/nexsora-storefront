@@ -34,3 +34,15 @@ The values may be URL-share metadata, scoped share credentials, or another opaqu
 - No CJ token was revoked or rotated during this investigation.
 - No Git history rewrite or force-push has been performed.
 - No Production application or database changes were made.
+
+## Clarification from repository owner — 2026-12-22
+
+The repository owner confirms that application credentials and other sensitive configuration are stored in GitHub Secrets or Vercel environment variables, not embedded in application source code. The current PR-diff Gitleaks scan returned no leaks. The four full-history findings are not in application source files: they are historical query-string values attached to two CJ product URLs in the project ledger (documentation), repeated in two commits. The current audit branch has removed those query parameters from the ledger.
+
+This distinction narrows the finding: there is no current source-code credential finding in the PR diff. It does not, by itself, prove that the historical URL query values were non-authorizing or safe to leave in public Git history. Keep the historical URL-token classification separate from the audit of application secrets stored in GitHub/Vercel configuration.
+
+## Configuration handling
+
+- Vercel environment-variable metadata was inspected with decryption disabled; secret values were not read or exposed.
+- Runtime selects `PAYSTACK_SECRET_KEY` while `PAYSTACK_USE_LIVE_KEY=false`. The variable name and selection logic are confirmed; the stored credential value is intentionally not inspected.
+- Do not paste secret values into GitHub issues, PR comments, project documentation, or chat.
