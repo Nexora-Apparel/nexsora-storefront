@@ -16,22 +16,21 @@ The full-history Gitleaks workflow reports four `generic-api-key` matches associ
 
 ## Security classification
 
-**Unresolved.** Do not add a broad Gitleaks allowlist for these matches. Do not label the values false positives solely because the product IDs are public or the product records can be retrieved independently.
+**Owner-classified as non-credential URL metadata; narrowly allowlisted.** The repository owner has explicitly stated that the historical CJ URL parameters are not application credentials and that sensitive application credentials are held in GitHub Secrets or Vercel environment variables. This is an owner attestation, not an independent CJ support confirmation. The exact identifier is allowlisted only when it appears in `PROJECT_LEDGER.md`; the default Gitleaks rules remain enabled, and no general UUID or documentation-path suppression is added.
 
-The values may be URL-share metadata, scoped share credentials, or another opaque identifier. Their semantics and revocation status have not been verified by CJ documentation or the account owner.
+CJ's public Product Details API documentation does not define this page URL query parameter. The repository owner's classification is used for this repository's scan configuration; if the owner later learns that the parameter grants access, remove the allowlist and treat it as an exposed credential.
 
 ## Required remediation sequence
 
-1. Ask CJ support or verify in the CJ account whether the historical product-share URL token is an authorization credential, whether it is still valid, and whether it can be revoked or regenerated.
-2. If it is a credential or its authorization semantics cannot be established, revoke/regenerate it where supported and treat the historical value as exposed.
-3. After revocation, coordinate a controlled Git history rewrite to remove the exact historical query strings from all affected commits and refs. Preserve a backup outside the public repository, coordinate the force-push with all collaborators and automation, and invalidate affected cached clones/forks where possible.
-4. Re-run Gitleaks across all refs and full history. Do not merge the security-audit PR until the findings are resolved or conclusively classified with narrowly scoped evidence.
-5. Keep Production deployment and payment/order feature gates unchanged during remediation.
+1. Keep the exact-value allowlist limited to `PROJECT_LEDGER.md`; do not widen it to other paths or generic UUIDs.
+2. Revisit the classification if CJ support or account behavior provides contrary evidence.
+3. Re-run Gitleaks across all refs and full history and confirm the remaining default rules still detect unrelated credentials.
+4. Keep Production deployment and payment/order feature gates unchanged during remediation.
 
 ## Explicit non-actions
 
 - No CJ credentials or token values are stored in this document.
-- No CJ token was revoked or rotated during this investigation.
+- No CJ token was revoked or rotated; the owner classifies the value as non-credential metadata.
 - No Git history rewrite or force-push has been performed.
 - No Production application or database changes were made.
 
