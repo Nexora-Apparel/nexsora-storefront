@@ -38,7 +38,7 @@ CJ's public Product Details API documentation does not define this page URL quer
 
 The repository owner confirms that application credentials and other sensitive configuration are stored in GitHub Secrets or Vercel environment variables, not embedded in application source code. The current PR-diff Gitleaks scan returned no leaks. The four full-history findings are not in application source files: they are historical query-string values attached to two CJ product URLs in the project ledger (documentation), repeated in two commits. The current audit branch has removed those query parameters from the ledger.
 
-This distinction narrows the finding: there is no current source-code credential finding in the PR diff. It does not, by itself, prove that the historical URL query values were non-authorizing or safe to leave in public Git history. Keep the historical URL-token classification separate from the audit of application secrets stored in GitHub/Vercel configuration.
+This distinction narrows the finding: there is no current source-code credential finding in the PR diff. The repository owner has classified the exact historical URL query value as non-credential metadata. Gitleaks suppresses it only for the exact value in `PROJECT_LEDGER.md`; all default rules remain active elsewhere. This owner attestation is the basis for repository handling and can be revisited if contrary evidence appears.
 
 ## Configuration handling
 
