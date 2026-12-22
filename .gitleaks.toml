@@ -21,8 +21,7 @@ id = "generic-api-key"
   description = "Exact legacy CJ product-link query identifier in historical project documentation; repository owner confirms it is not a credential"
   condition = "AND"
   paths = [
-    '''^PROJECT_LEDGER\\.md
-'',
+    '''^PROJECT_LEDGER[.]md$''',
   ]
   regexes = [
     '''0b14b590-0a3b-4232-81e5-b793bb040fc2''',
