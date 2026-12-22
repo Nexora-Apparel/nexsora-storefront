@@ -1,15 +1,18 @@
 title = "NEXSORA Gitleaks configuration"
-description = "Narrow allowlist for a deterministic unit-test fixture only."
+description = "Extend default detection rules and narrowly suppress one deterministic test fixture."
 
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Fixed non-secret bearer-token fixture used by production DB identity unit tests"
-condition = "AND"
-paths = [
-  '''^tests/production-db-identity\.test\.js$''',
-]
-regexes = [
-  '''0123456789abcdef0123456789abcdef''',
-]
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Fixed non-secret bearer-token fixture used by production DB identity unit tests"
+  condition = "AND"
+  paths = [
+    '''^tests/production-db-identity\.test\.js$''',
+  ]
+  regexes = [
+    '''0123456789abcdef0123456789abcdef''',
+  ]
