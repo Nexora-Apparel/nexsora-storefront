@@ -50,6 +50,7 @@ function makeVariantRow(variant={}){
  addField("Price (USD)","price",variant.priceUsdCents!=null?(variant.priceUsdCents/100).toFixed(2):"","number");
  addField("Compare-at price (USD)","compareAt",variant.compareAtUsdCents!=null?(variant.compareAtUsdCents/100).toFixed(2):"","number");
  addField("Supplier variant SKU (optional)","sku",variant.sku||"");
+ addField("Variant image URL (HTTPS)","imageUrl",variant.imageUrl||"");
  const stockLabel=document.createElement("label");stockLabel.textContent="Stock status";
  const stock=document.createElement("select");stock.dataset.variantField="stockStatus";
  for(const [value,label] of [["in-stock","In stock"],["out-of-stock","Out of stock"],["preorder","Pre-order"]]){const option=document.createElement("option");option.value=value;option.textContent=label;stock.append(option);}
@@ -72,7 +73,7 @@ function showProductMessage(message,isError=false){productMessage.textContent=me
 function productPayload(form){const data=new FormData(form);
  const variants=variantsEnabled.checked?[...variantRows.querySelectorAll(".variant-row")].map(row=>{
   const value=key=>row.querySelector(`[data-variant-field="${key}"]`)?.value??"";
-  return {id:value("id")||undefined,label:value("label"),price:value("price"),compareAt:value("compareAt"),sku:value("sku"),stockStatus:value("stockStatus")};
+  return {id:value("id")||undefined,label:value("label"),price:value("price"),compareAt:value("compareAt"),sku:value("sku"),imageUrl:value("imageUrl"),stockStatus:value("stockStatus")};
  }):[];
  return {name:data.get("name"),slug:data.get("slug"),description:data.get("description"),category:data.get("category"),
  price:data.get("price"),compareAt:data.get("compareAt"),stockStatus:data.get("stockStatus"),publishStatus:data.get("publishStatus"),
@@ -164,7 +165,7 @@ function openProductEditor(product){
     card.append(img,controls);imageList.append(card);
    });
   }
- setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
+ setVariantEditor((product?.variants||[]).map(v=>({id:v.id,label:v.label,sku:v.sku,imageUrl:v.imageUrl,priceUsdCents:v.priceUsdCents,compareAtUsdCents:v.compareAtUsdCents,stockStatus:v.stockStatus})));
  const cjLinkEditor=document.querySelector("#cj-link-editor");
  if(cjLinkEditor){
   cjLinkEditor.hidden=false;
@@ -624,8 +625,8 @@ function homepageMediaNotice(message,isError=false){homepageMediaMessage.textCon
 function setHomepagePreview(slot,url,alt){
   const image=document.getElementById(slot.preview);
   if(!image)return;
-  if(url){image.src=url;image.alt=alt||slot.fallback;image.hidden=false;}
-  else{image.removeAttribute("src");image.hidden=true;}
+  if(url){image.onerror=()=>{image.hidden=true;image.removeAttribute("src");};image.onload=()=>{image.hidden=false;};image.src=url;image.alt=alt||slot.fallback;image.hidden=false;}
+  else{image.onerror=null;image.onload=null;image.removeAttribute("src");image.hidden=true;}
 }
 async function loadHomepageMedia(){
   try{
@@ -641,6 +642,7 @@ async function loadHomepageMedia(){
     for(const slot of homepageSlots){
       const [urlKey,altKey]=fields[slot.key];
       homepageMediaForm.elements[slot.alt].value=c[altKey]||slot.fallback;
+      if(slot.key==="hero" && homepageMediaForm.elements.heroImageUrl) homepageMediaForm.elements.heroImageUrl.value=c[urlKey]||"";
       setHomepagePreview(slot,c[urlKey],c[altKey]);
       const panel=homepageMediaForm.querySelector(`[data-homepage-slot="${slot.key}"]`);
       const remove=panel?.querySelector("[data-remove-homepage-image]");
@@ -681,6 +683,14 @@ socialLinksForm.addEventListener("submit",async event=>{
   }
 });
 
+homepageMediaForm.elements.heroImageUrl?.addEventListener("input",()=>{
+  const url=String(homepageMediaForm.elements.heroImageUrl.value||"").trim();
+  try{const parsed=new URL(url);if(parsed.protocol==="https:")setHomepagePreview(homepageSlots[0],parsed.toString(),homepageMediaForm.elements.heroAlt.value);}catch{}
+});
+homepageMediaForm.elements.heroImage?.addEventListener("change",()=>{
+  const file=homepageMediaForm.elements.heroImage.files?.[0];
+  if(file && ["image/jpeg","image/png","image/webp"].includes(file.type))setHomepagePreview(homepageSlots[0],URL.createObjectURL(file),homepageMediaForm.elements.heroAlt.value);
+});
 function readImageAsBase64(file){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -716,6 +726,24 @@ homepageMediaForm.addEventListener("submit",async event=>{
       const file=homepageMediaForm.elements[slot.file].files[0];
       const altText=String(homepageMediaForm.elements[slot.alt].value||"").trim();
       if(altText.length<5)throw new Error("Each image needs a descriptive alt text of at least 5 characters.");
+      if(slot.key==="hero"){
+        const imageUrl=String(homepageMediaForm.elements.heroImageUrl?.value||"").trim();
+        if(file){
+          if(file.size>3*1024*1024)throw new Error("The hero image must be 3 MB or smaller.");
+          if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use a JPEG, PNG or WebP hero image.");
+          const data=await readImageAsBase64(file);
+          await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({imageKey:"hero",contentType:file.type,data,altText})});
+          setHomepagePreview(slot,URL.createObjectURL(file),altText);
+          homepageMediaForm.elements.heroImageUrl.value="";
+          homepageMediaForm.elements.heroImage.value="";
+        }else if(imageUrl){
+          const parsed=new URL(imageUrl);
+          if(parsed.protocol!=="https:")throw new Error("Use a secure HTTPS image URL.");
+          await request("/api/admin/homepage",{method:"POST",body:JSON.stringify({action:"save_url",imageKey:"hero",imageUrl:parsed.toString(),altText})});
+          setHomepagePreview(slot,parsed.toString(),altText);
+        }
+        continue;
+      }
       if(!file)continue;
       if(file.size>3*1024*1024)throw new Error("Each image must be 3 MB or smaller.");
       if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use JPEG, PNG or WebP images.");
@@ -724,7 +752,7 @@ homepageMediaForm.addEventListener("submit",async event=>{
       setHomepagePreview(slot,URL.createObjectURL(file),altText);
       homepageMediaForm.elements[slot.file].value="";
     }
-    homepageMediaNotice("Homepage images saved. Refresh the public homepage to view the latest images.");
+    homepageMediaNotice("Homepage banner and collection images saved. Refresh the public homepage to view the changes.");
   }catch(error){homepageMediaNotice(error.message||"Could not save homepage images. Check storage and try again.",true);}
   finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage images";}
 });
