@@ -272,6 +272,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:760px){.support-toolbar{grid-template-columns:1fr}.support-layout{grid-template-columns:1fr}.support-thread-list{max-height:320px}.support-thread-heading{flex-direction:column}.support-thread-heading label{width:100%}}
 
 /* Persisted product image preview in the admin editor. */
+.homepage-hero-manager{display:grid;gap:12px;border:1px solid rgba(183,92,67,.25);border-radius:12px;padding:18px;background:#fff}
+.homepage-hero-manager .homepage-image-preview{width:100%;max-width:640px;aspect-ratio:16/10;object-fit:cover;object-position:center;border-radius:10px;border:1px solid #e5ded3;box-shadow:0 8px 22px rgba(20,38,28,.08)}
+.homepage-hero-manager .homepage-image-preview[hidden]{display:none}
 .saved-product-image-status{margin:10px 0 6px;font-size:13px;color:var(--muted,#647067)}
 .saved-product-image-preview{display:block;width:min(100%,260px);max-height:220px;object-fit:contain;object-position:left center;margin:8px 0 14px;border:1px solid var(--line,#d9ded9);border-radius:10px;background:#fff}
 .saved-product-image-preview[hidden],.saved-product-image-status[hidden]{display:none}
