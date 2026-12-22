@@ -1604,3 +1604,19 @@ Updated: 2026-12-11
 - The Preview checkout status endpoint reports Paystack NGN and Flutterwave USD enabled on the isolated Preview only. Both live-key selection switches remain false there.
 - This verifies recorded provider transaction verification in the Preview database; it does not independently prove provider-dashboard webhook delivery for every attempt.
 - No Production payment has been initiated. Production checkout and order creation remain disabled. Live payment activation remains blocked on owner/provider live-credential and approval checks, plus final live-mode verification.
+
+
+## 2026-12-22 — Homepage product-first CRO overhaul
+
+- PR #54 was squash-merged into `main` at `ddf226176ece6ad1ef7c076bf803b9729a7c4f10`.
+- Replaced the abstract homepage hero with the explicit `SMART EVERYDAY ESSENTIALS` positioning, requested direct headline and subheadline, a high-contrast `Shop Products` CTA linking to `#products`, and a secondary Track Order link.
+- Replaced the decorative empty-room hero artwork with a responsive product-photo showcase populated from the existing public catalogue API. The showcase does not fabricate product media.
+- Moved the live featured product grid directly below the hero. It reads published, featured products from `/api/products`, retains live product names/images/prices, supports All / Home Essentials / Lifestyle / Personal Care filters, and uses the existing cart functions and product-option routing.
+- Removed the intermediate collection-card section and rewrote the homepage Why NEXSORA story and footer positioning around practical home essentials, gadgets and lifestyle tools.
+- Rebuilt the mobile drawer links with line icons: Home, All Products, Home Essentials, Lifestyle Gadgets, Personal Care, Track Order and WhatsApp Support. Shared drawer icon styling applies on pages using the shared navigation module.
+- Existing brand palette retained: warm cream `#F5F2EB`, forest green `#14261C`, terracotta `#B75C43`, sage `#A3B1A8`.
+- No payment, checkout, cart-storage, Paystack, Flutterwave, API, database, review or environment-variable implementation was changed. Existing payment Test Mode and Production release gates remain untouched.
+- A Vercel Preview build for the branch reached READY at `dpl_CyzjWcigeFLVxcnQrVZqi1CLqnUK`. The initial Preview revealed malformed section closing markup; the source was corrected and merged. A second Preview build of the corrected head was blocked by Vercel's free daily deployment API limit (`402 payment_required / api-deployments-free-per-day`).
+- The Production deployment request was also blocked by the same Vercel limit. Production is still serving the previous release until Vercel allows a new deployment. Do not report the CRO changes as live on `shopnexsora.store` yet.
+- Public catalogue endpoint was verified to return six published products. Existing product titles and long-form descriptions remain in owner-managed database records and were not overwritten. Rewriting those records requires an authenticated Store Manager session and a fact-check of model/specification details; do not invent USB-C, battery, warranty or delivery specifications that are not in the product record.
+- Next: after Vercel's deployment quota resets, deploy the latest `main` commit to Production and verify homepage, product grid, filters, mobile drawer, cart interactions and checkout-status endpoint. Then complete the authenticated product-copy review through Store Manager without altering payment configuration.
