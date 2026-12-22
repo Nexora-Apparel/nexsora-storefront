@@ -72,3 +72,10 @@
 @media(min-width:761px) and (max-width:1050px){.featured-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-cro{padding-left:7%;padding-right:7%}}
 @media(max-width:390px){.hero-cro h1{font-size:38px}.hero-product-showcase{min-height:220px}.product-filter-pills{gap:5px}.product-filter-pill{padding-inline:9px}}
 @media(prefers-reduced-motion:reduce){.hero-showcase-item img,.featured-product-image-link img{transition:none}}
+
+/* Icon-led mobile navigation drawer */
+.mobile-menu{padding:14px 7% 22px;gap:0;border-top:1px solid rgba(20,38,28,.08);box-shadow:0 16px 30px rgba(20,38,28,.10)}
+.mobile-menu a{display:flex;align-items:center;gap:14px;min-height:49px;padding:8px 2px;border-bottom:1px solid rgba(20,38,28,.08);color:var(--forest);font-size:12px;font-weight:600}
+.mobile-menu a:last-child{border-bottom:0}
+.mobile-menu a svg{width:19px;height:19px;flex:none;color:var(--terracotta)}
+.mobile-menu a:focus-visible{outline:2px solid var(--terracotta);outline-offset:2px}
