@@ -40,8 +40,8 @@ function render() {
     const row = document.createElement("article");
     row.className = "cart-line";
     const image = document.createElement("img");
-    image.src = product.image;
-    image.alt = product.imageAlt;
+    image.src = line.variant?.imageUrl || product.image;
+    image.alt = line.variant?.imageUrl ? (line.variant.label + " — " + product.name) : product.imageAlt;
     const detail = document.createElement("div");
     detail.className = "cart-line-detail";
     const name = document.createElement("h2");
@@ -218,7 +218,7 @@ function updateFinalAmount() {
       paymentContinue.disabled = true;
       return;
     }
-    finalAmount.textContent = "Estimated payable total: " + formatNgnMinor(amountMinor) + ". The server confirms the final amount before payment.";
+    finalAmount.textContent = "Paystack total (current daily FX quote): " + formatNgnMinor(amountMinor) + ". Delivery and checkout tax are currently ₦0.";
     paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true;
   } else {
     finalAmount.textContent = "Final amount will be confirmed before payment.";
@@ -298,6 +298,15 @@ paymentContinue.addEventListener("click", async () => {
     if (!response.ok || result.ok !== true || typeof result.checkoutUrl !== "string" ||
         !/^https:\/\//i.test(result.checkoutUrl)) {
       throw new Error(result.error || "checkout_request_failed");
+    }
+    if(selectedProvider==="paystack" && paymentCurrency.value==="NGN" && Number.isSafeInteger(result.amountMinor)){
+      const exactTotal=formatNgnMinor(result.amountMinor);
+      finalAmount.textContent="Exact Paystack amount: "+exactTotal+". This is the server-calculated total.";
+      if(!globalThis.confirm("Paystack will charge exactly "+exactTotal+". Continue to Paystack Test Mode?")){
+        paymentContinue.disabled=false;
+        paymentStatus.textContent="Payment was not opened. Your bag is unchanged.";
+        return;
+      }
     }
     globalThis.location.assign(result.checkoutUrl);
   } catch (error) {
