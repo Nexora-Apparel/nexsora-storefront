@@ -754,7 +754,7 @@ homepageMediaForm.addEventListener("submit",async event=>{
     }
     homepageMediaNotice("Homepage banner and collection images saved. Refresh the public homepage to view the changes.");
   }catch(error){homepageMediaNotice(error.message||"Could not save homepage images. Check storage and try again.",true);}
-  finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage images";}
+  finally{homepageMediaButton.disabled=false;homepageMediaButton.textContent="Save homepage banner & images";}
 });
 
 const cjCheckConnectionButton=document.querySelector("#cj-check-connection");
