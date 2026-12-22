@@ -8,6 +8,7 @@ const status = document.querySelector("#featured-product-status");
 const showcase = document.querySelector("#hero-product-showcase");
 const pills = [...document.querySelectorAll(".product-filter-pill")];
 let selectedCategory = "all";
+renderHero();
 let cart = readCart();
 
 function updateCartCount() {
@@ -18,7 +19,7 @@ subscribeToCart((next) => { cart = next; updateCartCount(); });
 
 function productCard(product) {
   const card = document.createElement("article");
-  card.className = "featured-product-card";
+  card.className = "featured-product-card" + (product.slug === "heatless-satin-hair-curling-rod-set" ? " product-image-top-focus" : "");
   const imageLink = document.createElement("a");
   imageLink.className = "featured-product-image-link";
   imageLink.href = "/product/?slug=" + encodeURIComponent(product.slug);
@@ -66,28 +67,25 @@ function render() {
   status.textContent = visible.length ? "" : "No available products in this category right now.";
 }
 
-function renderHero(products) {
-  if (!showcase || !products.length) return;
-  showcase.replaceChildren();
-  const label = document.createElement("span");
-  label.className = "hero-showcase-label";
-  label.textContent = "SHOP EVERYDAY ESSENTIALS";
-  showcase.append(label);
-  products.slice(0, 3).forEach((product, index) => {
-    const link = document.createElement("a");
-    link.className = "hero-showcase-item hero-showcase-item-" + (index + 1);
-    link.href = "/product/?slug=" + encodeURIComponent(product.slug);
-    const image = document.createElement("img");
-    image.src = product.image;
-    image.alt = product.imageAlt || product.name;
-    image.loading = index === 0 ? "eager" : "lazy";
-    image.decoding = "async";
-    link.append(image);
-    const name = document.createElement("span");
-    name.textContent = product.name;
-    link.append(name);
-    showcase.append(link);
-  });
+async function renderHero() {
+  if (!showcase) return;
+  const image=document.querySelector("#homepage-hero-banner");
+  const fallback=document.querySelector("#hero-banner-fallback");
+  if(!image||!fallback)return;
+  try{
+    const response=await fetch("/api/homepage-content",{headers:{Accept:"application/json"},cache:"no-store"});
+    if(!response.ok)throw new Error("homepage_media_unavailable");
+    const data=await response.json();
+    const url=String(data.content?.hero_image_url||"");
+    if(!/^https:\/\//i.test(url))return;
+    image.alt=data.content?.hero_image_alt||"NEXSORA everyday essentials";
+    image.onload=()=>{image.hidden=false;fallback.hidden=true;};
+    image.onerror=()=>{image.hidden=true;image.removeAttribute("src");fallback.hidden=false;};
+    image.src=url;
+  }catch{
+    image.hidden=true;
+    fallback.hidden=false;
+  }
 }
 
 pills.forEach((pill) => pill.addEventListener("click", () => {
@@ -102,7 +100,7 @@ pills.forEach((pill) => pill.addEventListener("click", () => {
 
 loadActiveProducts().then(() => {
   const featured = getActiveProducts().filter((item) => item.featured === true && item.stockStatus !== "out-of-stock");
-  renderHero(featured);
+
   render();
   if (!featured.length) status.textContent = "Products are temporarily unavailable. Please try again shortly.";
 });
