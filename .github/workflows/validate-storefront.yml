@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/flutterwave-v3-flattened-webhook
       - development/storefront-build
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
@@ -17,6 +18,7 @@ on:
       - feat/resend-transactional-email
       - main
       - "release/**"
+      - test/pr43-payment-hardening-preview
 
 jobs:
   syntax:
