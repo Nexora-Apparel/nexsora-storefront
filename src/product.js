@@ -31,9 +31,17 @@ const slug = new URLSearchParams(location.search).get("slug");
   
     const visual = document.createElement("div");
     visual.className = "product-detail-image";
-    const galleryImages = Array.isArray(product.images) && product.images.length
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    const baseGalleryImages = Array.isArray(product.images) && product.images.length
       ? product.images.filter((item) => item && typeof item.url === "string" && /^https:\/\//i.test(item.url))
       : [{ url: product.image, alt: product.imageAlt }];
+    const variantGalleryImages = variants
+      .filter((variant) => typeof variant.imageUrl === "string" && /^https:\/\//i.test(variant.imageUrl))
+      .map((variant) => ({ url: variant.imageUrl, alt: variant.label + " — " + product.name }));
+    const galleryImages = [...baseGalleryImages];
+    for (const item of variantGalleryImages) {
+      if (!galleryImages.some((existing) => existing.url === item.url)) galleryImages.push(item);
+    }
     const image = document.createElement("img");
     image.className = "product-gallery-main-image";
     image.src = galleryImages[0]?.url || product.image;
@@ -231,14 +239,13 @@ const slug = new URLSearchParams(location.search).get("slug");
     name.textContent = product.name;
     const price = document.createElement("p");
     price.className = "product-detail-price";
-    const variants = Array.isArray(product.variants) ? product.variants : [];
     let selectedVariant = variants[0] || null;
     const optionLabel = document.createElement("label");
     optionLabel.className = "product-variant-label";
-    optionLabel.textContent = "Choose an option";
+    optionLabel.textContent = product.slug === "portable-mini-garment-steamer" ? "Choose a colour" : "Choose an option";
     const optionSelect = document.createElement("select");
     optionSelect.className = "product-variant-select";
-    optionSelect.setAttribute("aria-label", "Choose a product option");
+    optionSelect.setAttribute("aria-label", product.slug === "portable-mini-garment-steamer" ? "Choose a steamer colour" : "Choose a product option");
     for (const variant of variants) {
       const option = document.createElement("option");
       option.value = variant.id; option.textContent = variant.label; optionSelect.append(option);
@@ -255,14 +262,17 @@ const slug = new URLSearchParams(location.search).get("slug");
         comparePrice.style.cssText = "display:inline-block;margin-left:10px;color:#85877f;font-size:13px;font-weight:400";
         price.append(comparePrice);
       }
-      if(selectedVariant?.imageUrl && /^https:\/\//i.test(selectedVariant.imageUrl)){
-        image.hidden=false;visual.classList.remove("product-image-fallback");
-        image.src=selectedVariant.imageUrl;image.alt=selectedVariant.label+" — "+product.name;
-        thumbnails.querySelectorAll("button[data-gallery-index]").forEach(button=>button.setAttribute("aria-pressed","false"));
-      }else if(galleryImages[0]){
-        image.hidden=false;visual.classList.remove("product-image-fallback");
-        image.src=galleryImages[0].url;image.alt=galleryImages[0].alt||product.imageAlt||product.name;
-        thumbnails.querySelectorAll("button[data-gallery-index]").forEach((button,index)=>button.setAttribute("aria-pressed",String(index===0)));
+      const selectedImageIndex = selectedVariant?.imageUrl
+        ? galleryImages.findIndex((item) => item.url === selectedVariant.imageUrl)
+        : 0;
+      if (selectedImageIndex >= 0 && galleryImages[selectedImageIndex]) {
+        stopRotation();
+        galleryPaused = true;
+        setActiveImage(selectedImageIndex);
+      } else if (baseGalleryImages[0]) {
+        stopRotation();
+        galleryPaused = true;
+        setActiveImage(galleryImages.findIndex((item) => item.url === baseGalleryImages[0].url));
       }
       const status = selectedVariant ? selectedVariant.stockStatus : product.stockStatus;
       stock.textContent = status === "in-stock" ? "In stock" : status === "out-of-stock" ? "Out of stock" : "Available for preorder";
@@ -376,7 +386,29 @@ const slug = new URLSearchParams(location.search).get("slug");
       badge.textContent = label;
       trust.append(badge);
     });
-    info.append(description, stock, quantityWrap, add, trust);
+    const paymentMethods = document.createElement("div");
+    paymentMethods.className = "product-payment-methods";
+    paymentMethods.setAttribute("aria-label", "Accepted payment methods");
+    const paymentBadges = [
+      ["Visa", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><text x="2" y="19" fill="#1A1F71" font-family="Arial,sans-serif" font-size="22" font-weight="700" font-style="italic" letter-spacing="-1.2">VISA</text></svg>'],
+      ["Mastercard", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><circle cx="22" cy="12" r="9.5" fill="#EB001B"/><circle cx="32" cy="12" r="9.5" fill="#F79E1B"/><path d="M27 4.7a9.5 9.5 0 0 1 0 14.6 9.5 9.5 0 0 1 0-14.6Z" fill="#FF5F00"/></svg>'],
+      ["American Express", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><rect x="2" y="1" width="50" height="22" rx="2" fill="#006FCF"/><text x="27" y="10" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="6.5" font-weight="700">AMERICAN</text><text x="27" y="18" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="8" font-weight="700">EXPRESS</text></svg>'],
+      ["Apple Pay", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><path d="M17.2 7.1c.9-1.1.8-2.2.8-2.6-1.1.1-2.2.7-2.9 1.5-.7.8-1 1.7-.9 2.5 1.1.1 2.2-.5 3-1.4Zm.8 1.7c-1.6-.1-2.4.8-3.4.8s-1.7-.8-3.1-.8c-1.6 0-3.1 1-3.9 2.5-1.7 3 .2 7.5 1.8 9.7.8 1.1 1.7 2.2 2.8 2.2 1.1 0 1.5-.7 2.9-.7s1.8.7 3 .7c1.2 0 2-.9 2.8-2.1.9-1.3 1.2-2.6 1.2-2.7-.1 0-2.4-.9-2.4-3.6 0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-2.5-4.4-2.6Z" fill="#111"/><text x="27" y="17" fill="#111" font-family="Arial,sans-serif" font-size="10" font-weight="600">Pay</text></svg>'],
+      ["Verve", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><text x="27" y="17" text-anchor="middle" fill="#183B68" font-family="Arial,sans-serif" font-size="17" font-weight="800" font-style="italic" letter-spacing="-1">verve</text></svg>'],
+      ["Paystack", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><path d="M4 5h11a6 6 0 0 1 0 12H9v4H4V5Zm5 4v4h5a2 2 0 0 0 0-4H9Z" fill="#00C3F7"/><text x="19" y="16" fill="#0B4F71" font-family="Arial,sans-serif" font-size="9.5" font-weight="700" letter-spacing="-.4">paystack</text></svg>'],
+      ["Flutterwave", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><path d="M4 7c3-4 7-4 9-1 2 3-1 6-4 7 4-1 7 1 6 4-1 3-5 4-9 1 3 0 4-2 3-3-1-1-3 0-5 1 2-3 2-5 0-6-1-1-2-1-4-3Z" fill="#F5A623"/><path d="M8 4c2-2 5-2 7 0 2 2 1 4-1 6 4-2 7-1 7 2 0 3-3 5-7 4 2-1 2-3 1-4-1-1-3 0-5 2 1-3 0-5-2-6Z" fill="#F04B5B"/><text x="22" y="15" fill="#242424" font-family="Arial,sans-serif" font-size="7.5" font-weight="700">flutterwave</text></svg>'],
+      ["Bank Transfer", '<svg viewBox="0 0 54 24" role="img" aria-hidden="true"><path d="M4 8 15 2l11 6v2H4V8Zm2 4h3v7H6v-7Zm7 0h3v7h-3v-7Zm7 0h3v7h-3v-7ZM4 21h22v-1H4v1Z" fill="#53665B"/><text x="29" y="15" fill="#26332D" font-family="Arial,sans-serif" font-size="8.5" font-weight="700">Transfer</text></svg>']
+    ];
+    for (const [label, markup] of paymentBadges) {
+      const badge = document.createElement("span");
+      badge.className = "product-payment-badge";
+      badge.setAttribute("role", "img");
+      badge.setAttribute("aria-label", label);
+      badge.title = label;
+      badge.innerHTML = markup;
+      paymentMethods.append(badge);
+    }
+    info.append(description, stock, quantityWrap, add, paymentMethods, trust);
     renderPrice();
     layout.append(visual, info);
     content.append(layout);
