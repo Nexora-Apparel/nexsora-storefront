@@ -299,3 +299,17 @@ body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
   .footer-payment-badge{flex-basis:56px;width:56px;height:30px}
   .footer-payment-badge svg{width:50px}
 }
+
+
+/* Give the longer Flutterwave and Transfer marks room to render in full. */
+.product-payment-badge[aria-label="Flutterwave"],
+.product-payment-badge[aria-label="Bank Transfer"]{
+  flex:0 0 82px;
+  width:82px;
+  padding:2px 8px;
+}
+.product-payment-badge[aria-label="Flutterwave"] svg,
+.product-payment-badge[aria-label="Bank Transfer"] svg{
+  width:68px;
+  max-width:none;
+}
