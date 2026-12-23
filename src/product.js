@@ -263,11 +263,14 @@ const slug = new URLSearchParams(location.search).get("slug");
       const selectedImageIndex = selectedVariant?.imageUrl
         ? galleryImages.findIndex((item) => item.url === selectedVariant.imageUrl)
         : 0;
-      if (selectedImageIndex >= 0 && galleryImages[selectedImageIndex]) {
+      // Keep the product video as the initial hero media. Variant changes may
+      // select their matching image only after the customer has left the video.
+      const videoIsActive = Boolean(videoUrl && !video.hidden);
+      if (!videoIsActive && selectedImageIndex >= 0 && galleryImages[selectedImageIndex]) {
         stopRotation();
         galleryPaused = true;
         setActiveImage(selectedImageIndex);
-      } else if (baseGalleryImages[0]) {
+      } else if (!videoIsActive && baseGalleryImages[0] && !videoUrl) {
         stopRotation();
         galleryPaused = true;
         setActiveImage(galleryImages.findIndex((item) => item.url === baseGalleryImages[0].url));
