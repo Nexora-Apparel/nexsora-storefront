@@ -125,11 +125,9 @@ const slug = new URLSearchParams(location.search).get("slug");
       visual.dataset.activeMedia = String(active);
     };
     const stopRotation = () => { if (rotationTimer) window.clearInterval(rotationTimer); rotationTimer = null; };
-    const startRotation = () => {
-      stopRotation();
-      if (galleryPaused || galleryImages.length < 2 || (videoUrl && !video.hidden)) return;
-      rotationTimer = window.setInterval(() => setActiveImage(activeIndex + 1), 5000);
-    };
+    // Product media must remain stable while a customer evaluates an item.
+    // Image changes are manual; never rotate away from the selected video or image.
+    const startRotation = () => { stopRotation(); };
     galleryImages.forEach((item, index) => {
       const thumbnail = document.createElement("button");
       thumbnail.type = "button";
@@ -175,11 +173,11 @@ const slug = new URLSearchParams(location.search).get("slug");
       video.autoplay = true;
       image.hidden = true;
       video.addEventListener("ended", () => {
+        // Keep the video visible at its end state so native controls expose replay.
+        // Do not replace it with an image or advance the gallery automatically.
         video.pause();
-        video.hidden = true;
-        setActiveImage(0);
-        galleryPaused = prefersReducedMotion.matches;
-        startRotation();
+        video.controls = true;
+        updateGalleryControls();
       });
       video.addEventListener("error", () => {
         video.hidden = true;
