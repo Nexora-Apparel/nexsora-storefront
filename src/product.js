@@ -242,10 +242,10 @@ const slug = new URLSearchParams(location.search).get("slug");
     let selectedVariant = variants[0] || null;
     const optionLabel = document.createElement("label");
     optionLabel.className = "product-variant-label";
-    optionLabel.textContent = "Choose an option";
+    optionLabel.textContent = product.slug === "portable-mini-garment-steamer" ? "Choose a colour" : "Choose an option";
     const optionSelect = document.createElement("select");
     optionSelect.className = "product-variant-select";
-    optionSelect.setAttribute("aria-label", "Choose a product option");
+    optionSelect.setAttribute("aria-label", product.slug === "portable-mini-garment-steamer" ? "Choose a steamer colour" : "Choose a product option");
     for (const variant of variants) {
       const option = document.createElement("option");
       option.value = variant.id; option.textContent = variant.label; optionSelect.append(option);
