@@ -313,3 +313,39 @@ body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
   width:68px;
   max-width:none;
 }
+
+
+/* Unified compact payment badges: product detail and footer. */
+.product-payment-methods,
+.footer-payment-methods{gap:6px}
+.product-payment-badge,
+.footer-payment-badge{
+  display:inline-flex;
+  flex:0 0 auto;
+  width:auto;
+  height:22px;
+  min-height:22px;
+  align-items:center;
+  justify-content:center;
+  padding:0 8px;
+  border-radius:4px;
+  overflow:visible;
+  box-sizing:border-box;
+}
+.product-payment-badge svg,
+.footer-payment-badge svg{
+  display:block;
+  width:auto;
+  height:14px;
+  max-width:none;
+  flex:none;
+  overflow:visible;
+}
+@media(max-width:760px){
+  .product-payment-methods,
+  .footer-payment-methods{gap:6px}
+  .product-payment-badge,
+  .footer-payment-badge{flex:0 0 auto;width:auto;height:22px;min-height:22px;padding:0 8px}
+  .product-payment-badge svg,
+  .footer-payment-badge svg{width:auto;height:14px;max-width:none}
+}
