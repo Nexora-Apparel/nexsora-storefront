@@ -218,7 +218,15 @@ const slug = new URLSearchParams(location.search).get("slug");
     info.className = "product-detail-info";
     const category = document.createElement("p");
     category.className = "eyebrow";
-    category.textContent = product.category.replace("-", " ");
+    const categoryLabels = {
+      home: "HOME ESSENTIALS",
+      "home-essentials": "HOME ESSENTIALS",
+      lifestyle: "LIFESTYLE GADGETS",
+      "lifestyle-gadgets": "LIFESTYLE GADGETS",
+      "personal-care": "PERSONAL CARE"
+    };
+    const categorySlug = String(product.category || "").trim().toLowerCase().replace(/\s+/g, "-");
+    category.textContent = categoryLabels[categorySlug] || categorySlug.replace(/-/g, " ").toUpperCase();
     const name = document.createElement("h1");
     name.textContent = product.name;
     const price = document.createElement("p");
