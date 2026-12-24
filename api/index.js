@@ -44,8 +44,8 @@ const routes = {
 
 async function parseRawJsonBody(req, res) {
   if (!["POST", "PUT", "PATCH"].includes(req.method)) return true;
-  const contentType = String(req.headers?.["content-type"] || "").toLowerCase();
-  if (!contentType.includes("application/json")) {
+  const contentType = String(req.headers?.["content-type"] || "").toLowerCase().split(";")[0].trim();
+  if (contentType !== "application/json") {
     res.status(415).json({ ok: false, error: "json_content_type_required" });
     return false;
   }
