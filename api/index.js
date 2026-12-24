@@ -1,3 +1,4 @@
+const { parseRawJsonBody } = require("../lib/raw-json-body");
 const routes = {
   "admin/auth/login": require("../lib/handlers/admin/auth/login"),
   "admin/auth/logout": require("../lib/handlers/admin/auth/logout"),
@@ -42,47 +43,7 @@ const routes = {
   "policies": require("../lib/handlers/products")
 };
 
-async function parseRawJsonBody(req, res) {
-  if (!["POST", "PUT", "PATCH"].includes(req.method)) return true;
-  if (Buffer.isBuffer(req.rawBody)) {
-    try { req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString("utf8")) : {}; }
-    catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
-    return true;
-  }
 
-  // Some serverless runtimes expose a pre-populated body even with bodyParser disabled.
-  // Preserve byte/string bodies directly; otherwise read the untouched request stream
-  // before falling back to serialization of an already-parsed object.
-  if (Buffer.isBuffer(req.body) || typeof req.body === "string") {
-    req.rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body, "utf8");
-  }
-
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    size += buffer.length;
-    if (size > 5 * 1024 * 1024) {
-      res.status(413).json({ ok: false, error: "request_too_large" });
-      return false;
-    }
-    chunks.push(buffer);
-  }
-  if (!Buffer.isBuffer(req.rawBody)) {
-    req.rawBody = Buffer.concat(chunks);
-    if (req.rawBody.length === 0 && req.body && typeof req.body === "object") {
-      req.rawBody = Buffer.from(JSON.stringify(req.body), "utf8");
-    }
-  }
-  const contentType = String(req.headers["content-type"] || "").toLowerCase();
-  if (!contentType.includes("application/json")) {
-    res.status(415).json({ ok: false, error: "json_content_type_required" });
-    return false;
-  }
-  try { req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString("utf8")) : {}; }
-  catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
-  return true;
-}
 
 module.exports = async (req, res) => {
   const raw = req.query?.route;
@@ -112,3 +73,5 @@ module.exports = async (req, res) => {
 
 
 module.exports.config = { api: { bodyParser: false } };
+
+module.exports.parseRawJsonBody = parseRawJsonBody;

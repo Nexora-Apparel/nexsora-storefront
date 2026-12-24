@@ -82,3 +82,57 @@ test("Resend adapter sends the configured transactional payload with a stable id
   assert.deepEqual(body.to, ["buyer@example.com"]);
   assert.equal(body.reply_to, "hello@shopnexsora.store");
 });
+
+test("replayed order notifications are claimed once and sent once", async () => {
+  const state = { status: null, attempts: 0, sends: 0 };
+  const paidOrder = {
+    id: "order-123",
+    order_number: "NX-10482",
+    customer_email: "buyer@example.com",
+    customer_name: "Buyer",
+    payment_verified_at: new Date().toISOString(),
+    status: "paid",
+    fulfillment_carrier: null,
+    tracking_number: null
+  };
+  const sql = async (parts) => {
+    const query = parts.join(" ");
+    if (query.includes("FROM orders")) return [paidOrder];
+    if (query.includes("INSERT INTO order_email_notifications")) {
+      if (state.status === null) state.status = "pending";
+      return [];
+    }
+    if (query.includes("SET status = 'sending'")) {
+      if (state.status === "sent" || state.status === "sending") return [];
+      state.status = "sending";
+      state.attempts += 1;
+      return [{ attempts: state.attempts }];
+    }
+    if (query.includes("SET status = 'sent'")) {
+      state.status = "sent";
+      return [];
+    }
+    throw new Error("unexpected_sql_statement");
+  };
+  const fetchImpl = async () => {
+    state.sends += 1;
+    return { ok: true, json: async () => ({ id: "email-once" }) };
+  };
+  const args = {
+    sql,
+    orderId: paidOrder.id,
+    event: "order_confirmation",
+    env: { NEXSORA_EMAIL_ENABLED: "true", RESEND_API_KEY: "re_test" },
+    fetchImpl
+  };
+
+  const first = await require("../lib/email/order-notifications").deliverOrderNotification(args);
+  const replay = await require("../lib/email/order-notifications").deliverOrderNotification(args);
+
+  assert.equal(first.sent, true);
+  assert.equal(replay.sent, false);
+  assert.equal(replay.reason, "already_processed_or_retry_not_due");
+  assert.equal(state.sends, 1);
+  assert.equal(state.status, "sent");
+  assert.equal(state.attempts, 1);
+});
