@@ -524,6 +524,19 @@ function renderOrderReportSummary(summary={}){
  orderAttentionSummary.textContent="Operational exceptions: "+incompleteTracking+" incomplete shipment records · "+missingDelivery+" missing delivery timestamps. Supplier order references are optional and never block fulfilment. Counts follow the selected search and date range.";
 }
 document.querySelector("#refresh-cj-order-drafts").addEventListener("click",loadCJOrderDrafts);
+document.querySelector("#cj-order-draft-list").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-submit-cj-order]");
+ if(!button)return;
+ const orderId=button.dataset.orderId;
+ if(!orderId||!window.confirm("Create an unpaid supplier order in CJ for this verified customer order? This will create the CJ order and payment record, but will NOT charge your CJ wallet. You must pay manually in My CJ."))return;
+ button.disabled=true;button.textContent="Submitting to CJ…";
+ try{
+  const result=await request("/api/admin/cj/order-submit",{method:"POST",body:JSON.stringify({orderId})});
+  showOrdersMessage((result.duplicate?"CJ submission already exists. ":"CJ order created. ")+(result.cjOrderId?"CJ order ID: "+result.cjOrderId+". ":"")+"Manual supplier payment is still required; no CJ balance was charged.");
+ }catch(error){
+  showOrdersMessage("CJ submission was not completed: "+(error.data?.error||"cj_manual_submission_failed"));
+ }finally{await loadCJOrderDrafts();}
+});
 async function loadCJOrderDrafts(){
  const container=document.querySelector("#cj-order-draft-list");
  if(!container)return;
