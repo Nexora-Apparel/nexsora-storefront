@@ -112,3 +112,17 @@ test("a reconciled duplicate is reported as duplicate without a second reconcili
   assert.equal(res.payload.duplicate, true);
   assert.equal(calls.reconcile, 1);
 });
+
+test("webhook endpoints reject methods other than POST", async () => {
+  const { handler, calls } = makeHandler();
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { route: "webhooks/flutterwave" },
+    headers: {},
+    body: {}
+  }, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.payload.error, "method_not_allowed");
+  assert.equal(calls.reconcile, 0);
+});
