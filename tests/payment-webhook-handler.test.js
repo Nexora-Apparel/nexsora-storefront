@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createPaymentEventsHandler } = require("../lib/handlers/payment-events-core");
+const { isCjAutoSubmitEnabled } = require("../lib/cj/auto-submit-policy");
 
 function responseRecorder() {
   return {
@@ -36,6 +37,7 @@ function makeHandler(overrides = {}) {
     isValidFlutterwaveV4ChargeId: () => false,
     deliverOrderNotification: async () => { calls.notify += 1; },
     submitPaidOrderToCJ: async () => { calls.submit += 1; },
+    isCjAutoSubmitEnabled,
     normalizeFlutterwaveV3Webhook: () => ({ reference: "NX-REF-1", transactionId: "123456" }),
     ...overrides
   };
@@ -127,4 +129,44 @@ test("webhook endpoints reject methods other than POST", async () => {
   assert.equal(res.statusCode, 405);
   assert.equal(res.payload.error, "method_not_allowed");
   assert.equal(calls.reconcile, 0);
+});
+
+test("CJ submission requires both explicit readiness and auto-submit flags", async () => {
+  const previousReady = process.env.NEXSORA_ORDER_CREATION_READY;
+  const previousAuto = process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED;
+  try {
+    process.env.NEXSORA_ORDER_CREATION_READY = "true";
+    delete process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED;
+    const manual = makeHandler({
+      reconcilePayment: async () => ({ verified: true, duplicate: false, orderId: "order-manual" })
+    });
+    const manualRes = responseRecorder();
+    await manual.handler({
+      method: "POST",
+      query: { route: "webhooks/flutterwave" },
+      headers: { "verif-hash": "synthetic-test-hash" },
+      body: { event: "charge.completed", data: { status: "successful" } }
+    }, manualRes);
+    assert.equal(manualRes.statusCode, 200);
+    assert.equal(manual.calls.submit, 0);
+
+    process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED = "true";
+    const enabled = makeHandler({
+      reconcilePayment: async () => ({ verified: true, duplicate: false, orderId: "order-enabled" })
+    });
+    const enabledRes = responseRecorder();
+    await enabled.handler({
+      method: "POST",
+      query: { route: "webhooks/flutterwave" },
+      headers: { "verif-hash": "synthetic-test-hash" },
+      body: { event: "charge.completed", data: { status: "successful" } }
+    }, enabledRes);
+    assert.equal(enabledRes.statusCode, 200);
+    assert.equal(enabled.calls.submit, 1);
+  } finally {
+    if (previousReady === undefined) delete process.env.NEXSORA_ORDER_CREATION_READY;
+    else process.env.NEXSORA_ORDER_CREATION_READY = previousReady;
+    if (previousAuto === undefined) delete process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED;
+    else process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED = previousAuto;
+  }
 });
