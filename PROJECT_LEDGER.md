@@ -1620,3 +1620,28 @@ Updated: 2026-12-11
 - The Production deployment request was also blocked by the same Vercel limit. Production is still serving the previous release until Vercel allows a new deployment. Do not report the CRO changes as live on `shopnexsora.store` yet.
 - Public catalogue endpoint was verified to return six published products. Existing product titles and long-form descriptions remain in owner-managed database records and were not overwritten. Rewriting those records requires an authenticated Store Manager session and a fact-check of model/specification details; do not invent USB-C, battery, warranty or delivery specifications that are not in the product record.
 - Next: after Vercel's deployment quota resets, deploy the latest `main` commit to Production and verify homepage, product grid, filters, mobile drawer, cart interactions and checkout-status endpoint. Then complete the authenticated product-copy review through Store Manager without altering payment configuration.
+
+
+## 2026-12-23 — Payment system audit continuation
+
+### Current database evidence
+- Re-queried Preview Neon branch `br-odd-violet-awjrhy0d`: 10 payment attempts total — 9 successful/verified and 1 Flutterwave USD attempt still initiated/unverified. Breakdown: Paystack NGN 5 successful; Flutterwave USD 4 successful and 1 initiated.
+- The outstanding Flutterwave attempt remains an unverified initiated record; it was not deleted or manually changed. Existing evidence suggests an abandoned checkout/retry, but this is not proven.
+- Re-queried Production Neon branch `br-sparkling-scene-aw9rrrrt`: 0 payment attempts and 0 orders.
+
+### Deployment and release-gate evidence
+- Payment-test Preview deployment `dpl_HDMV1cLiAMtwgZzbduxZvVw1PdAm`, commit `e790c85da77155a2deca6f702d46987737fec435`, remains READY. Its `/api/checkout-status` endpoint returns HTTP 200 and reports Paystack NGN and Flutterwave USD available for the isolated Preview test branch. Both live-key switches are false.
+- PR #63 head `0a38f80d4aa50fcfa2529035bd9bebd4d0e5b637` has a READY Preview deployment `dpl_FoozTx5GdhpURM3jnm9q7ghTchX8`. Its checkout-status endpoint returns HTTP 200 and remains disabled because payment flags are not configured on that separate branch. This is the expected fail-closed state, not a payment-test deployment.
+- PR #63 check runs completed successfully: PostgreSQL migration rehearsal, syntax validation, full Git history secret scan, and Vercel Preview feedback check. PR remains open and unmerged.
+- Code-path safety check on the older payment-test commit: its webhook handler still invokes `submitPaidOrderToCJ` when `NEXSORA_ORDER_CREATION_READY=true`. The Preview environment has no `CJ_ORDER_API_KEY` (that credential is Production-only), and `submitPaidOrderToCJ` rejects immediately with `cj_order_api_key_missing` before any CJ order API call. The general Preview `CJ_API_KEY` used for catalogue operations is a different credential. Therefore the current payment-test branch cannot submit a CJ supplier order with its present environment, but PR #63 remains the correct permanent separation of payment readiness from supplier automation.
+- Production `shopnexsora.store/api/checkout-status` returns HTTP 200 and reports checkout, order creation, Paystack and Flutterwave disabled. Production live-key switches are false. No Production payment activation occurred.
+
+### Flutterwave webhook configuration
+- Vercel environment metadata confirms `FLW_WEBHOOK_SECRET_HASH` exists as a sensitive/secret Preview variable scoped to `test/pr43-payment-hardening-preview`. Its value was not decrypted or exposed. Metadata existence does not prove it matches the Flutterwave dashboard Test Mode hash; only a genuine signed provider event can verify that end to end.
+- `FLW_USE_LIVE_KEY=false` and the Preview Flutterwave sandbox gate is true on the payment-test branch. The separate `FLW_WEBHOOK_SECRET` variable is not a substitute for `FLW_WEBHOOK_SECRET_HASH` in the v3 verifier.
+
+### Remaining payment verification / release blockers
+- No fresh provider-signed Paystack or Flutterwave webhook test was executed during this audit continuation. A successful database verification record is not independent proof of provider webhook delivery.
+- Still required on the payment-test Preview: fresh Paystack Test Mode transaction plus accepted webhook; duplicate replay; fresh Flutterwave USD Test Mode transaction plus accepted signed webhook; duplicate replay; invalid-signature rejection; transaction/reference and amount/currency mismatch rejection; and confirmation that no supplier order is auto-submitted.
+- Vercel Hobby runtime-log retention is one hour; older event logs cannot be used to reconstruct historical delivery.
+- Production remains fail-closed. Do not enable checkout, order creation, provider switches, live-key switches, or CJ auto-submit until sandbox evidence and separate release approval are complete.
