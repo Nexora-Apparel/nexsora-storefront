@@ -36,6 +36,7 @@ const routes = {
   "payment-return": require("../lib/handlers/payment-events"),
   "webhooks/paystack": require("../lib/handlers/payment-events"),
   "webhooks/flutterwave": require("../lib/handlers/payment-events"),
+  "admin/payments/flutterwave-test-replay": require("../lib/handlers/admin/payments/flutterwave-test-replay"),
   "email-retries": require("../lib/handlers/email-retries"),
   "internal/cj-auto-refresh": require("../lib/handlers/cj-auto-refresh"),
   "internal/production-db-identity": require("../lib/handlers/internal/production-db-identity"),
