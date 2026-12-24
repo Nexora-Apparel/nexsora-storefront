@@ -33,6 +33,19 @@ test("pre-buffered raw webhook bodies enforce the 5 MiB limit", async () => {
   assert.equal(res.payload.error, "request_too_large");
 });
 
+test("pre-parsed runtime body buffers also enforce the 5 MiB limit", async () => {
+  const req = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: Buffer.alloc(5 * 1024 * 1024 + 1, 0x20),
+    async *[Symbol.asyncIterator]() {}
+  };
+  const res = responseRecorder();
+  assert.equal(await parseRawJsonBody(req, res), false);
+  assert.equal(res.statusCode, 413);
+  assert.equal(res.payload.error, "request_too_large");
+});
+
 test("pre-buffered raw webhook bodies reject malformed JSON", async () => {
   const req = {
     method: "POST",
