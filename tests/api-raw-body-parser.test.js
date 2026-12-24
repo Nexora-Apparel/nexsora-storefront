@@ -21,6 +21,14 @@ test("raw webhook bodies require an application/json content type", async () => 
   assert.equal(res.payload.error, "json_content_type_required");
 });
 
+test("JSON media type matching is exact rather than substring-based", async () => {
+  const req = { method: "POST", headers: { "content-type": "text/application/jsonp" }, rawBody: Buffer.from("{}") };
+  const res = responseRecorder();
+  assert.equal(await parseRawJsonBody(req, res), false);
+  assert.equal(res.statusCode, 415);
+  assert.equal(res.payload.error, "json_content_type_required");
+});
+
 test("pre-buffered raw webhook bodies enforce the 5 MiB limit", async () => {
   const req = {
     method: "POST",
