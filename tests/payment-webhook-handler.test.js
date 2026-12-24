@@ -170,3 +170,34 @@ test("CJ submission requires both explicit readiness and auto-submit flags", asy
     else process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED = previousAuto;
   }
 });
+
+test("duplicate successful webhooks never submit a second CJ order", async () => {
+  const previousReady = process.env.NEXSORA_ORDER_CREATION_READY;
+  const previousAuto = process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED;
+  try {
+    process.env.NEXSORA_ORDER_CREATION_READY = "true";
+    process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED = "true";
+    const { handler, calls } = makeHandler({
+      reconcilePayment: async () => ({
+        verified: true,
+        duplicate: true,
+        orderId: "order-already-processed"
+      })
+    });
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      query: { route: "webhooks/flutterwave" },
+      headers: { "verif-hash": "synthetic-test-hash" },
+      body: { event: "charge.completed", data: { status: "successful" } }
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.duplicate, true);
+    assert.equal(calls.submit, 0);
+  } finally {
+    if (previousReady === undefined) delete process.env.NEXSORA_ORDER_CREATION_READY;
+    else process.env.NEXSORA_ORDER_CREATION_READY = previousReady;
+    if (previousAuto === undefined) delete process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED;
+    else process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED = previousAuto;
+  }
+});
