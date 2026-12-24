@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseRawJsonBody } = require("../api");
+const { parseRawJsonBody } = require("../lib/raw-json-body");
 
 function responseRecorder() {
   return {
