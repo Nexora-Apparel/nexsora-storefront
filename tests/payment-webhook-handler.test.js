@@ -17,9 +17,9 @@ function responseRecorder() {
 }
 
 function makeHandler(overrides = {}) {
-  const calls = { reconcile: 0, notify: 0, submit: 0 };
+  const calls = { database: 0, reconcile: 0, notify: 0, submit: 0 };
   const dependencies = {
-    database: () => ({}),
+    database: () => { calls.database += 1; return {}; },
     setSecurityHeaders: () => {},
     rejectMethod: (res) => res.status(405).json({ ok: false, error: "method_not_allowed" }),
     createCheckoutRepository: () => ({}),
@@ -55,6 +55,7 @@ test("Paystack webhook rejects invalid signatures before reconciliation", async 
   assert.equal(res.statusCode, 401);
   assert.equal(res.payload.error, "webhook_signature_invalid");
   assert.equal(calls.reconcile, 0);
+  assert.equal(calls.database, 0);
 });
 
 test("Flutterwave webhook rejects a missing transaction ID", async () => {
@@ -71,6 +72,7 @@ test("Flutterwave webhook rejects a missing transaction ID", async () => {
   assert.equal(res.statusCode, 400);
   assert.equal(res.payload.error, "provider_transaction_id_required");
   assert.equal(calls.reconcile, 0);
+  assert.equal(calls.database, 0);
 });
 
 test("a provider verification mismatch cannot trigger notification or fulfilment", async () => {
