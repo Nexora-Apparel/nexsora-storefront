@@ -32,7 +32,7 @@ function makeHandler(overrides = {}) {
     }),
     verifyFlutterwaveWebhook: () => true,
     verifyFlutterwaveV4Webhook: () => false,
-    isValidFlutterwaveTransactionId: (id) => /^\\d+$/.test(id),
+    isValidFlutterwaveTransactionId: (id) => /^\d+$/.test(id),
     isValidFlutterwaveV4ChargeId: () => false,
     deliverOrderNotification: async () => { calls.notify += 1; },
     submitPaidOrderToCJ: async () => { calls.submit += 1; },
