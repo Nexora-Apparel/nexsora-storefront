@@ -20,9 +20,9 @@ test("order email content is event-specific and contains no supplier/internal fi
   assert.match(email.text, /TRK-123/);
   assert.doesNotMatch(email.text, /supplier|internal/i);
   assert.match(email.html, /&lt;Buyer&gt;/);
-  assert.match(email.html, /https:\/\/nexsora-storefront-7hxvlxfx2-nexora-apparel\.vercel\.app\/track-order\/\?order=NX-10482/);
-  assert.doesNotMatch(email.html, /shopnexsora\.store/);
-  assert.match(email.text, /nexsora-storefront-7hxvlxfx2-nexora-apparel\.vercel\.app\/track-order/);
+  assert.match(email.html, /https:\/\/shopnexsora\.store\/track-order\/\?order=NX-10482/);
+  assert.doesNotMatch(email.html, /nexsora-storefront-7hxvlxfx2-nexora-apparel\.vercel\.app/);
+  assert.match(email.text, /shopnexsora\.store\/track-order/);
   assert.equal(email.replyTo, "hello@shopnexsora.store");
   assert.match(email.from, /orders@notifications\.shopnexsora\.store/);
 });
