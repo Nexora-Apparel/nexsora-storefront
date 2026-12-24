@@ -44,7 +44,16 @@ const routes = {
 
 async function parseRawJsonBody(req, res) {
   if (!["POST", "PUT", "PATCH"].includes(req.method)) return true;
+  const contentType = String(req.headers?.["content-type"] || "").toLowerCase();
+  if (!contentType.includes("application/json")) {
+    res.status(415).json({ ok: false, error: "json_content_type_required" });
+    return false;
+  }
   if (Buffer.isBuffer(req.rawBody)) {
+    if (req.rawBody.length > 5 * 1024 * 1024) {
+      res.status(413).json({ ok: false, error: "request_too_large" });
+      return false;
+    }
     try { req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString("utf8")) : {}; }
     catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
     return true;
@@ -73,11 +82,6 @@ async function parseRawJsonBody(req, res) {
     if (req.rawBody.length === 0 && req.body && typeof req.body === "object") {
       req.rawBody = Buffer.from(JSON.stringify(req.body), "utf8");
     }
-  }
-  const contentType = String(req.headers["content-type"] || "").toLowerCase();
-  if (!contentType.includes("application/json")) {
-    res.status(415).json({ ok: false, error: "json_content_type_required" });
-    return false;
   }
   try { req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString("utf8")) : {}; }
   catch { res.status(400).json({ ok: false, error: "invalid_json" }); return false; }
@@ -112,3 +116,5 @@ module.exports = async (req, res) => {
 
 
 module.exports.config = { api: { bodyParser: false } };
+
+module.exports.parseRawJsonBody = parseRawJsonBody;
