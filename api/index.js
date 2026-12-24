@@ -64,6 +64,10 @@ async function parseRawJsonBody(req, res) {
   // before falling back to serialization of an already-parsed object.
   if (Buffer.isBuffer(req.body) || typeof req.body === "string") {
     req.rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body, "utf8");
+    if (req.rawBody.length > 5 * 1024 * 1024) {
+      res.status(413).json({ ok: false, error: "request_too_large" });
+      return false;
+    }
   }
 
   const chunks = [];
