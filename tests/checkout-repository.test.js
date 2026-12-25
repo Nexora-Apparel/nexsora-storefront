@@ -71,3 +71,33 @@ test("payment success locks both pending records and returns only the paired tra
   assert.match(query.text, /FROM updated_order uo, eligible e/);
   assert.deepEqual(query.values, ["nxf-12345678", "flutterwave", "flutterwave", "nxf-12345678", "987654"]);
 });
+
+test("pending Flutterwave reference rotates only for the same uninitialized attempt", async () => {
+  let query, values;
+  const sql = async (strings, ...args) => {
+    query = strings.join("?");
+    values = args;
+    return [{ paymentAttemptId: "p1", providerReference: "nxf-new-reference" }];
+  };
+  const repository = createCheckoutRepository(sql);
+  const result = await repository.rotatePendingProviderReference(
+    "p1", "nxf-old-reference", "nxf-new-reference", "flutterwave"
+  );
+  assert.deepEqual(result, { paymentAttemptId: "p1", providerReference: "nxf-new-reference" });
+  assert.match(query, /provider_reference = \?/);
+  assert.match(query, /status = 'pending'/);
+  assert.match(query, /checkout_url IS NULL/);
+  assert.deepEqual(values, ["nxf-new-reference", "p1", "flutterwave", "nxf-old-reference"]);
+});
+
+test("reference rotation conflict returns null and does not mask unrelated database errors", async () => {
+  const duplicateSql = async () => { throw Object.assign(new Error("unique"), { code: "23505" }); };
+  const repository = createCheckoutRepository(duplicateSql);
+  assert.equal(await repository.rotatePendingProviderReference("p1", "old", "new", "flutterwave"), null);
+  const failingSql = async () => { throw Object.assign(new Error("offline"), { code: "08006" }); };
+  const failingRepository = createCheckoutRepository(failingSql);
+  await assert.rejects(
+    () => failingRepository.rotatePendingProviderReference("p1", "old", "new", "flutterwave"),
+    /offline/
+  );
+});
