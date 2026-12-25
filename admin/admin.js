@@ -779,7 +779,7 @@ cjCheckConnectionButton.addEventListener("click",async()=>{
  cjCheckConnectionButton.disabled=true;cjCheckConnectionButton.textContent="Checking…";cjConnectionNotice("");
  try{
   const data=await request("/api/admin/cj/connection");
-  if(!data.connected){cjConnectionNotice("CJ API is not connected on this deployment. CJ_API_KEY is not configured.",true);return;}
+  if(!data.connected){cjConnectionNotice("CJ API is not connected on this deployment. CJ_API_KEY or CJ_ORDER_API_KEY is not configured.",true);return;}
   const balance=Number(data.balance?.amountUsd);
   cjConnectionNotice("CJ API connected. Account balance: "+(Number.isFinite(balance)?usd.format(balance):"not reported")+". No balance has been used.");
  }catch(error){
@@ -787,7 +787,7 @@ cjCheckConnectionButton.addEventListener("click",async()=>{
   const detail=error.data||{};
   const providerCode=Number(detail.providerCode);
   const codeText=Number.isFinite(providerCode)&&providerCode>0?" CJ error code: "+providerCode+".":"";
-  const reason=detail.error==="cj_authentication_failed"?"CJ rejected the server-side API key or its authorization.":detail.error==="cj_api_key_missing"?"CJ_API_KEY is missing from this deployment.":"CJ authentication could not be completed; check the deployment and network response.";
+  const reason=detail.error==="cj_authentication_failed"?"CJ rejected the server-side API key or its authorization.":detail.error==="cj_api_key_missing"?"Neither CJ_API_KEY nor CJ_ORDER_API_KEY is configured on this deployment.":"CJ authentication could not be completed; check the deployment and network response.";
   cjConnectionNotice(reason+codeText+(detail.requestId?" Reference: "+detail.requestId:""),true);
  }
  finally{cjCheckConnectionButton.disabled=false;cjCheckConnectionButton.textContent="Check CJ connection";}
