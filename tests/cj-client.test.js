@@ -8,6 +8,15 @@ test("CJ access token requires a server-side API key",async()=>{
  clearTokenCache();
  await assert.rejects(()=>getAccessToken({env:{},fetchImpl:async()=>response({})}),/cj_api_key_missing/);
 });
+test("CJ read-only requests can authenticate with the existing order API key when the catalogue key is absent",async()=>{
+ clearTokenCache();
+ const fetchImpl=async(url,options)=>{
+  assert.equal(url,TOKEN_URL);
+  assert.equal(JSON.parse(options.body).apiKey,"existing-order-key");
+  return response({success:true,data:{accessToken:"order-key-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});
+ };
+ assert.equal(await getAccessToken({env:{CJ_ORDER_API_KEY:"existing-order-key"},fetchImpl}),"order-key-token");
+});
 test("CJ access token is cached for the same API key",async()=>{
  clearTokenCache();let calls=0;
  const fetchImpl=async(url,options)=>{calls++;assert.equal(url,TOKEN_URL);assert.equal(options.method,"POST");assert.equal(JSON.parse(options.body).apiKey,"test-key");return response({success:true,data:{accessToken:"token-a",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});};
