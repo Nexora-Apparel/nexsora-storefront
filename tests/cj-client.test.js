@@ -71,3 +71,15 @@ test("CJ API does not retry non-transient provider rejections",async()=>{
  await assert.rejects(()=>cjRequest("/product/query",{env:{CJ_API_KEY:"no-retry-key"},fetchImpl}),/cj_api_request_failed/);
  assert.equal(calls,2);
 });
+
+test("CJ inventory authentication falls back to the existing order API key",async()=>{
+ clearTokenCache();let calls=0;
+ const fetchImpl=async(url,options)=>{
+  calls++;
+  assert.equal(url,TOKEN_URL);
+  assert.equal(JSON.parse(options.body).apiKey,"existing-order-key");
+  return response({success:true,data:{accessToken:"order-key-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});
+ };
+ assert.equal(await getAccessToken({env:{CJ_ORDER_API_KEY:"existing-order-key"},fetchImpl}),"order-key-token");
+ assert.equal(calls,1);
+});
