@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {getAccessToken,cjRequest,getAccountBalance,clearTokenCache}=require("../lib/cj/client");
+const {getAccessToken,cjRequest,cjOrderRequest,getAccountBalance,clearTokenCache}=require("../lib/cj/client");
 const TOKEN_URL="https://developers.cjdropshipping.com/api2.0/v1/authentication/getAccessToken";
 function response(payload,ok=true,status=200){return{ok,status,headers:{get:()=>null},json:async()=>payload};}
 test("CJ access token requires a server-side API key",async()=>{
@@ -70,4 +70,33 @@ test("CJ API does not retry non-transient provider rejections",async()=>{
  };
  await assert.rejects(()=>cjRequest("/product/query",{env:{CJ_API_KEY:"no-retry-key"},fetchImpl}),/cj_api_request_failed/);
  assert.equal(calls,2);
+});
+
+test("CJ order client reuses the catalogue API key when no separate order key is configured",async()=>{
+ clearTokenCache();
+ const previousOrderKey=process.env.CJ_ORDER_API_KEY;
+ const previousApiKey=process.env.CJ_API_KEY;
+ delete process.env.CJ_ORDER_API_KEY;
+ process.env.CJ_API_KEY="shared-catalogue-key";
+ let calls=0;
+ const fetchImpl=async(url,options)=>{
+  calls++;
+  if(calls===1){
+   assert.equal(url,TOKEN_URL);
+   assert.equal(JSON.parse(options.body).apiKey,"shared-catalogue-key");
+   return response({success:true,data:{accessToken:"shared-token",accessTokenExpiryDate:new Date(Date.now()+3600000).toISOString()}});
+  }
+  assert.match(url,/\/shopping\/order\//);
+  assert.equal(options.headers["CJ-Access-Token"],"shared-token");
+  return response({success:true,data:{created:true}});
+ };
+ try {
+  const result=await cjOrderRequest("/shopping/order/createOrderV2",{method:"POST",body:{orderNumber:"NXS-TEST"},fetchImpl});
+  assert.equal(result.data.created,true);
+  assert.equal(calls,2);
+ } finally {
+  if(previousOrderKey===undefined) delete process.env.CJ_ORDER_API_KEY; else process.env.CJ_ORDER_API_KEY=previousOrderKey;
+  if(previousApiKey===undefined) delete process.env.CJ_API_KEY; else process.env.CJ_API_KEY=previousApiKey;
+  clearTokenCache();
+ }
 });
