@@ -7,43 +7,117 @@
 <title>NEXSORA · Flutterwave Test Replay</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101713;color:#f4f1e8}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;box-sizing:border-box}
-main{width:min(100%,520px);background:#19231d;border:1px solid #34453a;border-radius:18px;padding:26px;box-sizing:border-box}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}
+main{width:min(100%,520px);background:#19231d;border:1px solid #34453a;border-radius:18px;padding:26px}
 h1{font-size:23px;margin:0 0 10px}p{color:#bdc9bd;line-height:1.55}
-button{width:100%;padding:15px;border:0;border-radius:10px;background:#d47b53;color:#151a16;font-weight:750;font-size:16px}
+label{display:block;font-size:13px;color:#c9d5ca;margin:16px 0 7px}
+input{width:100%;padding:13px;border:1px solid #435648;border-radius:9px;background:#0d130f;color:#f4f1e8;font:inherit}
+button{width:100%;padding:15px;border:0;border-radius:10px;background:#d47b53;color:#151a16;font-weight:750;font-size:16px;margin-top:18px}
 button:disabled{opacity:.55}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d130f;border-radius:10px;padding:14px;min-height:70px;color:#dce9dc}
-.small{font-size:12px;color:#91a394}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d130f;border-radius:10px;padding:14px;min-height:54px;color:#dce9dc}
+.small{font-size:12px;color:#91a394}.hidden{display:none!important}.identity{font-size:13px;color:#b9d7bd}
 </style>
 </head>
 <body>
 <main>
 <h1>NEXSORA · Flutterwave Test Replay</h1>
-<p>This Preview-only tool resends the already-verified Flutterwave test webhook for transaction <strong>10690323</strong>. It does not charge a card or create a new payment.</p>
-<p>Sign in to the Store Manager in this same Preview deployment first. Only the store owner can run this action.</p>
+<p>Preview-only tool for resending the already-verified Flutterwave test webhook for transaction <strong>10690323</strong>. It does not charge a card or create a new payment.</p>
+<section id="login">
+<p>Sign in with your existing NEXSORA Store Manager administrator account. Authentication is handled by this Preview deployment.</p>
+<form id="loginForm">
+<label for="email">Admin email</label>
+<input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+<button id="loginButton" type="submit">Sign in</button>
+</form>
+</section>
+<section id="replay" class="hidden">
+<p class="identity" id="identity"></p>
+<p>Owner authentication confirmed. The action is restricted to the fixed Test Mode transaction.</p>
 <button id="run" type="button">Resend test webhook</button>
-<pre id="result" role="status">Ready. No request has been sent.</pre>
-<p class="small">Test environment only. Never use this page with live payment credentials.</p>
+</section>
+<pre id="result" role="status" aria-live="polite">Checking Preview authentication…</pre>
+<p class="small">Test environment only. No Production payment settings or credentials are used. Never enter a Flutterwave secret or webhook hash here.</p>
 </main>
 <script>
-const button=document.getElementById("run");
-const output=document.getElementById("result");
-button.addEventListener("click",async()=>{
-  button.disabled=true;
-  output.textContent="Sending the fixed test webhook request…";
+const loginSection=document.getElementById("login");
+const replaySection=document.getElementById("replay");
+const result=document.getElementById("result");
+const loginForm=document.getElementById("loginForm");
+const loginButton=document.getElementById("loginButton");
+const runButton=document.getElementById("run");
+const setStatus=value=>{result.textContent=value};
+async function readJson(response){
+  return response.json().catch(()=>({ok:false,error:"invalid_server_response"}));
+}
+async function checkSession(){
   try{
+    const response=await fetch("/api/admin/auth/session",{method:"GET",credentials:"same-origin",headers:{Accept:"application/json"}});
+    const body=await readJson(response);
+    if(response.ok&&body.authenticated&&body.admin&&body.admin.role==="owner"){
+      loginSection.classList.add("hidden");
+      replaySection.classList.remove("hidden");
+      document.getElementById("identity").textContent="Signed in as "+String(body.admin.email||"store owner");
+      setStatus("Owner session verified. Ready; no webhook request has been sent.");
+      return true;
+    }
+    loginSection.classList.remove("hidden");
+    replaySection.classList.add("hidden");
+    setStatus("Sign in with your Store Manager administrator credentials to continue.");
+    return false;
+  }catch(_error){
+    loginSection.classList.remove("hidden");
+    replaySection.classList.add("hidden");
+    setStatus("Could not check the Preview session. Check your connection and retry.");
+    return false;
+  }
+}
+loginForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  loginButton.disabled=true;
+  setStatus("Verifying administrator credentials…");
+  try{
+    const response=await fetch("/api/admin/auth/login",{
+      method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({email:document.getElementById("email").value,password:document.getElementById("password").value})
+    });
+    const body=await readJson(response);
+    if(!response.ok||!body.ok){
+      setStatus(response.status===401?"Invalid email or password.":response.status===429?"Too many sign-in attempts. Try again later.":"Sign-in failed: "+String(body.error||"authentication_unavailable"));
+      return;
+    }
+    document.getElementById("password").value="";
+    await checkSession();
+  }catch(_error){
+    setStatus("Sign-in request failed. Check your connection and retry.");
+  }finally{loginButton.disabled=false;}
+});
+runButton.addEventListener("click",async()=>{
+  runButton.disabled=true;
+  setStatus("Rechecking owner session…");
+  try{
+    const session=await fetch("/api/admin/auth/session",{method:"GET",credentials:"same-origin",headers:{Accept:"application/json"}});
+    const admin=await readJson(session);
+    if(!session.ok||!admin.authenticated||admin.admin?.role!=="owner"){
+      await checkSession();
+      setStatus("Owner session expired or unavailable. Sign in again before replaying.");
+      return;
+    }
+    setStatus("Sending the fixed Test Mode webhook replay request…");
     const response=await fetch("/api/admin/payments/flutterwave-test-replay",{
-      method:"POST",
-      credentials:"same-origin",
+      method:"POST",credentials:"same-origin",
       headers:{"Content-Type":"application/json","Accept":"application/json"},
       body:"{}"
     });
-    const body=await response.json().catch(()=>({error:"invalid_server_response"}));
-    output.textContent=JSON.stringify({httpStatus:response.status,...body},null,2);
-  }catch(error){
-    output.textContent="Request failed before a response was received. Check your connection and Preview deployment.";
-  }finally{button.disabled=false;}
+    const body=await readJson(response);
+    setStatus(JSON.stringify({httpStatus:response.status,...body},null,2));
+  }catch(_error){
+    setStatus("Request failed before a response was received. Check your connection and Preview deployment.");
+  }finally{runButton.disabled=false;}
 });
+checkSession();
 </script>
 </body>
 </html>
