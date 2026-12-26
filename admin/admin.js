@@ -615,7 +615,7 @@ orderList.addEventListener("click",async event=>{
     cj_recipient_address_incomplete:"Complete the recipient name, phone and delivery address first."
    };
    const reason=String(detail.error||error.message||"");
-   showOrdersMessage(messages[reason]||("CJ order submission failed"+(detail.stage?" at "+detail.stage:"")+". "+(messages[detail.error]||"Check the order's mapping, inventory and freight, then retry.")),true);
+   showOrdersMessage(messages[reason]||("CJ order submission failed"+(detail.stage?" at "+detail.stage:"")+". "+(messages[detail.error]||"Check the order's mapping, inventory and freight, then retry.")+(reason?" Diagnostic: "+reason:"")+(detail.cjMessage?" — CJ: "+String(detail.cjMessage).slice(0,160):"")+(detail.cjCode?" (CJ code "+detail.cjCode+")":"")+(detail.httpStatus?" (HTTP "+detail.httpStatus+")":"")),true);
   }finally{submitCJButton.disabled=false;submitCJButton.textContent="Create unpaid CJ supplier order";}
   return;
  }
