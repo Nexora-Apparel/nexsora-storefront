@@ -104,6 +104,20 @@ test("parses CJ documented nested cjRespDTO postage fields", () => {
   assert.equal(quotes[0].name, "CJPacket Postal");
   assert.equal(quotes[0].cost, 409);
   assert.deepEqual(quotes[0].roles, ["cheapest", "fastest", "balanced", "recommended"]);
+  const persisted = quotes.map(quote => ({
+    logistics_name: quote.name,
+    shipping_cost_usd_cents: quote.cost,
+    estimated_delivery_min_days: quote.min,
+    estimated_delivery_max_days: quote.max,
+    quote_roles: quote.roles
+  }));
+  assert.deepEqual(persisted[0], {
+    logistics_name: "CJPacket Postal",
+    shipping_cost_usd_cents: 409,
+    estimated_delivery_min_days: 8,
+    estimated_delivery_max_days: 15,
+    quote_roles: ["cheapest", "fastest", "balanced", "recommended"]
+  });
 });
 
 test("uses CJ wrapPostage as the quoted amount without adding postage twice", () => {
