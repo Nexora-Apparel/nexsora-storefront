@@ -50,7 +50,7 @@
 
     <main class="main">
       <header class="topbar"><div><span class="eyebrow">NEXSORA / CONTROL CENTRE</span><h1 id="page-title">Store overview</h1></div><div class="top-actions"><span class="account-chip" id="owner-email">Owner workspace</span><button class="signout-button" id="signout-button" type="button">Sign out</button></div></header>
-      <section class="connection-alert" role="status"><span class="alert-icon">!</span><div><strong>Owner access and catalogue management are connected</strong><p>Product records, USD pricing, stock status, image uploads and publication controls are connected. Customer review submissions, moderation and owner replies are connected. Verified-purchase confirmation remains a separate check. Store policies can be managed in the Trust Centre.</p></div></section>
+      <section class="connection-alert" role="status"><span class="alert-icon">!</span><div><strong>Owner access and catalogue management are connected</strong><p>Product records, USD pricing, stock status, image uploads and publication controls are connected. Customer review submissions, moderation and owner replies are connected. Verified-purchase confirmation remains a separate check. Store policies can be managed in the Trust Centre.</p><strong>Manual fulfilment is active</strong><p>Paid and verified customer orders appear in Orders &amp; fulfilment. Supplier purchasing is not triggered automatically. Arrange dispatch manually, then record the fulfilment status, carrier and tracking details in this workspace.</p></div></section>
 
       <section class="view active" id="view-overview">
         <div class="welcome"><div><p class="eyebrow">YOUR BUSINESS AT A GLANCE</p><h2>Store operations, in one place.</h2><p>Manage the catalogue, reputation and customer experience from one owner workspace.</p></div><span class="date-chip">USD STORE</span></div>
@@ -141,6 +141,7 @@
             <div class="editor-grid">
               <label>Image description (alt text)<input name="imageAlt" maxlength="240" placeholder="Describe the product shown"></label>
             </div>
+            <label class="check-line"><input type="checkbox" name="imageRightsConfirmed"> I confirm that I own or have permission to use every image saved for this product.</label>
           </div>
           <div class="image-upload-panel">
             <strong>Product video (optional)</strong>

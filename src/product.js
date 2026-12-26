@@ -3,6 +3,7 @@ import { mountWhatsAppContact } from "./lib/whatsapp.js";
 import { loadActiveProducts, getProductBySlug, formatUsd } from "./data/products.js";
 import { addToCart } from "./lib/cart.js";
 import { readCart, writeCart, getCartItemCount, subscribeToCart } from "./lib/cart-store.js";
+import { mountPaymentBadges } from "./lib/payment-badges.js";
 
 const content = document.querySelector("#product-detail-content");
 const unavailable = document.querySelector("#product-unavailable");
@@ -218,7 +219,8 @@ const slug = new URLSearchParams(location.search).get("slug");
     info.className = "product-detail-info";
     const category = document.createElement("p");
     category.className = "eyebrow";
-    category.textContent = product.category.replace("-", " ");
+    const categoryLabels = { home: "HOME ESSENTIALS", lifestyle: "LIFESTYLE GADGETS", personal: "PERSONAL CARE", "personal-care": "PERSONAL CARE" };
+    category.textContent = categoryLabels[product.category] || "EVERYDAY ESSENTIALS";
     const name = document.createElement("h1");
     name.textContent = product.name;
     const price = document.createElement("p");
@@ -354,12 +356,16 @@ const slug = new URLSearchParams(location.search).get("slug");
     const trust = document.createElement("ul");
     trust.className = "product-trust-badges";
     trust.setAttribute("aria-label", "Shopping information");
-    ["International shipping options", "Thoughtfully selected", "USD checkout coming soon"].forEach((label) => {
+    ["Free delivery", "1–14 day delivery", "Secure checkout"].forEach((label) => {
       const badge = document.createElement("li");
       badge.textContent = label;
       trust.append(badge);
     });
-    info.append(description, stock, quantityWrap, add, trust);
+    const paymentBadges = document.createElement("div");
+    paymentBadges.className = "payment-badges product-payment-badges";
+    paymentBadges.setAttribute("aria-label", "Available payment methods");
+    info.append(description, stock, quantityWrap, add, paymentBadges, trust);
+    mountPaymentBadges(paymentBadges);
     renderPrice();
     layout.append(visual, info);
     content.append(layout);

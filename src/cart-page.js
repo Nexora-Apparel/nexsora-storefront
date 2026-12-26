@@ -208,7 +208,7 @@ function convertMinorWithRate(amountMinor, rate) {
 function updateFinalAmount() {
   const currency = paymentCurrency.value;
   if (currency === "USD") {
-    finalAmount.textContent = "Current bag subtotal: " + formatUsd(calculateCartSubtotal(cart, catalogue)) + ". Final payable amount, delivery and taxes will be recalculated by the server.";
+    finalAmount.textContent = "Current bag subtotal: " + formatUsd(calculateCartSubtotal(cart, catalogue)) + ". Free delivery is included. No delivery fee or checkout tax is added.";
   } else if (currency === "NGN") {
     const amountMinor = checkoutStatus?.fxRate
       ? convertMinorWithRate(calculateCartSubtotal(cart, catalogue), checkoutStatus.fxRate)
@@ -235,7 +235,7 @@ async function refreshCheckoutStatus() {
       ? "Your details will be validated and the final total confirmed before secure payment."
       : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
     checkoutNote.textContent = checkoutStatus.enabled === true
-      ? "Payment providers are configured, but checkout remains disabled until server-side order creation, pricing, delivery, tax and payment verification tests pass."
+      ? "Payment options are available. Your order is confirmed only after the payment provider verifies payment. Delivery is free and typically takes 1–14 days."
       : checkoutStatus.message;
   } catch {
     checkoutStatus = null;
