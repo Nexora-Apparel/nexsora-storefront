@@ -114,11 +114,11 @@ function render() {
     followLink.href = "/shop/";
     followLink.hidden = false;
   } else {
-    eyebrow.textContent = "THE FIRST EDIT IS IN PROGRESS";
-    heading.innerHTML = "Good things take<br><em>a little consideration.</em>";
-    description.textContent = "We’re preparing the first NEXSORA collection. Products will appear here once their details, pricing, imagery, and availability have been verified.";
-    followLink.textContent = "Follow the launch";
-    followLink.href = "/#newsletter";
+    eyebrow.textContent = "THE COLLECTION IS BEING VERIFIED";
+    heading.innerHTML = "Useful essentials.<br><em>Verified before listing.</em>";
+    description.textContent = "We list products only after confirming image permissions, current availability, pricing and delivery eligibility. Check back soon or contact our team for help.";
+    followLink.textContent = "Contact NEXSORA";
+    followLink.href = "/faq/#support-form";
     followLink.hidden = false;
   }
 }
