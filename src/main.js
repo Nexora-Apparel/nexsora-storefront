@@ -66,9 +66,9 @@ async function loadHomepageMedia() {
       ["collection-lifestyle-photo", content.lifestyle_collection_image_url, content.lifestyle_collection_image_alt, ".lifestyle-visual"],
       ["collection-care-photo", content.care_collection_image_url, content.care_collection_image_alt, ".care-visual"]
     ];
-    for (const [id, url, alt, parentSelector] of slots) {
+    const applyImage = (id, url, alt, parentSelector) => {
       const image = document.getElementById(id);
-      if (!image || !url || !/^https:\/\//i.test(url)) continue;
+      if (!image || !url || !/^https:\/\//i.test(url)) return false;
       image.alt = alt || "";
       image.onload = () => {
         image.hidden = false;
@@ -80,6 +80,25 @@ async function loadHomepageMedia() {
         document.querySelector(parentSelector)?.classList.remove("has-photo");
       };
       image.src = url;
+      return true;
+    };
+    for (const [id, url, alt, parentSelector] of slots) {
+      applyImage(id, url, alt, parentSelector);
+    }
+
+    // A saved Store Manager hero image always wins. Otherwise, use the first
+    // verified, available featured product image instead of the abstract art.
+    if (!/^https:\/\//i.test(content.hero_image_url || "")) {
+      const productsResponse = await fetch("/api/products", { headers: { Accept: "application/json" } });
+      if (productsResponse.ok) {
+        const data = await productsResponse.json();
+        const featured = (Array.isArray(data.products) ? data.products : []).find(product =>
+          product?.active === true && product.featured === true &&
+          product.stockStatus === "in-stock" &&
+          typeof product.image === "string" && /^https:\/\//i.test(product.image)
+        );
+        if (featured) applyImage("homepage-hero-photo", featured.image, featured.imageAlt || featured.name, ".hero-art");
+      }
     }
   } catch {
     // Keep the built-in art direction if homepage media is unavailable.
