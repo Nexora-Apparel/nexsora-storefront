@@ -481,7 +481,7 @@ function renderOrder(order){
    '<label>Tracking URL<input data-tracking-url maxlength="1000" type="url" value="'+escapeHtml(order.tracking_url||'')+'" placeholder="https://…"></label>'+
   '</div><label>Internal fulfilment notes<textarea data-fulfilment-notes rows="2" maxlength="2000" placeholder="Private supplier or fulfilment notes">'+escapeHtml(order.fulfillment_notes||'')+'</textarea></label>'+
   (allowed?'<label>Next stage<select data-next-status><option value="'+allowed+'">'+(allowed==="processing"?"Mark supplier order placed":allowed==="shipped"?"Mark shipped":"Mark delivered")+'</option></select></label>':'<p class="policy-editor-note">This order is marked delivered. Tracking details can still be corrected.</p>')+
-  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button>'+(canPrepareCJ?'<button class="secondary" type="button" data-refresh-cj-freight>Refresh consolidated CJ freight</button><button class="secondary" type="button" data-prepare-cj-draft>Prepare CJ review draft</button>':'')+'</div>'+
+  '<div class="review-card-actions"><button class="primary" type="button" data-save-order>Save fulfilment details</button>'+(canPrepareCJ?'<button class="secondary" type="button" data-refresh-cj-freight>Refresh consolidated CJ freight</button><button class="secondary" type="button" data-prepare-cj-draft>Prepare CJ review draft</button><button class="primary" type="button" data-submit-cj-order>Create unpaid CJ supplier order</button>':'')+'</div>'+
   '<div class="policy-editor-note"><strong>Customer email drafts · manual send</strong><p>Copy a draft below and send it from your verified support mailbox. No email is sent by this workspace.</p>'+
   (order.payment_verified_at?'<label>Payment confirmation<textarea readonly rows="5" data-email-payment>'+escapeHtml(paymentEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="payment">Copy payment email</button>':'')+
   (order.status==="shipped"||order.status==="delivered"?'<label>Shipment update<textarea readonly rows="5" data-email-shipping>'+escapeHtml(shippingEmailDraft(order))+'</textarea></label><button class="secondary" type="button" data-copy-email="shipping">Copy shipment email</button>':'')+
@@ -575,6 +575,48 @@ orderList.addEventListener("click",async event=>{
   try{const result=await request("/api/admin/cj/order-freight/refresh",{method:"POST",body:JSON.stringify({orderId})});showOrdersMessage("Saved "+(result.quotes||[]).length+" consolidated freight option(s) for "+result.destinationCountry+" from "+(result.originCountry||"the resolved CJ origin")+" ("+(result.originSource||"verified stock")+") using "+result.weightGrams+" g across the complete order.");}
   catch(error){const messages={order_payment_not_fully_verified:"Only fully verified paid orders can be quoted.",nigeria_orders_are_owner_fulfilled:"Nigerian orders must be fulfilled locally.",unsupported_destination_country:"This destination is not enabled for CJ freight yet.",exact_cj_variant_mapping_and_cost_required:"Approve an exact CJ mapping and record its supplier cost for every order line.",mixed_or_invalid_supplier_origins:"All items in one CJ parcel must share a supported origin.",no_common_cj_freight_origin_for_order:"No single country has stock for every item in this order. The parcel cannot be quoted as one shipment.",cj_variant_inventory_unavailable:"CJ could not verify stock for one exact variant. Refresh its mapping and try again.",cj_no_warehouse_or_factory_stock:"Neither the selected warehouse nor a factory has stock for this exact variant."};showOrdersMessage(messages[error.message]||"Consolidated freight could not be refreshed. Check each CJ mapping and its variant details.",true);}
   finally{freightButton.disabled=false;freightButton.textContent="Refresh consolidated CJ freight";}
+  return;
+ }
+ const submitCJButton=event.target.closest("[data-submit-cj-order]");
+ if(submitCJButton){
+  const card=submitCJButton.closest("[data-order-card]"),orderId=card?.dataset.orderCard;
+  if(!orderId)return;
+  if(!window.confirm("Create this paid order in CJ as an unpaid supplier order/cart? This refreshes the full-order freight quote and verifies every exact variant and stock level. NEXSORA will not pay CJ."))return;
+  submitCJButton.disabled=true;submitCJButton.textContent="Refreshing freight and submitting…";
+  try{
+   const result=await request("/api/admin/cj/order-submit",{method:"POST",body:JSON.stringify({orderId})});
+   const submission=result.submission||{};
+   if(submission.status==="awaiting_manual_payment"||submission.created){
+    showOrdersMessage("CJ supplier order created for this order. Status: unpaid / awaiting your manual payment. Supplier payment was not made.");
+    await loadCJOrderDrafts();
+   }else if(submission.duplicate){
+    showOrdersMessage("A CJ supplier order already exists for this order. No duplicate was created. Current status: "+String(submission.status||"already submitted")+".");
+    await loadCJOrderDrafts();
+   }else if(submission.skipped){
+    showOrdersMessage("CJ submission was skipped: "+String(submission.reason||"order not eligible")+".",true);
+   }else{
+    showOrdersMessage("CJ submission returned without a confirmed unpaid order. Review the supplier draft status before retrying.",true);
+   }
+  }catch(error){
+   const detail=error.data||{};
+   const messages={
+    order_payment_not_fully_verified:"Payment verification is incomplete.",
+    nigeria_orders_are_owner_fulfilled:"Nigerian orders are fulfilled locally, not through CJ.",
+    unsupported_destination_country:"CJ freight is not enabled for this destination.",
+    exact_cj_variant_mapping_and_cost_required:"Approve an exact CJ variant mapping and supplier cost for every item.",
+    mixed_or_invalid_supplier_origins:"All items in one parcel must share a supported supplier origin.",
+    no_common_cj_freight_origin_for_order:"No single supplier origin has stock for every item in this order.",
+    cj_variant_inventory_unavailable:"CJ could not verify one exact variant. Refresh that mapping's inventory.",
+    cj_no_warehouse_or_factory_stock:"No stock is available for an exact mapped variant.",
+    cj_fresh_order_freight_quote_required:"A fresh freight quote could not be saved for this order.",
+    cj_exact_variant_stock_insufficient:"Current CJ stock is below the quantity ordered.",
+    cj_customer_payment_not_verified:"Customer payment is not fully verified.",
+    cj_exact_variant_mapping_not_owner_approved:"The exact CJ mapping is not approved.",
+    cj_recipient_address_incomplete:"Complete the recipient name, phone and delivery address first."
+   };
+   const reason=String(detail.error||error.message||"");
+   showOrdersMessage(messages[reason]||("CJ order submission failed"+(detail.stage?" at "+detail.stage:"")+". "+(messages[detail.error]||"Check the order's mapping, inventory and freight, then retry.")),true);
+  }finally{submitCJButton.disabled=false;submitCJButton.textContent="Create unpaid CJ supplier order";}
   return;
  }
  const prepareButton=event.target.closest("[data-prepare-cj-draft]");
