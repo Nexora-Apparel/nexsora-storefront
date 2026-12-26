@@ -77,7 +77,7 @@ function productPayload(form){const data=new FormData(form);
  return {name:data.get("name"),slug:data.get("slug"),description:data.get("description"),category:data.get("category"),
  price:data.get("price"),compareAt:data.get("compareAt"),stockStatus:data.get("stockStatus"),publishStatus:data.get("publishStatus"),
  supplierReference:data.get("supplierReference"),supplierCost:data.get("supplierCost"),supplierStockQuantity:data.get("supplierStockQuantity"),
- featured:data.has("featured"),variants};
+ featured:data.has("featured"),imageRightsConfirmed:data.has("imageRightsConfirmed"),variants};
 }
 async function loadProducts(){
  const sequence=++productRequestSequence;
@@ -93,7 +93,7 @@ async function loadProducts(){
   if(sequence!==productRequestSequence)return;
   productCache=data.products||[];
   if(!productCache.length){productRows.innerHTML='<tr><td colspan="6" class="table-empty">No products found. Add a product record to begin.</td></tr>';return;}
-  productRows.innerHTML=productCache.map(p=>'<tr><td><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.slug)+' · SKU: '+escapeHtml(p.dsers_sku||'pending migration')+'</small></td><td>'+escapeHtml(p.category)+'</td><td>'+usd.format(p.price_usd_cents/100)+'</td><td>'+escapeHtml(p.stock_status)+(p.supplier_stock_quantity!=null?' · supplier: '+Number(p.supplier_stock_quantity).toLocaleString('en-US'):'')+'</td><td><span class="status-pill '+escapeHtml(p.publish_status)+'">'+escapeHtml(p.publish_status)+'</span></td><td><button class="table-action" type="button" data-edit-product="'+escapeHtml(p.id)+'">Edit</button>'+(p.publish_status!=="archived"?' <button class="table-action danger" type="button" data-archive-product="'+escapeHtml(p.id)+'">Archive</button>':'')+'</td></tr>').join("");
+  productRows.innerHTML=productCache.map(p=>'<tr><td><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.slug)+' · SKU: '+escapeHtml(p.dsers_sku||'pending migration')+' · image rights: '+(p.image_rights_verified_at?'confirmed':'owner confirmation needed')+'</small></td><td>'+escapeHtml(p.category)+'</td><td>'+usd.format(p.price_usd_cents/100)+'</td><td>'+escapeHtml(p.stock_status)+(p.supplier_stock_quantity!=null?' · supplier: '+Number(p.supplier_stock_quantity).toLocaleString('en-US'):'')+'</td><td><span class="status-pill '+escapeHtml(p.publish_status)+'">'+escapeHtml(p.publish_status)+'</span></td><td><button class="table-action" type="button" data-edit-product="'+escapeHtml(p.id)+'">Edit</button>'+(p.publish_status!=="archived"?' <button class="table-action danger" type="button" data-archive-product="'+escapeHtml(p.id)+'">Archive</button>':'')+'</td></tr>').join("");
  }catch(error){if(sequence!==productRequestSequence)return;productRows.innerHTML='<tr><td colspan="6" class="table-empty">Could not load products. Refresh the catalogue to retry.</td></tr>';showProductMessage("Catalogue request failed. Check your owner session and database connection.",true);}
 }
 function openProductEditor(product){
@@ -113,6 +113,7 @@ function openProductEditor(product){
  form.supplierCost.value=product?.supplier_cost_usd_cents!=null?(product.supplier_cost_usd_cents/100).toFixed(2):"";
  form.supplierStockQuantity.value=product?.supplier_stock_quantity??"";
  form.imageAlt.value=product?.image_alt||"";
+ form.imageRightsConfirmed.checked=Boolean(product?.image_rights_verified_at);
  const savedVideoPreview=document.querySelector("#saved-product-video-preview");
  if(savedVideoPreview){if(product?.video_url){savedVideoPreview.src=product.video_url;savedVideoPreview.hidden=false;}else{savedVideoPreview.pause();savedVideoPreview.removeAttribute("src");savedVideoPreview.load();savedVideoPreview.hidden=true;}}
  const savedImagePreview=document.querySelector("#saved-product-image-preview");
@@ -213,9 +214,10 @@ async function uploadProductImage(productId,file,form,makePrimary=true){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use JPEG, PNG or WebP images.");
  const altText=String(form.elements.imageAlt.value||"").trim();
  if(altText.length<5)throw new Error("Add descriptive image alt text (at least 5 characters).");
+ if(!form.elements.imageRightsConfirmed.checked)throw new Error("Confirm that you own or are authorised to use every product image before uploading.");
  const data=await readUploadBase64(file,"Image");
  await request("/api/admin/products/image",{method:"POST",body:JSON.stringify({
-  productId,contentType:file.type,data,altText,makePrimary
+  productId,contentType:file.type,data,altText,makePrimary,imageRightsConfirmed:true
  })});
 }
 async function uploadProductVideo(productId,file){
@@ -244,8 +246,8 @@ productForm.addEventListener("submit",async event=>{
      await uploadProductImage(productId,files[index],form,index===0);
     }
     if(videoFile){saveProductButton.textContent="Uploading product video…";await uploadProductVideo(productId,videoFile);}
-    if(payload.publishStatus!=="draft"){
-     saveProductButton.textContent="Publishing…";
+    if(payload.publishStatus!=="draft" || payload.imageRightsConfirmed){
+     saveProductButton.textContent=payload.publishStatus!=="draft"?"Publishing…":"Saving image-rights confirmation…";
      await request("/api/admin/products/"+encodeURIComponent(productId),{method:"PATCH",body:JSON.stringify(payload)});
     }
    }else{
