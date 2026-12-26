@@ -46,6 +46,13 @@ test("aggregates multiple order lines into one parcel quote request", () => {
   assert.equal(result.productProperties.length, 2);
 });
 
+test("accepts CJ productProEnSet string properties such as COMMON", () => {
+  const result = buildOrderFreightRequest([line({ productProperties: ["COMMON"] })]);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.productProperties, ["COMMON"]);
+  assert.deepEqual(result.freightTrialSkuList[0].productPropList, ["COMMON"]);
+});
+
 test("aggregates quantity for repeated units of the same exact variant", () => {
   const result = buildOrderFreightRequest([line({ quantity: 3 })]);
   assert.equal(result.ok, true);
