@@ -234,6 +234,7 @@ productForm.addEventListener("submit",async event=>{
  const form=productForm,id=form.elements.id.value,files=Array.from(form.elements.productImage.files||[]),videoFile=form.elements.productVideo.files[0];
  if(variantsEnabled.checked&&!variantRows.children.length){productFormError.textContent="Add at least one variant or switch variants off.";productFormError.hidden=false;saveProductButton.disabled=false;saveProductButton.textContent="Save product";return;}
  const payload=productPayload(form);
+ if(payload.publishStatus==="published" && !payload.imageRightsConfirmed){productFormError.textContent="Confirm that you own or have permission to use every saved product image before publishing.";productFormError.hidden=false;saveProductButton.disabled=false;saveProductButton.textContent="Save product";return;}
  try{
   let productId=id;
   if(!productId){
