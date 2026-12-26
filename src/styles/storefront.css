@@ -232,3 +232,11 @@ body:has(dialog[open]) .whatsapp-float{opacity:0;pointer-events:none}
   .hero .primary-link{width:max-content;min-height:52px;padding:15px 19px}
   .hero-footnote{margin-top:25px}
 }
+
+
+/* Payment method badges: shown only for providers enabled by server configuration. */
+.payment-badges{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.payment-badge{display:inline-flex;align-items:center;justify-content:center;height:22px;min-height:22px;width:auto;padding:0 8px;border:1px solid #d7d9d2;border-radius:4px;background:#fff;color:#344139;font:700 9px var(--sans);letter-spacing:.02em;white-space:nowrap}
+.product-payment-badges{margin:12px 0 4px}
+.footer-payment-badges{margin:0;align-self:center}
+@media(max-width:760px){.footer-payment-badges{justify-content:flex-start;margin-top:7px}}
