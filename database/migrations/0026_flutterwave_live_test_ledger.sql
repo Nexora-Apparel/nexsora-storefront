@@ -19,11 +19,10 @@ CREATE TABLE IF NOT EXISTS public.flutterwave_live_test_payments (
   CHECK (expires_at > created_at)
 );
 
--- Only one test payment may be active at a time. Successful/failed/expired rows
--- remain as audit evidence and cannot be reused.
-CREATE UNIQUE INDEX IF NOT EXISTS flutterwave_live_test_one_active_idx
-  ON public.flutterwave_live_test_payments ((1))
-  WHERE status IN ('created', 'initiated');
+-- The ledger is intentionally one-use: at most one test payment row can ever exist.
+-- Successful/failed/expired rows remain as audit evidence and cannot be reused.
+CREATE UNIQUE INDEX IF NOT EXISTS flutterwave_live_test_one_use_idx
+  ON public.flutterwave_live_test_payments ((1));
 
 CREATE INDEX IF NOT EXISTS flutterwave_live_test_expiry_idx
   ON public.flutterwave_live_test_payments (expires_at)
