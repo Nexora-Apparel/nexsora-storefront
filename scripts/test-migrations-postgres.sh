@@ -200,6 +200,7 @@ BEGIN
     AND EXISTS (
       SELECT 1 FROM public.flutterwave_live_test_payments
       WHERE status='failed' AND provider_lookup_status='not_found'
+        AND provider_lookup_checked_at > created_at + interval '2 minutes'
         AND provider_lookup_checked_at > now() - interval '5 minutes'
     );
   GET DIAGNOSTICS v_rows = ROW_COUNT;
