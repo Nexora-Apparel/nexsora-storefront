@@ -66,3 +66,17 @@ test("same transaction replay is idempotent but different transaction is rejecte
     .markSuccessful({ reference: makeTestReference(), transactionId: "123456789" });
   assert.deepEqual(rejected, { verified: false, duplicate: false });
 });
+
+test("owner status query reads the single test ledger row without customer PII", async () => {
+  let query = "";
+  const repository = createFlutterwaveLiveTestRepository(async strings => {
+    query = strings.join(" ");
+    return [{ reference: "nxflt-0123456789abcdef0123456789abcdef", amountMinor: 10, currency: "USD", status: "successful" }];
+  });
+  const result = await repository.findLatest();
+  assert.equal(result.status, "successful");
+  assert.equal(result.amountMinor, 10);
+  assert.equal(result.currency, "USD");
+  assert.match(query, /ORDER BY created_at DESC LIMIT 1/);
+  assert.doesNotMatch(query, /customer_email/);
+});
