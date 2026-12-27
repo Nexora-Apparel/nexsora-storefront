@@ -80,3 +80,46 @@ test("owner status query reads the single test ledger row without customer PII",
   assert.match(query, /ORDER BY created_at DESC LIMIT 1/);
   assert.doesNotMatch(query, /customer_email/);
 });
+
+test("second attempt is inserted only after a recent provider not-found lookup", async () => {
+  let statement = "";
+  const repository = createFlutterwaveLiveTestRepository(async strings => {
+    statement = strings.join(" ");
+    return [{ reference: makeTestReference(), status: "created" }];
+  });
+  const result = await repository.create({ reference: makeTestReference(), email: "buyer@example.com" });
+  assert.equal(result.status, "created");
+  assert.match(statement, /count\(\*\).*?= 0/s);
+  assert.match(statement, /provider_lookup_status = 'not_found'/);
+  assert.match(statement, /provider_lookup_checked_at > created_at \+ interval '2 minutes'/);
+  assert.match(statement, /provider_lookup_checked_at > now\(\) - interval '5 minutes'/);
+});
+
+test("provider lookup state is only recorded for failed attempts", async () => {
+  let statement = "";
+  const repository = createFlutterwaveLiveTestRepository(async strings => {
+    statement = strings.join(" ");
+    return [{ id: "row" }];
+  });
+  assert.equal(await repository.recordProviderLookup(makeTestReference(), "not_found"), true);
+  assert.match(statement, /status = 'failed'/);
+  assert.match(statement, /provider_lookup_checked_at = now\(\)/);
+});
+
+test("a provider-confirmed successful charge reconciles the failed initialization row", async () => {
+  let statement = "";
+  let values = [];
+  const repository = createFlutterwaveLiveTestRepository(async (strings, ...params) => {
+    statement = strings.join("?");
+    values = params;
+    return [{ id: "row" }];
+  });
+  assert.equal(await repository.markReconciledSuccessful({
+    reference: makeTestReference(), transactionId: "123456789"
+  }), true);
+  assert.match(statement, /status = 'successful'/);
+  assert.match(statement, /provider_lookup_status = 'found'/);
+  assert.match(statement, /amount_minor = \?/);
+  assert.match(statement, /currency = \?/);
+  assert.deepEqual(values.slice(-2), [10, "USD"]);
+});

@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 26 ]]; then
-  echo "Expected exactly 26 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 27 ]]; then
+  echo "Expected exactly 27 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -54,8 +54,9 @@ check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 check_blob "database/migrations/0025_cj_supplier_order_submission.sql" "c2a37243169e83c13bf1814013d6db1c80ba984d"
 check_blob "database/migrations/0026_flutterwave_live_test_ledger.sql" "84f5a40671f09686911a973a9c868e415a7305e4"
+check_blob "database/migrations/0027_flutterwave_live_test_retry_safety.sql" "cae7ce67816d17af9515ae9fb07f20d5447f9f2a"
 
-echo "Applying all 26 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 27 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -172,6 +173,61 @@ BEGIN
   END;
 END
 $cj_mapping_replacement$;
+SQL
+
+echo "Exercising bounded Flutterwave retry and active-attempt uniqueness."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+DO $flutterwave_retry$
+DECLARE
+  v_rows integer;
+BEGIN
+  INSERT INTO public.flutterwave_live_test_payments (
+    provider_reference, customer_email, amount_minor, currency, status, expires_at,
+    provider_lookup_status, provider_lookup_checked_at, created_at
+  ) VALUES (
+    'nxflt-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    'ci-flw-retry@example.invalid', 10, 'USD', 'failed', now() + interval '15 minutes',
+    'not_found', now(), now() - interval '3 minutes'
+  );
+
+  INSERT INTO public.flutterwave_live_test_payments (
+    provider_reference, customer_email, amount_minor, currency, status, expires_at
+  )
+  SELECT 'nxflt-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    'ci-flw-retry@example.invalid', 10, 'USD', 'created', now() + interval '15 minutes'
+  WHERE
+    (SELECT count(*) FROM public.flutterwave_live_test_payments) = 1
+    AND EXISTS (
+      SELECT 1 FROM public.flutterwave_live_test_payments
+      WHERE status='failed' AND provider_lookup_status='not_found'
+        AND provider_lookup_checked_at > created_at + interval '2 minutes'
+        AND provider_lookup_checked_at > now() - interval '5 minutes'
+    );
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN RAISE EXCEPTION '0027 failed: recent verified not-found retry was rejected'; END IF;
+
+  INSERT INTO public.flutterwave_live_test_payments (
+    provider_reference, customer_email, amount_minor, currency, status, expires_at
+  )
+  SELECT 'nxflt-cccccccccccccccccccccccccccccccc',
+    'ci-flw-retry@example.invalid', 10, 'USD', 'created', now() + interval '15 minutes'
+  WHERE (SELECT count(*) FROM public.flutterwave_live_test_payments) = 1;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN RAISE EXCEPTION '0027 failed: retry limit allowed a third attempt'; END IF;
+
+  BEGIN
+    INSERT INTO public.flutterwave_live_test_payments (
+      provider_reference, customer_email, amount_minor, currency, status, expires_at
+    ) VALUES (
+      'nxflt-dddddddddddddddddddddddddddddddd',
+      'ci-flw-retry@example.invalid', 10, 'USD', 'initiated', now() + interval '15 minutes'
+    );
+    RAISE EXCEPTION '0027 failed: second active attempt was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+END
+$flutterwave_retry$;
 SQL
 
 echo "Checking migration postconditions and synthetic backfill."
@@ -432,11 +488,17 @@ BEGIN
     RAISE EXCEPTION 'Expected 24 required application tables after 0026, got %', v_table_count;
   END IF;
   IF (SELECT count(*) FROM information_schema.columns
-      WHERE table_schema='public' AND table_name='flutterwave_live_test_payments' ) <> 13
+      WHERE table_schema='public' AND table_name='flutterwave_live_test_payments' ) <> 15
     THEN RAISE EXCEPTION '0026 failed: expected 13 isolated test payment columns'; END IF;
-  IF to_regclass('public.flutterwave_live_test_one_use_idx') IS NULL
+  IF to_regclass('public.flutterwave_live_test_one_use_idx') IS NOT NULL
+    OR to_regclass('public.flutterwave_live_test_one_active_idx') IS NULL
     OR to_regclass('public.flutterwave_live_test_expiry_idx') IS NULL
-    THEN RAISE EXCEPTION '0026 failed: isolated test payment indexes missing'; END IF;
+    THEN RAISE EXCEPTION '0027 failed: isolated active-only retry indexes incorrect'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public'
+    AND table_name='flutterwave_live_test_payments' AND column_name='provider_lookup_status')
+    OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public'
+    AND table_name='flutterwave_live_test_payments' AND column_name='provider_lookup_checked_at')
+    THEN RAISE EXCEPTION '0027 failed: provider lookup audit columns missing'; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
       WHERE conrelid='public.flutterwave_live_test_payments'::regclass
         AND conname='flutterwave_live_test_payments_amount_minor_check')
@@ -480,4 +542,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 26 source-pinned migrations and their integration postconditions passed."
+echo "All 27 source-pinned migrations and their integration postconditions passed."
