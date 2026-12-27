@@ -53,7 +53,7 @@ check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c75
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 check_blob "database/migrations/0025_cj_supplier_order_submission.sql" "c2a37243169e83c13bf1814013d6db1c80ba984d"
-check_blob "database/migrations/0026_flutterwave_live_test_ledger.sql" "9689f4add0f9a018532b0f0665ce6d6585f48560"
+check_blob "database/migrations/0026_flutterwave_live_test_ledger.sql" "84f5a40671f09686911a973a9c868e415a7305e4"
 
 echo "Applying all 26 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
@@ -434,7 +434,7 @@ BEGIN
   IF (SELECT count(*) FROM information_schema.columns
       WHERE table_schema='public' AND table_name='flutterwave_live_test_payments' ) <> 13
     THEN RAISE EXCEPTION '0026 failed: expected 13 isolated test payment columns'; END IF;
-  IF to_regclass('public.flutterwave_live_test_one_active_idx') IS NULL
+  IF to_regclass('public.flutterwave_live_test_one_use_idx') IS NULL
     OR to_regclass('public.flutterwave_live_test_expiry_idx') IS NULL
     THEN RAISE EXCEPTION '0026 failed: isolated test payment indexes missing'; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
