@@ -183,11 +183,11 @@ DECLARE
 BEGIN
   INSERT INTO public.flutterwave_live_test_payments (
     provider_reference, customer_email, amount_minor, currency, status, expires_at,
-    provider_lookup_status, provider_lookup_checked_at
+    provider_lookup_status, provider_lookup_checked_at, created_at
   ) VALUES (
     'nxflt-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     'ci-flw-retry@example.invalid', 10, 'USD', 'failed', now() + interval '15 minutes',
-    'not_found', now()
+    'not_found', now(), now() - interval '3 minutes'
   );
 
   INSERT INTO public.flutterwave_live_test_payments (
