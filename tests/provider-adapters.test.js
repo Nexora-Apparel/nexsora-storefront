@@ -399,3 +399,28 @@ test("Flutterwave webhook switches to live hash only with live-key selection", (
   const liveSignature = createHmac("sha256", "live-webhook-hash").update(raw).digest("base64");
   assert.equal(verifyFlutterwaveV4Webhook(raw, liveSignature, env), true);
 });
+
+test("Flutterwave duplicate-reference response is tagged for one controlled retry", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({
+    status: "error",
+    message: "Transaction Reference already exist. Try again in 2 minutes time to use the same ref for a new transaction"
+  }, { status: 400 });
+  try {
+    await assert.rejects(() => initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
+    }, baseEnv), error => error.code === "DUPLICATE_PROVIDER_REFERENCE");
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave generic provider failures are not tagged as duplicate references", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({ status: "error", message: "Temporary service unavailable" }, { status: 503 });
+  try {
+    await assert.rejects(() => initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
+    }, baseEnv), error => !error.code && /Payment provider request failed/.test(error.message));
+  } finally { global.fetch = originalFetch; }
+});
