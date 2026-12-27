@@ -105,7 +105,7 @@ test("Flutterwave reference reconciliation is read-only and returns sanitized tr
     const result = await verifyFlutterwaveTransactionByReference(
       "nxflt-0123456789abcdef0123456789abcdef", baseEnv
     );
-    assert.match(requestedUrl, /verify_by_reference\\?tx_ref=/);
+    assert.match(requestedUrl, /verify_by_reference\?tx_ref=/);
     assert.equal(result.found, true);
     assert.equal(result.referenceMatches, true);
     assert.equal(result.status, "successful");
