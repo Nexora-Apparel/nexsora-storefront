@@ -22,7 +22,7 @@ test("isolated initializer fails closed when test lane is disabled", async () =>
 
 test("isolated initializer refuses non-live credentials and public checkout overlap", async () => {
   const input = { amountMinor: 10, email: "buyer@example.com", reference: "nxflt-0123456789abcdef0123456789abcdef", callbackUrl: "https://shopnexsora.store/" };
-  await assert.rejects(initializeFlutterwaveLiveTestPayment(input, { ...baseEnv, FLW_USE_LIVE_KEY: "false" }), /live credentials are required/);
+  await assert.rejects(initializeFlutterwaveLiveTestPayment(input, { ...baseEnv, FLW_USE_LIVE_KEY: "false" }), error => error.code === "FLW_LIVE_MODE_DISABLED");
   await assert.rejects(initializeFlutterwaveLiveTestPayment(input, { ...baseEnv, NEXSORA_CHECKOUT_READY: "true" }), /normal checkout is enabled/);
   await assert.rejects(initializeFlutterwaveLiveTestPayment({ ...input, amountMinor: 11 }, baseEnv), /exactly USD 0.10/);
 });
@@ -85,4 +85,51 @@ test("missing live secret has a stable safe diagnostic code", async () => {
     assert.equal(error.code, "FLW_LIVE_SECRET_MISSING");
     return true;
   });
+});
+
+test("Flutterwave reference reconciliation is read-only and returns sanitized transaction fields", async () => {
+  const { verifyFlutterwaveTransactionByReference } = require("../lib/payments/provider-adapters");
+  const originalFetch = global.fetch;
+  let requestedUrl;
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    return { ok: true, status: 200, json: async () => ({
+      status: "success", data: {
+        id: 987654321, tx_ref: "nxflt-0123456789abcdef0123456789abcdef",
+        status: "successful", amount: "0.10", currency: "USD",
+        customer: { email: "private@example.com" }
+      }
+    }) };
+  };
+  try {
+    const result = await verifyFlutterwaveTransactionByReference(
+      "nxflt-0123456789abcdef0123456789abcdef", baseEnv
+    );
+    assert.match(requestedUrl, /verify_by_reference\?tx_ref=/);
+    assert.equal(result.found, true);
+    assert.equal(result.referenceMatches, true);
+    assert.equal(result.status, "successful");
+    assert.equal(result.amountMinor, 10);
+    assert.equal(result.currency, "USD");
+    assert.equal(result.transactionId, "987654321");
+    assert.equal(Object.hasOwn(result, "customer"), false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Flutterwave reference reconciliation safely reports no transaction", async () => {
+  const { verifyFlutterwaveTransactionByReference } = require("../lib/payments/provider-adapters");
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: false, status: 404, json: async () => ({ status: "error", message: "Transaction not found" })
+  });
+  try {
+    assert.deepEqual(
+      await verifyFlutterwaveTransactionByReference("nxflt-0123456789abcdef0123456789abcdef", baseEnv),
+      { found: false, status: "not_found" }
+    );
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
