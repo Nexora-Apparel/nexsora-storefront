@@ -108,8 +108,10 @@ test("provider lookup state is only recorded for failed attempts", async () => {
 
 test("a provider-confirmed successful charge reconciles the failed initialization row", async () => {
   let statement = "";
-  const repository = createFlutterwaveLiveTestRepository(async strings => {
-    statement = strings.join(" ");
+  let values = [];
+  const repository = createFlutterwaveLiveTestRepository(async (strings, ...params) => {
+    statement = strings.join("?");
+    values = params;
     return [{ id: "row" }];
   });
   assert.equal(await repository.markReconciledSuccessful({
@@ -117,6 +119,7 @@ test("a provider-confirmed successful charge reconciles the failed initializatio
   }), true);
   assert.match(statement, /status = 'successful'/);
   assert.match(statement, /provider_lookup_status = 'found'/);
-  assert.match(statement, /amount_minor = \?/);
-  assert.match(statement, /currency = \?/);
+  assert.match(statement, /amount_minor = \\?/);
+  assert.match(statement, /currency = \\?/);
+  assert.deepEqual(values.slice(-2), [10, "USD"]);
 });
