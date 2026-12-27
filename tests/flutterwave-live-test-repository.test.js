@@ -10,11 +10,11 @@ const {
 test("test references are namespaced and generated uniquely", () => {
   const a = makeTestReference();
   const b = makeTestReference();
-  assert.match(a, /^nxflt_[a-f0-9]{32}$/);
+  assert.match(a, /^nxflt-[a-f0-9]{32}$/);
   assert.notEqual(a, b);
   assert.equal(isTestReference(a), true);
   assert.equal(isTestReference("nxf_normal_order_reference"), false);
-  assert.equal(isTestReference("nxflt_short"), false);
+  assert.equal(isTestReference("nxflt-short"), false);
 });
 
 test("test ledger is fixed to ten USD cents", () => {
