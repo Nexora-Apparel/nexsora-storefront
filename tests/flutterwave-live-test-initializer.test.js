@@ -52,3 +52,37 @@ test("isolated initializer calls Flutterwave v3 for exactly USD 0.10 without cha
     global.fetch = originalFetch;
   }
 });
+
+test("provider initialization failures expose safe diagnostic codes without leaking provider payloads", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: false, status: 401,
+    json: async () => ({ status: "error", message: "private provider response text" })
+  });
+  try {
+    await assert.rejects(initializeFlutterwaveLiveTestPayment({
+      amountMinor: 10, email: "buyer@example.com",
+      reference: "nxflt-0123456789abcdef0123456789abcdef",
+      callbackUrl: "https://shopnexsora.store/"
+    }, baseEnv), error => {
+      assert.equal(error.code, "PROVIDER_AUTH_REJECTED");
+      assert.equal(error.httpStatus, 401);
+      assert.equal(error.providerStatus, "error");
+      assert.doesNotMatch(error.message, /private provider response text/);
+      return true;
+    });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("missing live secret has a stable safe diagnostic code", async () => {
+  await assert.rejects(initializeFlutterwaveLiveTestPayment({
+    amountMinor: 10, email: "buyer@example.com",
+    reference: "nxflt-0123456789abcdef0123456789abcdef",
+    callbackUrl: "https://shopnexsora.store/"
+  }, { ...baseEnv, FLW_LIVE_SECRET_KEY: "" }), error => {
+    assert.equal(error.code, "FLW_LIVE_SECRET_MISSING");
+    return true;
+  });
+});
