@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.flutterwave_live_test_payments (
 -- Only one test payment may be active at a time. Successful/failed/expired rows
 -- remain as audit evidence and cannot be reused.
 CREATE UNIQUE INDEX IF NOT EXISTS flutterwave_live_test_one_active_idx
-  ON public.flutterwave_live_test_payments ((status))
+  ON public.flutterwave_live_test_payments ((1))
   WHERE status IN ('created', 'initiated');
 
 CREATE INDEX IF NOT EXISTS flutterwave_live_test_expiry_idx
