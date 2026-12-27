@@ -432,8 +432,8 @@ BEGIN
     RAISE EXCEPTION 'Expected 24 required application tables after 0026, got %', v_table_count;
   END IF;
   IF (SELECT count(*) FROM information_schema.columns
-      WHERE table_schema='public' AND table_name='flutterwave_live_test_payments') <> 14
-    THEN RAISE EXCEPTION '0026 failed: expected 14 isolated test payment columns'; END IF;
+      WHERE table_schema='public' AND table_name='flutterwave_live_test_payments' ) <> 13
+    THEN RAISE EXCEPTION '0026 failed: expected 13 isolated test payment columns'; END IF;
   IF to_regclass('public.flutterwave_live_test_one_active_idx') IS NULL
     OR to_regclass('public.flutterwave_live_test_expiry_idx') IS NULL
     THEN RAISE EXCEPTION '0026 failed: isolated test payment indexes missing'; END IF;
