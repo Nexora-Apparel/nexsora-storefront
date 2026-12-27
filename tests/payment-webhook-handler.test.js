@@ -206,14 +206,14 @@ test("isolated Flutterwave live test webhook never reconciles or fulfils a custo
   const calls = { find: 0, verify: 0, mark: 0 };
   const { handler, calls: handlerCalls } = makeHandler({
     normalizeFlutterwaveV3Webhook: () => ({
-      reference: "nxflt_0123456789abcdef0123456789abcdef",
+      reference: "nxflt-0123456789abcdef0123456789abcdef",
       transactionId: "123456789"
     }),
     createFlutterwaveLiveTestRepository: () => ({
       findByReference: async () => {
         calls.find++;
         return {
-          reference: "nxflt_0123456789abcdef0123456789abcdef",
+          reference: "nxflt-0123456789abcdef0123456789abcdef",
           status: "initiated",
           amountMinor: 10,
           currency: "USD",
@@ -222,7 +222,7 @@ test("isolated Flutterwave live test webhook never reconciles or fulfils a custo
       },
       markSuccessful: async input => {
         calls.mark++;
-        assert.equal(input.reference, "nxflt_0123456789abcdef0123456789abcdef");
+        assert.equal(input.reference, "nxflt-0123456789abcdef0123456789abcdef");
         assert.equal(input.transactionId, "123456789");
         return { verified: true, duplicate: false };
       },
