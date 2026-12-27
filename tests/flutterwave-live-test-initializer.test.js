@@ -1,0 +1,54 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { initializeFlutterwaveLiveTestPayment } = require("../lib/payments/provider-adapters");
+
+const baseEnv = {
+  NEXSORA_FLW_LIVE_TEST_LANE_ENABLED: "true",
+  NEXSORA_CHECKOUT_READY: "false",
+  NEXSORA_ORDER_CREATION_READY: "false",
+  FLW_USE_LIVE_KEY: "true",
+  FLW_API_VERSION: "v3",
+  FLW_LIVE_SECRET_KEY: "live-secret-for-unit-test"
+};
+
+test("isolated initializer fails closed when test lane is disabled", async () => {
+  await assert.rejects(initializeFlutterwaveLiveTestPayment({
+    amountMinor: 10, email: "buyer@example.com", reference: "nxflt_0123456789abcdef0123456789abcdef",
+    callbackUrl: "https://shopnexsora.store/"
+  }, { ...baseEnv, NEXSORA_FLW_LIVE_TEST_LANE_ENABLED: "false" }), /test lane is disabled/);
+});
+
+test("isolated initializer refuses non-live credentials and public checkout overlap", async () => {
+  const input = { amountMinor: 10, email: "buyer@example.com", reference: "nxflt_0123456789abcdef0123456789abcdef", callbackUrl: "https://shopnexsora.store/" };
+  await assert.rejects(initializeFlutterwaveLiveTestPayment(input, { ...baseEnv, FLW_USE_LIVE_KEY: "false" }), /live credentials are required/);
+  await assert.rejects(initializeFlutterwaveLiveTestPayment(input, { ...baseEnv, NEXSORA_CHECKOUT_READY: "true" }), /normal checkout is enabled/);
+  await assert.rejects(initializeFlutterwaveLiveTestPayment({ ...input, amountMinor: 11 }, baseEnv), /exactly USD 0.10/);
+});
+
+test("isolated initializer calls Flutterwave v3 for exactly USD 0.10 without changing global gates", async () => {
+  const originalFetch = global.fetch;
+  let request;
+  global.fetch = async (url, options) => {
+    request = { url, options, body: JSON.parse(options.body) };
+    return { ok: true, json: async () => ({ status: "success", data: { link: "https://checkout.flutterwave.com/pay/test" } }) };
+  };
+  try {
+    const result = await initializeFlutterwaveLiveTestPayment({
+      amountMinor: 10, email: "buyer@example.com",
+      reference: "nxflt_0123456789abcdef0123456789abcdef",
+      callbackUrl: "https://shopnexsora.store/"
+    }, baseEnv);
+    assert.equal(result.checkoutUrl, "https://checkout.flutterwave.com/pay/test");
+    assert.equal(request.url, "https://api.flutterwave.com/v3/payments");
+    assert.equal(request.body.amount, "0.10");
+    assert.equal(request.body.currency, "USD");
+    assert.equal(request.body.tx_ref, "nxflt_0123456789abcdef0123456789abcdef");
+    assert.equal(request.options.headers.Authorization, "Bearer live-secret-for-unit-test");
+    assert.equal(baseEnv.NEXSORA_CHECKOUT_READY, "false");
+    assert.equal(baseEnv.NEXSORA_ORDER_CREATION_READY, "false");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
