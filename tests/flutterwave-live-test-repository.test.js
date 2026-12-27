@@ -119,7 +119,7 @@ test("a provider-confirmed successful charge reconciles the failed initializatio
   }), true);
   assert.match(statement, /status = 'successful'/);
   assert.match(statement, /provider_lookup_status = 'found'/);
-  assert.match(statement, /amount_minor = \\?/);
-  assert.match(statement, /currency = \\?/);
+  assert.match(statement, /amount_minor = \?/);
+  assert.match(statement, /currency = \?/);
   assert.deepEqual(values.slice(-2), [10, "USD"]);
 });
