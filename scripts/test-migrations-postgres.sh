@@ -175,6 +175,60 @@ END
 $cj_mapping_replacement$;
 SQL
 
+echo "Exercising bounded Flutterwave retry and active-attempt uniqueness."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+DO $flutterwave_retry$
+DECLARE
+  v_rows integer;
+BEGIN
+  INSERT INTO public.flutterwave_live_test_payments (
+    provider_reference, customer_email, amount_minor, currency, status, expires_at,
+    provider_lookup_status, provider_lookup_checked_at
+  ) VALUES (
+    'nxflt-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    'ci-flw-retry@example.invalid', 10, 'USD', 'failed', now() + interval '15 minutes',
+    'not_found', now()
+  );
+
+  INSERT INTO public.flutterwave_live_test_payments (
+    provider_reference, customer_email, amount_minor, currency, status, expires_at
+  )
+  SELECT 'nxflt-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    'ci-flw-retry@example.invalid', 10, 'USD', 'created', now() + interval '15 minutes'
+  WHERE
+    (SELECT count(*) FROM public.flutterwave_live_test_payments) = 1
+    AND EXISTS (
+      SELECT 1 FROM public.flutterwave_live_test_payments
+      WHERE status='failed' AND provider_lookup_status='not_found'
+        AND provider_lookup_checked_at > now() - interval '5 minutes'
+    );
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN RAISE EXCEPTION '0027 failed: recent verified not-found retry was rejected'; END IF;
+
+  INSERT INTO public.flutterwave_live_test_payments (
+    provider_reference, customer_email, amount_minor, currency, status, expires_at
+  )
+  SELECT 'nxflt-cccccccccccccccccccccccccccccccc',
+    'ci-flw-retry@example.invalid', 10, 'USD', 'created', now() + interval '15 minutes'
+  WHERE (SELECT count(*) FROM public.flutterwave_live_test_payments) = 1;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN RAISE EXCEPTION '0027 failed: retry limit allowed a third attempt'; END IF;
+
+  BEGIN
+    INSERT INTO public.flutterwave_live_test_payments (
+      provider_reference, customer_email, amount_minor, currency, status, expires_at
+    ) VALUES (
+      'nxflt-dddddddddddddddddddddddddddddddd',
+      'ci-flw-retry@example.invalid', 10, 'USD', 'initiated', now() + interval '15 minutes'
+    );
+    RAISE EXCEPTION '0027 failed: second active attempt was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+END
+$flutterwave_retry$;
+SQL
+
 echo "Checking migration postconditions and synthetic backfill."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $nxsora$
