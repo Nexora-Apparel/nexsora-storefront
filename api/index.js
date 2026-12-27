@@ -5,6 +5,7 @@ const routes = {
   "admin/auth/session": require("../lib/handlers/admin/auth/session"),
   "admin/auth/setup-status": require("../lib/handlers/admin/auth/setup-status"),
   "admin/auth/setup": require("../lib/handlers/admin/auth/setup"),
+  "admin/payments/flutterwave-live-test": require("../lib/handlers/admin/payments/flutterwave-live-verification-checkout"),
   "admin/policies": require("../lib/handlers/admin/policies"),
   "admin/reviews": require("../lib/handlers/admin/reviews"),
   "admin/orders": require("../lib/handlers/admin/orders"),

@@ -201,3 +201,54 @@ test("duplicate successful webhooks never submit a second CJ order", async () =>
     else process.env.NEXSORA_CJ_AUTO_SUBMIT_ENABLED = previousAuto;
   }
 });
+
+test("isolated Flutterwave live test webhook never reconciles or fulfils a customer order", async () => {
+  const calls = { find: 0, verify: 0, mark: 0 };
+  const { handler, calls: handlerCalls } = makeHandler({
+    normalizeFlutterwaveV3Webhook: () => ({
+      reference: "nxflt-0123456789abcdef0123456789abcdef",
+      transactionId: "123456789"
+    }),
+    createFlutterwaveLiveTestRepository: () => ({
+      findByReference: async () => {
+        calls.find++;
+        return {
+          reference: "nxflt-0123456789abcdef0123456789abcdef",
+          status: "initiated",
+          amountMinor: 10,
+          currency: "USD",
+          expiresAt: new Date(Date.now() + 60_000)
+        };
+      },
+      markSuccessful: async input => {
+        calls.mark++;
+        assert.equal(input.reference, "nxflt-0123456789abcdef0123456789abcdef");
+        assert.equal(input.transactionId, "123456789");
+        return { verified: true, duplicate: false };
+      },
+      expire: async () => false
+    }),
+    verifyPayment: async input => {
+      calls.verify++;
+      assert.equal(input.provider, "flutterwave");
+      assert.equal(input.expectedAmountMinor, 10);
+      assert.equal(input.expectedCurrency, "USD");
+      return { verified: true, providerTransactionId: "123456789" };
+    }
+  });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    query: { route: "webhooks/flutterwave" },
+    headers: { "verif-hash": "synthetic-test-hash" },
+    body: { event: "charge.completed", data: { status: "successful" } }
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.payment, "test_verified");
+  assert.equal(calls.find, 1);
+  assert.equal(calls.verify, 1);
+  assert.equal(calls.mark, 1);
+  assert.equal(handlerCalls.reconcile, 0);
+  assert.equal(handlerCalls.notify, 0);
+  assert.equal(handlerCalls.submit, 0);
+});

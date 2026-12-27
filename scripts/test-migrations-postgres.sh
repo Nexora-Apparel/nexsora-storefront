@@ -11,8 +11,8 @@ cd "$ROOT"
 
 mapfile -t MIGRATIONS < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort)
 
-if [[ "${#MIGRATIONS[@]}" -ne 25 ]]; then
-  echo "Expected exactly 25 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ "${#MIGRATIONS[@]}" -ne 26 ]]; then
+  echo "Expected exactly 26 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
 
@@ -53,8 +53,9 @@ check_blob "database/migrations/0022_product_videos.sql" "76627cfd540669e29c9c75
 check_blob "database/migrations/0023_product_media_cleanup_jobs.sql" "6d683c477e878b921e53f14067e10a7d1a25d8f6"
 check_blob "database/migrations/0024_cj_mapping_history_safe_replacement.sql" "42e72ad07955e9066d3458efa85e32ac07b0149b"
 check_blob "database/migrations/0025_cj_supplier_order_submission.sql" "c2a37243169e83c13bf1814013d6db1c80ba984d"
+check_blob "database/migrations/0026_flutterwave_live_test_ledger.sql" "84f5a40671f09686911a973a9c868e415a7305e4"
 
-echo "Applying all 25 migrations to ephemeral PostgreSQL, one transaction per file."
+echo "Applying all 26 migrations to ephemeral PostgreSQL, one transaction per file."
 for name in "${MIGRATIONS[@]}"; do
   if [[ "$name" == "0011_dual_payment_providers.sql" ]]; then
     echo "Inserting one synthetic legacy USD order to exercise migration 0011 backfill."
@@ -425,11 +426,25 @@ BEGIN
       'reviews','support_threads','support_messages','store_policies','audit_events',
       'review_submission_limits','admin_auth_attempt_limits','homepage_content',
       'payment_attempts','checkout_attempt_limits','order_email_notifications',
-      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs'
+      'product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs','flutterwave_live_test_payments'
     );
-  IF v_table_count <> 23 THEN
-    RAISE EXCEPTION 'Expected 23 required application tables after 0023, got %', v_table_count;
+  IF v_table_count <> 24 THEN
+    RAISE EXCEPTION 'Expected 24 required application tables after 0026, got %', v_table_count;
   END IF;
+  IF (SELECT count(*) FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='flutterwave_live_test_payments' ) <> 13
+    THEN RAISE EXCEPTION '0026 failed: expected 13 isolated test payment columns'; END IF;
+  IF to_regclass('public.flutterwave_live_test_one_use_idx') IS NULL
+    OR to_regclass('public.flutterwave_live_test_expiry_idx') IS NULL
+    THEN RAISE EXCEPTION '0026 failed: isolated test payment indexes missing'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+      WHERE conrelid='public.flutterwave_live_test_payments'::regclass
+        AND conname='flutterwave_live_test_payments_amount_minor_check')
+    THEN RAISE EXCEPTION '0026 failed: fixed 10-cent amount CHECK missing'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+      WHERE conrelid='public.flutterwave_live_test_payments'::regclass
+        AND conname='flutterwave_live_test_payments_currency_check')
+    THEN RAISE EXCEPTION '0026 failed: USD-only currency CHECK missing'; END IF;
 END
 $migration_tables$;
 
@@ -441,7 +456,7 @@ WHERE table_schema='public'
     'admin_users','admin_sessions','products','product_images','orders','order_items',
     'reviews','support_threads','support_messages','store_policies','audit_events',
     'review_submission_limits','admin_auth_attempt_limits','homepage_content',
-    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs'
+    'payment_attempts','checkout_attempt_limits','order_email_notifications','product_supplier_mappings','cj_shipping_quotes','cj_supplier_order_drafts','cj_order_freight_quotes','product_videos','product_media_cleanup_jobs','flutterwave_live_test_payments'
   );
 SQL
 
@@ -465,4 +480,4 @@ if ! grep -Fq 'SEQUENCE|ordered migration chain|applied_and_verified' <<< "$clas
   exit 1
 fi
 
-echo "All 25 source-pinned migrations and their integration postconditions passed."
+echo "All 26 source-pinned migrations and their integration postconditions passed."
