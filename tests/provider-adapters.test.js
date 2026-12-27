@@ -421,6 +421,6 @@ test("Flutterwave generic provider failures are not tagged as duplicate referenc
     await assert.rejects(() => initializePayment({
       provider: "flutterwave", currency: "USD", amountMinor: 1999,
       email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
-    }, baseEnv), error => !error.code && /Payment provider request failed/.test(error.message));
+    }, baseEnv), error => error.code === "PROVIDER_HTTP_ERROR" && error.httpStatus === 503 && /Payment provider request failed/.test(error.message));
   } finally { global.fetch = originalFetch; }
 });
