@@ -91,6 +91,7 @@ test("second attempt is inserted only after a recent provider not-found lookup",
   assert.equal(result.status, "created");
   assert.match(statement, /count\(\*\).*?= 0/s);
   assert.match(statement, /provider_lookup_status = 'not_found'/);
+  assert.match(statement, /provider_lookup_checked_at > created_at \+ interval '2 minutes'/);
   assert.match(statement, /provider_lookup_checked_at > now\(\) - interval '5 minutes'/);
 });
 
