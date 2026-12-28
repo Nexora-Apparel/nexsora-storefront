@@ -90,7 +90,7 @@ test("Flutterwave 400 responses are classified without logging provider response
     }, baseEnv), error => {
       assert.equal(error.code, "PROVIDER_HTTP_ERROR");
       assert.equal(error.httpStatus, 400);
-      assert.equal(error.providerErrorCategory, "amount_or_currency_rejected");
+      assert.equal(error.providerErrorCategory, "merchant_configuration_rejected");
       assert.doesNotMatch(error.message, /merchant currency|account/);
       return true;
     });
