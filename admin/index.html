@@ -42,6 +42,7 @@
         <a class="nav-item" href="#orders" data-view="orders">Orders & fulfilment</a>
         <a class="nav-item" href="#reviews" data-view="reviews">Reviews & ratings</a>
         <a class="nav-item" href="#messages" data-view="messages">Customer messages</a>
+        <a class="nav-item" href="#payments" data-view="payments">Payment checks</a>
         <a class="nav-item" href="#trust" data-view="trust">Trust & policies</a>
         <a class="nav-item" href="#settings" data-view="settings">Store settings</a>
       </nav>
@@ -228,9 +229,21 @@
           <div class="editor-actions"><button class="primary" id="save-policy-button" type="submit">Save policy</button></div>
         </form>
         <div class="trust-grid">
-          <article><span>01</span><h3>Payment transparency</h3><p>Checkout remains disabled until Paystack USD acceptance and settlement are verified.</p><em>Verification pending</em></article>
+          <article><span>01</span><h3>Payment transparency</h3><p>Checkout remains disabled until Flutterwave USD acceptance and settlement are verified.</p><em>Verification pending</em></article>
           <article><span>02</span><h3>Genuine customer ratings</h3><p>Only authentic customer submissions can contribute to public product ratings.</p><em>Review system not connected</em></article>
         </div>
+      </section>
+
+      <section class="view" id="view-payments">
+        <div class="section-heading"><div><p class="eyebrow">PAYMENT SAFETY</p><h2>Flutterwave payment checks</h2><p>Read the isolated USD 0.10 verification record and reconcile its provider reference without creating another payment.</p></div></div>
+        <div class="connection-alert" role="note"><span class="alert-icon">!</span><div><strong>Read-only reconciliation</strong><p>This panel does not initialize checkout, charge a customer, create an order, reserve inventory, send email or submit a supplier order. Normal customer checkout remains locked.</p></div></div>
+        <div class="settings-list">
+          <div><strong>Latest isolated attempt</strong><span id="payment-diagnostic-status" role="status">Loading payment record…</span></div>
+          <div><strong>Provider reference</strong><span id="payment-diagnostic-reference">—</span></div>
+          <div><strong>Provider reconciliation</strong><span id="payment-diagnostic-result">Not checked in this session</span></div>
+        </div>
+        <div class="toolbar"><button class="secondary" id="refresh-payment-diagnostics" type="button">Refresh status</button><button class="primary" id="reconcile-payment-reference" type="button" hidden>Check reference with Flutterwave</button></div>
+        <p class="inline-status" id="payment-diagnostic-message" role="status" hidden></p>
       </section>
 
       <section class="view" id="view-settings">
@@ -260,7 +273,7 @@
           <div class="editor-actions"><button class="primary" id="save-social-links" type="submit">Save social links</button></div>
         </form>
         <div class="section-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>Store settings</h2><p>Core store configuration and owner access.</p></div></div>
-        <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Active · protected server-side sessions</span></div><div><strong>Payment status</strong><span>Checkout disabled pending Paystack USD verification</span></div></div>
+        <div class="settings-list"><div><strong>Store currency</strong><span>USD · fixed storefront currency</span></div><div><strong>Target markets</strong><span>United States · United Kingdom · European destinations (to be confirmed)</span></div><div><strong>Owner authentication</strong><span>Active · protected server-side sessions</span></div><div><strong>Payment status</strong><span>Checkout disabled pending Flutterwave USD verification</span></div></div>
       </section>
       <footer> NEXSORA STORE MANAGER <span>Private owner tools · Never share admin credentials</span></footer>
     </main>
