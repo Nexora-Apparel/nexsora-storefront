@@ -9,6 +9,7 @@ on:
       - feat/flutterwave-checkout-foundation
       - feat/resend-transactional-email
       - integration/release-reconciliation
+      - "fix/**"
       - feat/nexsora-product-media-quantity-cj-visual-search
   workflow_dispatch:
   pull_request:
