@@ -1,7 +1,7 @@
 const authScreen=document.querySelector("#auth-screen"),adminShell=document.querySelector("#admin-shell"),loginForm=document.querySelector("#login-form"),setupForm=document.querySelector("#setup-form"),authError=document.querySelector("#auth-error"),setupError=document.querySelector("#setup-error"),signoutButton=document.querySelector("#signout-button"),ownerEmail=document.querySelector("#owner-email"),loginButton=loginForm.querySelector("button[type=submit]"),setupButton=setupForm.querySelector("button[type=submit]");
 const links=[...document.querySelectorAll("[data-view]")],views=[...document.querySelectorAll(".view")],title=document.querySelector("#page-title");
-const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",trust:"Trust centre",settings:"Store settings"};
-function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders"){loadOrders();loadCJOrderDrafts();}if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="messages")loadMessages();if(name==="settings")loadHomepageMedia();}
+const titles={overview:"Store overview",products:"Products",orders:"Orders & fulfilment",reviews:"Reviews & ratings",messages:"Customer messages",payments:"Payment checks",trust:"Trust centre",settings:"Store settings"};
+function showView(name){if(!titles[name])return;views.forEach(v=>v.classList.toggle("active",v.id==="view-"+name));links.forEach(a=>a.classList.toggle("active",a.dataset.view===name));title.textContent=titles[name];if(name==="products")loadProducts();if(name==="orders"){loadOrders();loadCJOrderDrafts();}if(name==="trust")loadPolicies();if(name==="reviews")loadReviews();if(name==="messages")loadMessages();if(name==="payments")loadPaymentDiagnostics();if(name==="settings")loadHomepageMedia();}
 function showLogin(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=false;setupForm.hidden=true;authError.textContent=message||"";authError.hidden=!message;}
 function showSetup(message){adminShell.hidden=true;authScreen.hidden=false;loginForm.hidden=true;setupForm.hidden=false;setupError.textContent=message||"";setupError.hidden=!message;}
 function showAdmin(admin){authScreen.hidden=true;adminShell.hidden=false;ownerEmail.textContent=admin.email;showView(location.hash.slice(1)||"overview");loadOverview();}
@@ -18,6 +18,67 @@ async function loadOverview(){
  await Promise.allSettled(jobs);
 }
 async function request(path,options){const response=await fetch(path,Object.assign({credentials:"same-origin"},options||{},{headers:Object.assign({"Content-Type":"application/json"},(options&&options.headers)||{})}));let data={};try{data=await response.json();}catch{}if(!response.ok){const e=new Error(data.error||"request_failed");e.status=response.status;e.data=data;throw e;}return data;}
+const paymentDiagnosticStatus=document.querySelector("#payment-diagnostic-status");
+const paymentDiagnosticReference=document.querySelector("#payment-diagnostic-reference");
+const paymentDiagnosticResult=document.querySelector("#payment-diagnostic-result");
+const paymentDiagnosticMessage=document.querySelector("#payment-diagnostic-message");
+const refreshPaymentDiagnosticsButton=document.querySelector("#refresh-payment-diagnostics");
+const reconcilePaymentReferenceButton=document.querySelector("#reconcile-payment-reference");
+function showPaymentDiagnosticMessage(message,isError=false){
+ if(!paymentDiagnosticMessage)return;
+ paymentDiagnosticMessage.textContent=message;
+ paymentDiagnosticMessage.hidden=!message;
+ paymentDiagnosticMessage.classList.toggle("error",isError);
+}
+async function loadPaymentDiagnostics(){
+ if(!paymentDiagnosticStatus)return;
+ paymentDiagnosticStatus.textContent="Loading latest isolated attempt…";
+ paymentDiagnosticReference.textContent="—";
+ paymentDiagnosticResult.textContent="Not checked in this session";
+ reconcilePaymentReferenceButton.hidden=true;
+ reconcilePaymentReferenceButton.dataset.reference="";
+ showPaymentDiagnosticMessage("");
+ try{
+  const data=await request("/api/admin/payments/flutterwave-live-test");
+  paymentDiagnosticStatus.textContent=String(data.status||"unknown").toUpperCase()+" · "+String(data.amount||"0.10")+" "+String(data.currency||"USD");
+  paymentDiagnosticReference.textContent=String(data.reference||"—");
+  reconcilePaymentReferenceButton.dataset.reference=String(data.reference||"");
+  reconcilePaymentReferenceButton.hidden=data.status!=="failed"||!data.reference;
+  if(data.status==="successful")paymentDiagnosticResult.textContent="Ledger already records a successful verification";
+  else if(data.status==="initiated")paymentDiagnosticResult.textContent="Checkout was initialized; do not initialize another attempt";
+  else if(data.status==="failed")paymentDiagnosticResult.textContent="Failed initialization; provider lookup is available";
+  else paymentDiagnosticResult.textContent="No provider reconciliation recorded";
+ }catch(error){
+  paymentDiagnosticStatus.textContent=error.status===404?"No isolated test payment record exists":"Unable to load payment record";
+  paymentDiagnosticResult.textContent="No provider lookup performed";
+  showPaymentDiagnosticMessage(error.status===401?"Owner session expired. Sign in again.":"Payment status could not be loaded. Refresh and retry.",true);
+ }
+}
+if(refreshPaymentDiagnosticsButton)refreshPaymentDiagnosticsButton.addEventListener("click",loadPaymentDiagnostics);
+if(reconcilePaymentReferenceButton)reconcilePaymentReferenceButton.addEventListener("click",async()=>{
+ const reference=reconcilePaymentReferenceButton.dataset.reference;
+ if(!reference)return;
+ reconcilePaymentReferenceButton.disabled=true;
+ reconcilePaymentReferenceButton.textContent="Checking provider…";
+ showPaymentDiagnosticMessage("");
+ try{
+  const data=await request("/api/admin/payments/flutterwave-live-test?verifyReference="+encodeURIComponent(reference));
+  const provider=data.provider||{};
+  if(provider.found){
+   paymentDiagnosticResult.textContent="Flutterwave found a transaction · "+String(provider.status||"status unknown")+" · "+String(provider.amountMinor===10?"USD 0.10":"amount requires review");
+   showPaymentDiagnosticMessage(data.ledgerStatus==="successful"?"Provider-confirmed USD 0.10 payment reconciled successfully.":"A provider transaction exists. Do not retry; inspect its status before proceeding.",data.ledgerStatus!=="successful");
+  }else{
+   paymentDiagnosticResult.textContent="Flutterwave confirms no transaction for this reference";
+   showPaymentDiagnosticMessage(data.retryEligible?"Reference lookup is not-found. The bounded retry policy still applies; this panel will not create another payment.":"No transaction found, but the ledger retry gate is not satisfied.",!data.retryEligible);
+  }
+ }catch(error){
+  paymentDiagnosticResult.textContent="Provider lookup failed";
+  showPaymentDiagnosticMessage(error.status===401?"Owner session expired. Sign in again.":"Flutterwave could not confirm this reference. Do not retry payment initialization.",true);
+ }finally{
+  reconcilePaymentReferenceButton.disabled=false;
+  reconcilePaymentReferenceButton.textContent="Check reference with Flutterwave";
+ }
+});
 links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();const name=link.dataset.view;history.replaceState({},"","#"+name);showView(name);}));
 document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.go;history.replaceState({},"","#"+name);showView(name);}));
 loginForm.addEventListener("submit",async event=>{event.preventDefault();authError.hidden=true;loginButton.disabled=true;loginButton.textContent="Signing in…";const values=new FormData(loginForm);try{const data=await request("/api/admin/auth/login",{method:"POST",body:JSON.stringify({email:values.get("email"),password:values.get("password")})});showAdmin(data.admin);loginForm.reset();}catch(error){showLogin(error.status===401?"Email or password is incorrect.":"Sign-in is temporarily unavailable. Try again.");}finally{loginButton.disabled=false;loginButton.textContent="Sign in";}});
