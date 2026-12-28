@@ -19,5 +19,6 @@ test("payment diagnostics use read-only status and reference reconciliation requ
   assert.match(js, /request\("\/api\/admin\/payments\/flutterwave-live-test"\)/);
   assert.match(js, /verifyReference=/);
   assert.match(js, /Check reference with Flutterwave/);
+  assert.match(js, /isolated test allowance is exhausted/);
   assert.doesNotMatch(js, /request\("\/api\/admin\/payments\/flutterwave-live-test",\s*\{\s*method:\s*"POST"/);
 });
