@@ -49,9 +49,18 @@ async function loadPaymentDiagnostics(){
   else if(data.status==="failed")paymentDiagnosticResult.textContent="Failed initialization; provider lookup is available";
   else paymentDiagnosticResult.textContent="No provider reconciliation recorded";
  }catch(error){
-  paymentDiagnosticStatus.textContent=error.status===404?"No isolated test payment record exists":"Unable to load payment record";
+  const code=String(error?.data?.error||error?.message||"request_failed");
+  const status=Number(error?.status||0);
+  paymentDiagnosticStatus.textContent=status===404&&code==="test_payment_not_found"?"No isolated test payment record exists":"Payment status unavailable";
   paymentDiagnosticResult.textContent="No provider lookup performed";
-  showPaymentDiagnosticMessage(error.status===401?"Owner session expired. Sign in again.":"Payment status could not be loaded. Refresh and retry.",true);
+  let message="Payment diagnostics failed";
+  if(status===401)message="Owner session expired. Sign in again.";
+  else if(status===404&&code==="payment_diagnostics_not_configured")message="Payment diagnostics are not enabled on this Store Manager deployment.";
+  else if(status===404&&code==="test_payment_not_found")message="No isolated payment record was found in this database.";
+  else if(status===503)message="Payment diagnostics backend unavailable (503: "+code+").";
+  else if(status)message="Payment diagnostics request failed (HTTP "+status+": "+code+").";
+  else message="Payment diagnostics request failed before a server response. Check your connection and retry.";
+  showPaymentDiagnosticMessage(message,true);
  }
 }
 if(refreshPaymentDiagnosticsButton)refreshPaymentDiagnosticsButton.addEventListener("click",loadPaymentDiagnostics);
