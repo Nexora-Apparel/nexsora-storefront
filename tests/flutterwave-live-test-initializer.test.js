@@ -76,6 +76,49 @@ test("provider initialization failures expose safe diagnostic codes without leak
   }
 });
 
+test("Flutterwave 400 responses are classified without logging provider response text", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: false, status: 400,
+    json: async () => ({ status: "error", message: "The merchant currency is not enabled for this account" })
+  });
+  try {
+    await assert.rejects(initializeFlutterwaveLiveTestPayment({
+      amountMinor: 10, email: "buyer@example.com",
+      reference: "nxflt-0123456789abcdef0123456789abcdef",
+      callbackUrl: "https://shopnexsora.store/"
+    }, baseEnv), error => {
+      assert.equal(error.code, "PROVIDER_HTTP_ERROR");
+      assert.equal(error.httpStatus, 400);
+      assert.equal(error.providerErrorCategory, "amount_or_currency_rejected");
+      assert.doesNotMatch(error.message, /merchant currency|account/);
+      return true;
+    });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Flutterwave callback URL rejection has a distinct safe diagnostic category", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: false, status: 400,
+    json: async () => ({ status: "error", message: "Invalid redirect_url" })
+  });
+  try {
+    await assert.rejects(initializeFlutterwaveLiveTestPayment({
+      amountMinor: 10, email: "buyer@example.com",
+      reference: "nxflt-0123456789abcdef0123456789abcdef",
+      callbackUrl: "https://shopnexsora.store/"
+    }, baseEnv), error => {
+      assert.equal(error.providerErrorCategory, "callback_url_rejected");
+      return true;
+    });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test("missing live secret has a stable safe diagnostic code", async () => {
   await assert.rejects(initializeFlutterwaveLiveTestPayment({
     amountMinor: 10, email: "buyer@example.com",
