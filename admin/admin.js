@@ -69,7 +69,10 @@ if(reconcilePaymentReferenceButton)reconcilePaymentReferenceButton.addEventListe
    showPaymentDiagnosticMessage(data.ledgerStatus==="successful"?"Provider-confirmed USD 0.10 payment reconciled successfully.":"A provider transaction exists. Do not retry; inspect its status before proceeding.",data.ledgerStatus!=="successful");
   }else{
    paymentDiagnosticResult.textContent="Flutterwave confirms no transaction for this reference";
-   showPaymentDiagnosticMessage(data.retryEligible?"Reference lookup is not-found. The bounded retry policy still applies; this panel will not create another payment.":"No transaction found, but the ledger retry gate is not satisfied.",!data.retryEligible);
+   const used=Number(data.attemptsUsed||0),limit=Number(data.attemptLimit||2);
+   showPaymentDiagnosticMessage(data.retryEligible
+    ?"Flutterwave reports no transaction. A retry is eligible under the safety rules, but this panel will not initialize it."
+    :"Flutterwave reports no transaction. The isolated test allowance is exhausted ("+used+"/"+limit+" attempts); no further test payment can be created.",true);
   }
  }catch(error){
   paymentDiagnosticResult.textContent="Provider lookup failed";
