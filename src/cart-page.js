@@ -168,6 +168,9 @@ function renderPaymentChoices() {
       ? checkoutStatus.recommendedProvider : enabled[0].id;
   }
   paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedProvider;
+  paymentContinue.textContent = checkoutStatus?.canSubmitOrder === true
+    ? "Continue to secure payment"
+    : "Checkout coming soon";
   renderPaymentCurrencies();
 }
 
@@ -234,9 +237,11 @@ async function refreshCheckoutStatus() {
     paymentStatus.textContent = checkoutStatus.canSubmitOrder === true
       ? "Your details will be validated and the final total confirmed before secure payment."
       : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
-    checkoutNote.textContent = checkoutStatus.enabled === true
-      ? "Payment providers are configured, but checkout remains disabled until server-side order creation, pricing, delivery, tax and payment verification tests pass."
-      : checkoutStatus.message;
+    checkoutNote.textContent = checkoutStatus.canSubmitOrder === true
+      ? "Flutterwave USD checkout is available. Your final total is recalculated securely before payment."
+      : checkoutStatus.enabled === true
+        ? "Payment providers are configured, but order submission is not enabled."
+        : checkoutStatus.message;
   } catch {
     checkoutStatus = null;
     providerOptions.textContent = "Payment availability could not be verified. No provider can be selected.";
@@ -297,7 +302,9 @@ paymentContinue.addEventListener("click", async () => {
     const result = await response.json();
     if (!response.ok || result.ok !== true || typeof result.checkoutUrl !== "string" ||
         !/^https:\/\//i.test(result.checkoutUrl)) {
-      throw new Error(result.error || "checkout_request_failed");
+      const failure = new Error(result.error || "checkout_request_failed");
+      failure.reason = result.reason || null;
+      throw failure;
     }
     if(selectedProvider==="paystack" && paymentCurrency.value==="NGN" && Number.isSafeInteger(result.amountMinor)){
       const exactTotal=formatNgnMinor(result.amountMinor);
@@ -310,10 +317,27 @@ paymentContinue.addEventListener("click", async () => {
     }
     globalThis.location.assign(result.checkoutUrl);
   } catch (error) {
-    paymentStatus.textContent = error.message === "checkout_not_ready" || error.message === "order_creation_release_gate_closed"
-      ? "Checkout is not enabled yet. No payment was taken."
-      : "We could not prepare checkout. Your bag is unchanged; please try again later.";
-    paymentContinue.disabled = false;
+    const providerMessages = {
+      authentication_rejected: "Flutterwave rejected the configured live credentials. No payment was taken.",
+      merchant_configuration_rejected: "Flutterwave has not enabled this merchant account for the selected currency. No payment was taken.",
+      amount_or_currency_rejected: "Flutterwave rejected the amount or currency. No payment was taken.",
+      callback_url_rejected: "Flutterwave rejected the payment return URL. No payment was taken.",
+      customer_details_rejected: "Flutterwave rejected the customer details. Check the email and phone number.",
+      request_validation_rejected: "Flutterwave rejected the checkout request. No payment was taken.",
+      rate_limited: "Flutterwave is temporarily rate-limiting checkout. Wait before trying again.",
+      provider_timeout: "Flutterwave did not confirm whether checkout was created. Do not retry yet; contact store support.",
+      provider_server_error: "Flutterwave is temporarily unavailable. No payment was confirmed.",
+      provider_unavailable: "Flutterwave is temporarily unavailable. No payment was confirmed."
+    };
+    if (error.message === "checkout_not_ready" || error.message === "order_creation_release_gate_closed") {
+      paymentStatus.textContent = "Checkout is not enabled yet. No payment was taken.";
+    } else if (error.message === "payment_provider_unavailable") {
+      paymentStatus.textContent = providerMessages[error.reason] || "Flutterwave could not prepare checkout. No payment was confirmed.";
+    } else {
+      paymentStatus.textContent = "We could not prepare checkout. No payment was confirmed. Do not retry until this error is checked.";
+    }
+    paymentContinue.disabled = true;
+    paymentContinue.textContent = "Checkout temporarily unavailable";
   }
 });
 
