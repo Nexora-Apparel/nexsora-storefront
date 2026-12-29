@@ -59,6 +59,19 @@ test("checkout prices items from catalogue and persists only server-calculated t
   assert.equal(saved.customer.shippingAddress.countryName, "Nigeria");
 });
 
+test("Flutterwave USD totals below $1 are rejected before pending-order persistence", async () => {
+  let writes = 0;
+  const repository = {
+    getCatalogueRows: async () => [{ ...catalogue[0], price_usd_cents: 40 }],
+    createPendingOrder: async () => { writes++; return { orderId: "o", paymentAttemptId: "p", providerReference: "nxf-12345678" }; }
+  };
+  await assert.rejects(
+    prepareCheckout({ body, env, repository, policies }),
+    /payment_amount_below_provider_minimum/
+  );
+  assert.equal(writes, 0);
+});
+
 test("checkout fails closed when order-creation release gate is closed", async () => {
   await assert.rejects(
     prepareCheckout({ body, env: { ...env, NEXSORA_ORDER_CREATION_READY: "false" }, repository: {}, policies }),
