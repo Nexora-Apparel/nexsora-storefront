@@ -42,7 +42,8 @@ test("Flutterwave initialization sends chosen currency and NEXSORA branding", as
   global.fetch = async (url, options) => {
     assert.equal(url, "https://api.flutterwave.com/v3/payments");
     const body = JSON.parse(options.body);
-    assert.equal(body.amount, 19.99);
+    assert.equal(body.amount, "19.99");
+    assert.equal(typeof body.amount, "string");
     assert.equal(body.currency, "USD");
     assert.equal(body.customer.name, "NEXSORA Test Buyer");
     assert.equal(body.customer.phone_number, "+15551234567");
