@@ -44,13 +44,15 @@ test("Flutterwave initialization sends chosen currency and NEXSORA branding", as
     const body = JSON.parse(options.body);
     assert.equal(body.amount, 19.99);
     assert.equal(body.currency, "USD");
+    assert.equal(body.customer.name, "NEXSORA Test Buyer");
+    assert.equal(body.customer.phone_number, "+15551234567");
     assert.equal(body.customizations.title, "NEXSORA");
     return Response.json({ status: "success", data: { link: "https://checkout.flutterwave.com/pay/example" } });
   };
   try {
     const result = await initializePayment({
       provider: "flutterwave", currency: "USD", amountMinor: 1999,
-      email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
+      email: "buyer@example.com", customerName: "NEXSORA Test Buyer", customerPhone: "+15551234567", reference: "nxf-test-12345678", callbackUrl
     }, baseEnv);
     assert.equal(result.checkoutUrl, "https://checkout.flutterwave.com/pay/example");
   } finally { global.fetch = originalFetch; }
