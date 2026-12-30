@@ -42,7 +42,7 @@ test("isolated initializer calls Flutterwave v3 for exactly USD 0.10 without cha
     }, baseEnv);
     assert.equal(result.checkoutUrl, "https://checkout.flutterwave.com/pay/test");
     assert.equal(request.url, "https://api.flutterwave.com/v3/payments");
-    assert.equal(request.body.amount, 0.1);
+    assert.equal(request.body.amount, "0.10");
     assert.equal(request.body.currency, "USD");
     assert.equal(request.body.tx_ref, "nxflt-0123456789abcdef0123456789abcdef");
     assert.equal(request.options.headers.Authorization, "Bearer live-secret-for-unit-test");
