@@ -450,3 +450,43 @@ test("Flutterwave failed transaction is identified only when reference, transact
     assert.equal(mismatch.transactionDetailsMatch, false);
   } finally { global.fetch = originalFetch; }
 });
+
+
+test("Flutterwave USD PayPal and card/Google Pay methods set exact payment_options", async () => {
+  const originalFetch = global.fetch;
+  const seen = [];
+  global.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    seen.push(body.payment_options);
+    return Response.json({ status: "success", data: { link: "https://checkout.flutterwave.com/pay/example" } });
+  };
+  try {
+    for (const paymentOptions of ["paypal", "card, googlepay"]) {
+      await initializePayment({
+        provider: "flutterwave", currency: "USD", amountMinor: 1999,
+        email: "buyer@example.com", reference: "nxf-test-12345678",
+        callbackUrl, paymentOptions
+      }, baseEnv);
+    }
+    assert.deepEqual(seen, ["paypal", "card, googlepay"]);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave payment_options rejects unsupported methods and non-USD requests", async () => {
+  let networkCalled = false;
+  const originalFetch = global.fetch;
+  global.fetch = async () => { networkCalled = true; throw new Error("unexpected network request"); };
+  try {
+    await assert.rejects(() => initializePayment({
+      provider: "flutterwave", currency: "USD", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-test-12345678",
+      callbackUrl, paymentOptions: "paypal, card"
+    }, baseEnv), /Unsupported Flutterwave payment options/);
+    await assert.rejects(() => initializePayment({
+      provider: "flutterwave", currency: "NGN", amountMinor: 1999,
+      email: "buyer@example.com", reference: "nxf-test-12345678",
+      callbackUrl, paymentOptions: "paypal"
+    }, baseEnv), /Unsupported Flutterwave payment options/);
+    assert.equal(networkCalled, false);
+  } finally { global.fetch = originalFetch; }
+});
