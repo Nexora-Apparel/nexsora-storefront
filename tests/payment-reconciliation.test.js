@@ -188,3 +188,23 @@ test("unverified, pending, or mismatched Flutterwave transactions never expire a
     assert.equal(failedWrites, 0);
   }
 });
+
+test("duplicate callback for the same provider-confirmed failed transaction is idempotent", async () => {
+  let verified = 0;
+  const result = await reconcilePayment({
+    repository: {
+      findByProviderReference: async () => ({
+        ...attempt, paymentStatus: "failed", providerTransactionId: "987654"
+      }),
+      markPaymentSuccessful: async () => { throw new Error("must_not_mark_paid"); },
+      markPaymentFailed: async () => { throw new Error("must_not_write_again"); }
+    },
+    provider: "flutterwave",
+    reference: "nxf-12345678",
+    transactionId: "987654",
+    verify: async () => { verified++; return { verified: false }; }
+  });
+  assert.equal(result.failed, true);
+  assert.equal(result.duplicate, true);
+  assert.equal(verified, 0);
+});
