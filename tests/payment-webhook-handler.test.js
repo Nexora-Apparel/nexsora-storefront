@@ -252,3 +252,29 @@ test("isolated Flutterwave live test webhook never reconciles or fulfils a custo
   assert.equal(handlerCalls.notify, 0);
   assert.equal(handlerCalls.submit, 0);
 });
+
+test("provider-confirmed failed checkout is acknowledged without notification or fulfilment", async () => {
+  const { handler, calls } = makeHandler({
+    createCheckoutRepository: () => ({
+      findByProviderReference: async () => ({
+        provider: "flutterwave", orderNumber: "NX-TEST-EXPIRED",
+        paymentStatus: "initiated", orderStatus: "pending"
+      })
+    }),
+    reconcilePayment: async () => {
+      calls.reconcile += 1;
+      return { verified: false, failed: true, duplicate: false, orderId: "order-expired" };
+    }
+  });
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { route: "payment-return", tx_ref: "nxf-test-12345678", transaction_id: "123456" },
+    headers: {},
+    body: {}
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.payment, "failed");
+  assert.equal(calls.notify, 0);
+  assert.equal(calls.submit, 0);
+});

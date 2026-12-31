@@ -21,6 +21,12 @@
       "path": "/api/internal/cj-auto-refresh",
       "requestMethod": "GET",
       "jitter": 15
+    },
+    "nexsora-payment-expiry-reconciliation": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/internal/payment-expiry-reconciliation",
+      "requestMethod": "GET",
+      "jitter": 15
     }
   }
 }

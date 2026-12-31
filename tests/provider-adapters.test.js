@@ -45,6 +45,7 @@ test("Flutterwave initialization sends chosen currency and NEXSORA branding", as
     assert.equal(body.amount, "19.99");
     assert.equal(typeof body.amount, "string");
     assert.equal(body.currency, "USD");
+    assert.equal(body.session_duration, 15);
     assert.equal(body.customer.name, "NEXSORA Test Buyer");
     assert.equal(body.customer.phone_number, "+15551234567");
     assert.equal(body.customizations.title, "NEXSORA");
@@ -425,5 +426,27 @@ test("Flutterwave generic provider failures are not tagged as duplicate referenc
       provider: "flutterwave", currency: "USD", amountMinor: 1999,
       email: "buyer@example.com", reference: "nxf-test-12345678", callbackUrl
     }, baseEnv), error => error.code === "PROVIDER_HTTP_ERROR" && error.httpStatus === 503 && /Payment provider request failed/.test(error.message));
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave failed transaction is identified only when reference, transaction ID, amount and currency match", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({
+    status: "success",
+    data: { id: 456, status: "failed", tx_ref: "nxf-test-12345678", amount: "19.99", currency: "USD" }
+  });
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "456",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(result.verified, false);
+    assert.equal(result.status, "failed");
+    assert.equal(result.transactionDetailsMatch, true);
+    const mismatch = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-test-12345678", transactionId: "456",
+      expectedAmountMinor: 2000, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(mismatch.transactionDetailsMatch, false);
   } finally { global.fetch = originalFetch; }
 });
