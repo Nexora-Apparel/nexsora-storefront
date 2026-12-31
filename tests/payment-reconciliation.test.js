@@ -141,3 +141,50 @@ test("already-successful attempt rejects a different transaction ID", async () =
   }), /payment_state_transition_conflict/);
   assert.equal(verified, 0);
 });
+
+
+test("Flutterwave attempt becomes failed only after provider confirms failed status and exact transaction details", async () => {
+  let failedWrites = 0;
+  const result = await reconcilePayment({
+    repository: {
+      findByProviderReference: async () => attempt,
+      markPaymentSuccessful: async () => { throw new Error("must_not_mark_paid"); },
+      markPaymentFailed: async input => {
+        failedWrites++;
+        assert.deepEqual(input, { reference: "nxf-12345678", provider: "flutterwave", transactionId: "987654" });
+        return { orderId: "order-1", paymentAttemptId: "attempt-1" };
+      }
+    },
+    provider: "flutterwave",
+    reference: "nxf-12345678",
+    transactionId: "987654",
+    verify: async () => ({ verified: false, status: "failed", transactionDetailsMatch: true })
+  });
+  assert.equal(result.failed, true);
+  assert.equal(result.verified, false);
+  assert.equal(failedWrites, 1);
+});
+
+test("unverified, pending, or mismatched Flutterwave transactions never expire an attempt", async () => {
+  for (const providerResult of [
+    { verified: false, status: "pending", transactionDetailsMatch: true },
+    { verified: false, status: "failed", transactionDetailsMatch: false },
+    { verified: false, status: "unknown", transactionDetailsMatch: true }
+  ]) {
+    let failedWrites = 0;
+    const result = await reconcilePayment({
+      repository: {
+        findByProviderReference: async () => attempt,
+        markPaymentSuccessful: async () => null,
+        markPaymentFailed: async () => { failedWrites++; return null; }
+      },
+      provider: "flutterwave",
+      reference: "nxf-12345678",
+      transactionId: "987654",
+      verify: async () => providerResult
+    });
+    assert.equal(result.failed, undefined);
+    assert.equal(result.verified, false);
+    assert.equal(failedWrites, 0);
+  }
+});
