@@ -267,30 +267,60 @@ function updateFinalAmount() {
   }
 }
 
+let checkoutStatusRequestSequence = 0;
+
 async function refreshCheckoutStatus() {
-  try {
-    const response = await fetch("/api/checkout-status?country=" + encodeURIComponent(currentCountryCode()), { headers: { Accept: "application/json" }, cache: "no-store" });
-    if (!response.ok) throw new Error("Checkout status request failed");
-    checkoutStatus = await response.json();
-    renderPaymentChoices();
-    paymentStatus.textContent = checkoutStatus.canSubmitOrder === true
-      ? "Your details will be validated and the final total confirmed before secure payment."
-      : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
-    checkoutNote.textContent = checkoutStatus.canSubmitOrder === true
-      ? "Your selected payment method is available. The final total is recalculated securely before payment."
-      : checkoutStatus.enabled === true
-        ? "Payment providers are configured, but order submission is not enabled."
-        : checkoutStatus.message;
-    if (new URLSearchParams(location.search).get("payment") === "cancelled") {
-      checkoutNote.textContent = "Payment cancelled. Your bag is unchanged; choose a payment method to retry.";
+  const requestSequence = ++checkoutStatusRequestSequence;
+  const url = "/api/checkout-status?country=" + encodeURIComponent(currentCountryCode());
+  let lastError = null;
+
+  // Transient edge/network failures should not force customers to refresh.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("Checkout status request failed (" + response.status + ")");
+      const status = await response.json();
+      if (!status || !Array.isArray(status.providers) || typeof status.canSubmitOrder !== "boolean") {
+        throw new Error("Checkout status response was incomplete");
+      }
+      if (requestSequence !== checkoutStatusRequestSequence) return;
+      checkoutStatus = status;
+      renderPaymentChoices();
+      paymentStatus.textContent = checkoutStatus.canSubmitOrder === true
+        ? "Your details will be validated and the final total confirmed before secure payment."
+        : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
+      checkoutNote.textContent = checkoutStatus.canSubmitOrder === true
+        ? "Your selected payment method is available. The final total is recalculated securely before payment."
+        : checkoutStatus.enabled === true
+          ? "Payment providers are configured, but order submission is not enabled."
+          : checkoutStatus.message;
+      if (new URLSearchParams(location.search).get("payment") === "cancelled") {
+        checkoutNote.textContent = "Payment cancelled. Your bag is unchanged; choose a payment method to retry.";
+      }
+      return;
+    } catch (error) {
+      lastError = error;
+      if (requestSequence !== checkoutStatusRequestSequence) return;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 300 + attempt * 450));
+      }
+    } finally {
+      clearTimeout(timeout);
     }
-  } catch {
-    checkoutStatus = null;
-    providerOptions.textContent = "Payment availability could not be verified. No provider can be selected.";
-    paymentCurrency.disabled = true;
-    paymentContinue.disabled = true;
-    checkoutNote.textContent = "Checkout status could not be verified. Payment remains disabled.";
   }
+
+  if (requestSequence !== checkoutStatusRequestSequence) return;
+  checkoutStatus = null;
+  providerOptions.textContent = "Payment availability could not be verified. No provider can be selected.";
+  paymentCurrency.disabled = true;
+  paymentContinue.disabled = true;
+  checkoutNote.textContent = "Checkout status could not be verified after automatic retries. Payment remains disabled.";
 }
 
 window.addEventListener("pageshow", (event) => {
