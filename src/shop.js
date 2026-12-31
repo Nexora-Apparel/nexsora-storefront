@@ -21,7 +21,9 @@ const updateCartCount = () => {
 updateCartCount();
 subscribeToCart((next) => { cart = next; updateCartCount(); });
 
-const categoryFromUrl = new URLSearchParams(location.search).get("category");
+const shopParams = new URLSearchParams(location.search);
+const categoryFromUrl = shopParams.get("category");
+const searchQuery = String(shopParams.get("q") || "").trim().toLowerCase();
 if (categoryFromUrl && [...filter.options].some((option) => option.value === categoryFromUrl)) {
   filter.value = categoryFromUrl;
 }
@@ -89,7 +91,8 @@ function makeProductCard(product) {
 function render() {
   const active = getActiveProducts().filter((product) => product.stockStatus !== "out-of-stock");
   const selected = filter.value;
-  const visible = active.filter((product) => selected === "all" || product.category === selected);
+  const visible = active.filter((product) => (selected === "all" || product.category === selected) &&
+    (!searchQuery || (product.name + " " + product.description + " " + product.category).toLowerCase().includes(searchQuery)));
   grid.replaceChildren(...visible.map(makeProductCard));
   count.textContent = visible.length ? `${visible.length} ${visible.length === 1 ? "product" : "products"}` : "";
   empty.hidden = visible.length > 0;
