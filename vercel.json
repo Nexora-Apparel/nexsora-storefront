@@ -1,6 +1,30 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/index?route=seo-home"
+    },
+    {
+      "source": "/shop/",
+      "destination": "/api/index?route=seo-shop"
+    },
+    {
+      "source": "/product/",
+      "destination": "/api/index?route=seo-product"
+    },
+    {
+      "source": "/policies/",
+      "destination": "/api/index?route=seo-policies"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index?route=sitemap"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/index?route=robots"
+    },
+    {
       "source": "/api",
       "destination": "/api/index?route=config"
     },
@@ -27,6 +51,16 @@
       "path": "/api/internal/payment-expiry-reconciliation",
       "requestMethod": "GET",
       "jitter": 15
+    }
+  },
+  "functions": {
+    "api/index.js": {
+      "includeFiles": [
+        "index.html",
+        "shop/index.html",
+        "product/index.html",
+        "policies/index.html"
+      ]
     }
   }
 }
