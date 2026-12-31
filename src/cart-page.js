@@ -118,6 +118,7 @@ const customerFields = {
 };
 let checkoutStatus = null;
 let selectedProvider = null;
+let selectedPaymentMethod = null;
 
 function currentCountryCode() {
   return paymentCountry.value === "OTHER" ? "" : paymentCountry.value;
@@ -126,48 +127,79 @@ function currentCountryCode() {
 function renderPaymentChoices() {
   providerOptions.replaceChildren();
   const providers = checkoutStatus?.providers || [];
-  const enabled = providers.filter((provider) => provider.enabled === true);
-  const preferredProvider = currentCountryCode() === "NG" ? "paystack" : "flutterwave";
+  const paystack = providers.find((provider) => provider.id === "paystack");
+  const flutterwave = providers.find((provider) => provider.id === "flutterwave");
+  const methods = [
+    {
+      id: "paystack", provider: "paystack", currency: "NGN",
+      label: "Paystack",
+      detail: "NGN — Cards, Bank Transfer, USSD",
+      enabled: paystack?.enabled === true && paystack.currencies.includes("NGN"),
+      recommendation: currentCountryCode() === "NG" ? "Recommended for Nigeria" : ""
+    },
+    {
+      id: "paypal", provider: "flutterwave", currency: "USD",
+      label: "PayPal",
+      detail: "USD — Instant PayPal Checkout via Flutterwave",
+      enabled: checkoutStatus?.paypalEnabled === true &&
+        flutterwave?.enabled === true && flutterwave.currencies.includes("USD"),
+      recommendation: ""
+    },
+    {
+      id: "flutterwave", provider: "flutterwave", currency: "USD",
+      label: "Flutterwave",
+      detail: "USD — International Cards & Google Pay",
+      enabled: flutterwave?.enabled === true && flutterwave.currencies.includes("USD"),
+      recommendation: currentCountryCode() === "NG" ? "" : "Recommended internationally"
+    }
+  ];
 
-  for (const provider of providers) {
+  for (const method of methods) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "payment-provider-option";
-    button.disabled = provider.enabled !== true;
-    button.setAttribute("aria-pressed", String(selectedProvider === provider.id));
+    button.disabled = !method.enabled;
+    button.setAttribute("aria-pressed", String(selectedPaymentMethod === method.id));
     const title = document.createElement("strong");
-    title.textContent = provider.label;
+    title.textContent = method.label;
     const detail = document.createElement("span");
-    detail.textContent = provider.enabled ? provider.currencies.join(" / ") : "Not available yet";
+    detail.textContent = method.enabled ? method.detail : method.detail + " · Not available yet";
     button.append(title, detail);
-    if (preferredProvider === provider.id) {
+    if (method.recommendation) {
       const tag = document.createElement("small");
-      tag.textContent = currentCountryCode() === "NG" ? "Recommended in Nigeria" : "Recommended internationally";
+      tag.textContent = method.recommendation;
       button.append(tag);
     }
     button.addEventListener("click", () => {
-      selectedProvider = provider.id;
+      selectedPaymentMethod = method.id;
+      selectedProvider = method.provider;
       renderPaymentChoices();
       renderPaymentCurrencies();
     });
     providerOptions.append(button);
   }
+
+  const enabled = methods.filter((method) => method.enabled);
   if (!enabled.length) {
     selectedProvider = null;
+    selectedPaymentMethod = null;
     paymentCurrency.disabled = true;
     paymentCurrency.replaceChildren(new Option("No available currency", ""));
     paymentContinue.disabled = true;
     const note = document.createElement("p");
     note.className = "payment-unavailable";
-    note.textContent = "Payments are not enabled yet. Both methods are shown for reference; no order or payment can be submitted.";
+    note.textContent = "No payment method is currently available. No order or payment can be submitted.";
     providerOptions.append(note);
     return;
   }
-  if (!enabled.some((provider) => provider.id === selectedProvider)) {
-    selectedProvider = checkoutStatus.recommendedProvider && enabled.some((p) => p.id === checkoutStatus.recommendedProvider)
-      ? checkoutStatus.recommendedProvider : enabled[0].id;
+
+  if (!enabled.some((method) => method.id === selectedPaymentMethod)) {
+    const preferred = currentCountryCode() === "NG" ? "paystack" : "flutterwave";
+    const choice = enabled.find((method) => method.id === preferred) || enabled[0];
+    selectedPaymentMethod = choice.id;
+    selectedProvider = choice.provider;
   }
-  paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedProvider;
+  paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedPaymentMethod;
   paymentContinue.textContent = checkoutStatus?.canSubmitOrder === true
     ? "Continue to secure payment"
     : "Checkout coming soon";
@@ -175,23 +207,26 @@ function renderPaymentChoices() {
 }
 
 function renderPaymentCurrencies() {
-  const provider = (checkoutStatus?.providers || []).find((item) => item.id === selectedProvider && item.enabled);
+  const methods = {
+    paystack: { provider: "paystack", currency: "NGN" },
+    paypal: { provider: "flutterwave", currency: "USD" },
+    flutterwave: { provider: "flutterwave", currency: "USD" }
+  };
+  const method = methods[selectedPaymentMethod];
+  const provider = (checkoutStatus?.providers || []).find((item) =>
+    item.id === method?.provider && item.enabled === true && item.currencies.includes(method.currency)
+  );
   paymentCurrency.replaceChildren();
   if (!provider) {
     paymentCurrency.disabled = true;
-    paymentCurrency.append(new Option("Select a provider first", ""));
+    paymentCurrency.append(new Option("Select an available payment method", ""));
+    paymentContinue.disabled = true;
     return;
   }
-  paymentCurrency.disabled = provider.currencies.length < 2;
-  for (const currency of provider.currencies) {
-    paymentCurrency.append(new Option(currency, currency, false, currency === provider.defaultCurrency));
-  }
-  if (provider.id === "paystack") {
-    paymentCurrency.value = "NGN";
-    paymentCurrency.disabled = true;
-  } else {
-    paymentCurrency.value = provider.currencies.includes("USD") ? "USD" : provider.defaultCurrency;
-  }
+  selectedProvider = method.provider;
+  paymentCurrency.append(new Option(method.currency, method.currency, true, true));
+  paymentCurrency.value = method.currency;
+  paymentCurrency.disabled = true;
   updateFinalAmount();
 }
 
@@ -238,7 +273,7 @@ async function refreshCheckoutStatus() {
       ? "Your details will be validated and the final total confirmed before secure payment."
       : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
     checkoutNote.textContent = checkoutStatus.canSubmitOrder === true
-      ? "Flutterwave USD checkout is available. Your final total is recalculated securely before payment."
+      ? "Your selected payment method is available. The final total is recalculated securely before payment."
       : checkoutStatus.enabled === true
         ? "Payment providers are configured, but order submission is not enabled."
         : checkoutStatus.message;
@@ -260,7 +295,7 @@ checkoutButton.addEventListener("click", async () => {
 paymentCountry.addEventListener("change", refreshCheckoutStatus);
 paymentCurrency.addEventListener("change", updateFinalAmount);
 paymentContinue.addEventListener("click", async () => {
-  if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !paymentCurrency.value) {
+  if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !selectedPaymentMethod || !paymentCurrency.value) {
     paymentStatus.textContent = "Checkout is not enabled yet. No order or payment has been created.";
     return;
   }
@@ -295,6 +330,7 @@ paymentContinue.addEventListener("click", async () => {
         customer,
         items,
         provider: selectedProvider,
+        paymentMethod: selectedPaymentMethod,
         currency: paymentCurrency.value,
         idempotencyKey: globalThis.crypto.randomUUID()
       })
@@ -306,7 +342,7 @@ paymentContinue.addEventListener("click", async () => {
       failure.reason = result.reason || null;
       throw failure;
     }
-    if(selectedProvider==="paystack" && paymentCurrency.value==="NGN" && Number.isSafeInteger(result.amountMinor)){
+    if(selectedPaymentMethod==="paystack" && paymentCurrency.value==="NGN" && Number.isSafeInteger(result.amountMinor)){
       const exactTotal=formatNgnMinor(result.amountMinor);
       finalAmount.textContent="Exact Paystack amount: "+exactTotal+". This is the server-calculated total.";
       if(!globalThis.confirm("Paystack will charge exactly "+exactTotal+". Continue to Paystack Test Mode?")){
