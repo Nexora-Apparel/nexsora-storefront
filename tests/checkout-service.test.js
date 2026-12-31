@@ -165,11 +165,26 @@ test("checkout maps PayPal and standard Flutterwave selections to distinct USD p
   ]) {
     const result = await prepareCheckout({
       body: { ...body, provider: "flutterwave", currency: "USD", paymentMethod },
-      env, repository, policies
+      env: paymentMethod === "paypal" ? { ...env, FLUTTERWAVE_PAYPAL_ENABLED: "true" } : env,
+      repository, policies
     });
     assert.equal(result.paymentMethod, paymentMethod);
     assert.equal(result.paymentOptions, expected);
   }
+});
+
+test("PayPal remains unavailable until the Flutterwave merchant capability flag is enabled", async () => {
+  const repository = {
+    getCatalogueRows: async () => catalogue,
+    createPendingOrder: async () => { throw new Error("order must not be persisted"); }
+  };
+  await assert.rejects(
+    prepareCheckout({
+      body: { ...body, provider: "flutterwave", currency: "USD", paymentMethod: "paypal" },
+      env, repository, policies
+    }),
+    /selected_payment_method_unavailable/
+  );
 });
 
 test("PayPal cannot be selected with Paystack or a non-USD currency", async () => {
