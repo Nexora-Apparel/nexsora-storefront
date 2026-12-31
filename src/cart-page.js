@@ -390,9 +390,10 @@ paymentContinue.addEventListener("click", async () => {
     } else if (error.message === "payment_provider_unavailable") {
       paymentStatus.textContent = providerMessages[error.reason] || "Flutterwave could not prepare checkout. No payment was confirmed.";
     } else {
-      paymentStatus.textContent = "We could not prepare checkout. No payment was confirmed. Do not retry until this error is checked.";
+      paymentStatus.textContent = "Checkout was not prepared. No payment was confirmed. You can retry or switch payment methods.";
     }
     const ambiguous = error.reason === "provider_timeout";
+    if (!ambiguous) checkoutIdempotencyKey = globalThis.crypto.randomUUID();
     paymentContinue.disabled = ambiguous || checkoutStatus?.canSubmitOrder !== true;
     paymentContinue.textContent = ambiguous ? "Payment status needs checking" : "Continue to secure payment";
   }
