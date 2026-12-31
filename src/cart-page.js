@@ -272,7 +272,7 @@ async function refreshCheckoutStatus() {
       ? "Your details will be validated and the final total confirmed before secure payment."
       : "Checkout is not ready to accept orders yet. Your details can be prepared, but no order or payment will be submitted.";
     checkoutNote.textContent = checkoutStatus.canSubmitOrder === true
-      ? "Flutterwave USD checkout is available. Your final total is recalculated securely before payment."
+      ? "Your selected payment method is available. The final total is recalculated securely before payment."
       : checkoutStatus.enabled === true
         ? "Payment providers are configured, but order submission is not enabled."
         : checkoutStatus.message;
@@ -294,7 +294,7 @@ checkoutButton.addEventListener("click", async () => {
 paymentCountry.addEventListener("change", refreshCheckoutStatus);
 paymentCurrency.addEventListener("change", updateFinalAmount);
 paymentContinue.addEventListener("click", async () => {
-  if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !paymentCurrency.value) {
+  if (!checkoutStatus?.canSubmitOrder || !selectedProvider || !selectedPaymentMethod || !paymentCurrency.value) {
     paymentStatus.textContent = "Checkout is not enabled yet. No order or payment has been created.";
     return;
   }
@@ -329,6 +329,7 @@ paymentContinue.addEventListener("click", async () => {
         customer,
         items,
         provider: selectedProvider,
+        paymentMethod: selectedPaymentMethod,
         currency: paymentCurrency.value,
         idempotencyKey: globalThis.crypto.randomUUID()
       })
@@ -340,7 +341,7 @@ paymentContinue.addEventListener("click", async () => {
       failure.reason = result.reason || null;
       throw failure;
     }
-    if(selectedProvider==="paystack" && paymentCurrency.value==="NGN" && Number.isSafeInteger(result.amountMinor)){
+    if(selectedPaymentMethod==="paystack" && paymentCurrency.value==="NGN" && Number.isSafeInteger(result.amountMinor)){
       const exactTotal=formatNgnMinor(result.amountMinor);
       finalAmount.textContent="Exact Paystack amount: "+exactTotal+". This is the server-calculated total.";
       if(!globalThis.confirm("Paystack will charge exactly "+exactTotal+". Continue to Paystack Test Mode?")){
