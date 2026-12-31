@@ -150,3 +150,47 @@ test("idempotency replay returns the existing attempt without writing another or
   assert.equal(result.existing, existing);
   assert.equal(writes, 0);
 });
+
+
+test("checkout maps PayPal and standard Flutterwave selections to distinct USD payment options", async () => {
+  const repository = {
+    getCatalogueRows: async () => catalogue,
+    createPendingOrder: async () => ({
+      orderId: "o", paymentAttemptId: "p", providerReference: "nxf-12345678"
+    })
+  };
+  for (const [paymentMethod, expected] of [
+    ["paypal", "paypal"],
+    ["flutterwave", "card, googlepay"]
+  ]) {
+    const result = await prepareCheckout({
+      body: { ...body, provider: "flutterwave", currency: "USD", paymentMethod },
+      env, repository, policies
+    });
+    assert.equal(result.paymentMethod, paymentMethod);
+    assert.equal(result.paymentOptions, expected);
+  }
+});
+
+test("PayPal cannot be selected with Paystack or a non-USD currency", async () => {
+  const repository = {
+    getCatalogueRows: async () => catalogue,
+    createPendingOrder: async () => {
+      throw new Error("order must not be persisted");
+    }
+  };
+  await assert.rejects(
+    prepareCheckout({
+      body: { ...body, provider: "paystack", currency: "NGN", paymentMethod: "paypal" },
+      env, repository, policies
+    }),
+    /selected_payment_method_unavailable/
+  );
+  await assert.rejects(
+    prepareCheckout({
+      body: { ...body, provider: "flutterwave", currency: "NGN", paymentMethod: "paypal" },
+      env, repository, policies
+    }),
+    /selected_payment_method_unavailable/
+  );
+});
