@@ -55,12 +55,7 @@
   },
   "functions": {
     "api/index.js": {
-      "includeFiles": [
-        "index.html",
-        "shop/index.html",
-        "product/index.html",
-        "policies/index.html"
-      ]
+      "includeFiles": "**/*.html"
     }
   }
 }
