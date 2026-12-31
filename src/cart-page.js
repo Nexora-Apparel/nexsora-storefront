@@ -294,6 +294,9 @@ async function refreshCheckoutStatus() {
 }
 
 window.addEventListener("pageshow", (event) => {
+  if (new URLSearchParams(location.search).get("payment") === "cancelled") {
+    checkoutNote.textContent = "Payment cancelled. Your bag is unchanged; choose a payment method to retry.";
+  }
   if (!checkoutRedirecting && !event.persisted) return;
   checkoutRedirecting = false;
   paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedPaymentMethod;
