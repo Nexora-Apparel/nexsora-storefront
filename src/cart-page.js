@@ -119,6 +119,8 @@ const customerFields = {
 let checkoutStatus = null;
 let selectedProvider = null;
 let selectedPaymentMethod = null;
+let checkoutIdempotencyKey = globalThis.crypto.randomUUID();
+let checkoutRedirecting = false;
 
 function currentCountryCode() {
   return paymentCountry.value === "OTHER" ? "" : paymentCountry.value;
@@ -171,6 +173,7 @@ function renderPaymentChoices() {
       button.append(tag);
     }
     button.addEventListener("click", () => {
+      if (selectedPaymentMethod !== method.id) checkoutIdempotencyKey = globalThis.crypto.randomUUID();
       selectedPaymentMethod = method.id;
       selectedProvider = method.provider;
       renderPaymentChoices();
@@ -196,6 +199,7 @@ function renderPaymentChoices() {
   if (!enabled.some((method) => method.id === selectedPaymentMethod)) {
     const preferred = currentCountryCode() === "NG" ? "paystack" : "flutterwave";
     const choice = enabled.find((method) => method.id === preferred) || enabled[0];
+    if (selectedPaymentMethod !== choice.id) checkoutIdempotencyKey = globalThis.crypto.randomUUID();
     selectedPaymentMethod = choice.id;
     selectedProvider = choice.provider;
   }
@@ -277,6 +281,9 @@ async function refreshCheckoutStatus() {
       : checkoutStatus.enabled === true
         ? "Payment providers are configured, but order submission is not enabled."
         : checkoutStatus.message;
+    if (new URLSearchParams(location.search).get("payment") === "cancelled") {
+      checkoutNote.textContent = "Payment cancelled. Your bag is unchanged; choose a payment method to retry.";
+    }
   } catch {
     checkoutStatus = null;
     providerOptions.textContent = "Payment availability could not be verified. No provider can be selected.";
@@ -285,6 +292,21 @@ async function refreshCheckoutStatus() {
     checkoutNote.textContent = "Checkout status could not be verified. Payment remains disabled.";
   }
 }
+
+window.addEventListener("pageshow", (event) => {
+  if (new URLSearchParams(location.search).get("payment") === "cancelled") {
+    checkoutNote.textContent = "Payment cancelled. Your bag is unchanged; choose a payment method to retry.";
+  }
+  if (!checkoutRedirecting && !event.persisted) return;
+  checkoutRedirecting = false;
+  paymentContinue.disabled = checkoutStatus?.canSubmitOrder !== true || !selectedPaymentMethod;
+  paymentContinue.textContent = checkoutStatus?.canSubmitOrder === true
+    ? "Continue to secure payment" : "Checkout coming soon";
+  paymentStatus.textContent = "Checkout was closed or cancelled. Your bag is unchanged. You can retry or switch payment methods.";
+  if (new URLSearchParams(location.search).get("payment") === "cancelled") {
+    checkoutNote.textContent = "Payment cancelled. Your bag is unchanged; choose a payment method to retry.";
+  }
+});
 
 checkoutButton.addEventListener("click", async () => {
   if (typeof paymentDialog.showModal === "function") {
@@ -332,7 +354,7 @@ paymentContinue.addEventListener("click", async () => {
         provider: selectedProvider,
         paymentMethod: selectedPaymentMethod,
         currency: paymentCurrency.value,
-        idempotencyKey: globalThis.crypto.randomUUID()
+        idempotencyKey: checkoutIdempotencyKey
       })
     });
     const result = await response.json();
@@ -351,6 +373,7 @@ paymentContinue.addEventListener("click", async () => {
         return;
       }
     }
+    checkoutRedirecting = true;
     globalThis.location.assign(result.checkoutUrl);
   } catch (error) {
     const providerMessages = {
@@ -370,10 +393,12 @@ paymentContinue.addEventListener("click", async () => {
     } else if (error.message === "payment_provider_unavailable") {
       paymentStatus.textContent = providerMessages[error.reason] || "Flutterwave could not prepare checkout. No payment was confirmed.";
     } else {
-      paymentStatus.textContent = "We could not prepare checkout. No payment was confirmed. Do not retry until this error is checked.";
+      paymentStatus.textContent = "Checkout was not prepared. No payment was confirmed. You can retry or switch payment methods.";
     }
-    paymentContinue.disabled = true;
-    paymentContinue.textContent = "Checkout temporarily unavailable";
+    const ambiguous = error.reason === "provider_timeout";
+    if (!ambiguous) checkoutIdempotencyKey = globalThis.crypto.randomUUID();
+    paymentContinue.disabled = ambiguous || checkoutStatus?.canSubmitOrder !== true;
+    paymentContinue.textContent = ambiguous ? "Payment status needs checking" : "Continue to secure payment";
   }
 });
 

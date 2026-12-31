@@ -266,10 +266,22 @@ test("provider-confirmed failed checkout is acknowledged without notification or
       return { verified: false, failed: true, duplicate: false, orderId: "order-expired" };
     }
   });
-  const res = responseRecorder();
+  const redirect = responseRecorder();
   await handler({
     method: "GET",
     query: { route: "payment-return", tx_ref: "nxf-test-12345678", transaction_id: "123456" },
+    headers: {},
+    body: {}
+  }, redirect);
+  assert.equal(redirect.statusCode, 303);
+  assert.equal(redirect.headers.Location, "/?payment=verify&tx_ref=nxf-test-12345678&transaction_id=123456");
+  assert.equal(redirect.payload, null);
+  assert.equal(calls.reconcile, 0);
+
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { route: "payment-return", format: "json", tx_ref: "nxf-test-12345678", transaction_id: "123456" },
     headers: {},
     body: {}
   }, res);

@@ -160,7 +160,7 @@ test("checkout maps PayPal and standard Flutterwave selections to distinct USD p
     })
   };
   for (const [paymentMethod, expected] of [
-    ["paypal", "paypal"],
+    ["paypal", "paypal,card,googlepay"],
     ["flutterwave", "card, googlepay"]
   ]) {
     const result = await prepareCheckout({

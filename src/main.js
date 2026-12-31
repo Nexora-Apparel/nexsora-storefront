@@ -88,3 +88,47 @@ async function loadHomepageMedia() {
 loadHomepageMedia();
 
 
+
+
+async function handlePaymentReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("payment") !== "verify") return;
+  const reference = params.get("tx_ref") || params.get("reference") || "";
+  const transactionId = params.get("transaction_id") || params.get("id") || "";
+  const notice = document.createElement("section");
+  notice.setAttribute("role", "status");
+  notice.setAttribute("aria-live", "polite");
+  notice.style.cssText = "margin:18px auto;padding:18px;max-width:1120px;background:#eeeee8;color:#26332d;font:13px/1.7 sans-serif";
+  notice.textContent = "Checking your payment securely with Flutterwave…";
+  document.querySelector("main")?.prepend(notice);
+  if (!reference) {
+    notice.textContent = "The payment reference was missing. No payment has been confirmed. Open your bag to review checkout status.";
+    history.replaceState({}, "", "/");
+    return;
+  }
+  try {
+    const query = new URLSearchParams({ format: "json", tx_ref: reference });
+    if (transactionId) query.set("transaction_id", transactionId);
+    const response = await fetch("/api/payment-return?" + query.toString(), {
+      headers: { Accept: "application/json" }, cache: "no-store", credentials: "same-origin"
+    });
+    const result = await response.json();
+    if (response.ok && result.ok === true && result.payment === "verified") {
+      notice.textContent = "Payment verified. Opening your order status…";
+      const order = result.orderNumber ? "?order=" + encodeURIComponent(result.orderNumber) + "&payment=verified" : "";
+      window.location.replace("/track-order/" + order);
+      return;
+    }
+    if (response.ok && result.payment === "not_found") {
+      notice.textContent = "No completed payment was found. Your bag is unchanged; you can return to checkout and retry or switch payment methods.";
+    } else if (response.ok && result.payment === "failed") {
+      notice.textContent = "Flutterwave confirmed that this payment did not complete. Your bag is unchanged; you can retry or choose another method.";
+    } else {
+      notice.textContent = "Payment verification is still inconclusive. No order has been marked paid. Check your order status before starting another payment.";
+    }
+  } catch {
+    notice.textContent = "Payment verification is temporarily unavailable. No order has been marked paid. Check your order status before retrying.";
+  }
+  history.replaceState({}, "", "/");
+}
+handlePaymentReturn();

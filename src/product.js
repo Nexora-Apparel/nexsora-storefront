@@ -25,7 +25,7 @@ const slug = new URLSearchParams(location.search).get("slug");
   if (!product) {
     unavailable.hidden = false;
   } else {
-    document.title = `${product.name} — NEXSORA`;
+    document.title = `${product.name} – Free Tracked US & Worldwide Shipping | NEXSORA`;
     const layout = document.createElement("div");
     layout.className = "product-detail-grid";
   
