@@ -141,7 +141,8 @@ function renderPaymentChoices() {
       id: "paypal", provider: "flutterwave", currency: "USD",
       label: "PayPal",
       detail: "USD — Instant PayPal Checkout via Flutterwave",
-      enabled: flutterwave?.enabled === true && flutterwave.currencies.includes("USD"),
+      enabled: checkoutStatus?.paypalEnabled === true &&
+        flutterwave?.enabled === true && flutterwave.currencies.includes("USD"),
       recommendation: ""
     },
     {
