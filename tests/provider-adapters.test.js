@@ -461,14 +461,14 @@ test("Flutterwave USD PayPal and card/Google Pay methods set exact payment_optio
     return Response.json({ status: "success", data: { link: "https://checkout.flutterwave.com/pay/example" } });
   };
   try {
-    for (const paymentOptions of ["paypal", "card, googlepay"]) {
+    for (const paymentOptions of ["paypal,card,googlepay", "card, googlepay"]) {
       await initializePayment({
         provider: "flutterwave", currency: "USD", amountMinor: 1999,
         email: "buyer@example.com", reference: "nxf-test-12345678",
         callbackUrl, paymentOptions
       }, baseEnv);
     }
-    assert.deepEqual(seen, ["paypal", "card, googlepay"]);
+    assert.deepEqual(seen, ["paypal,card,googlepay", "card, googlepay"]);
   } finally { global.fetch = originalFetch; }
 });
 
@@ -488,5 +488,50 @@ test("Flutterwave payment_options rejects unsupported methods and non-USD reques
       callbackUrl, paymentOptions: "paypal"
     }, baseEnv), /Unsupported Flutterwave payment options/);
     assert.equal(networkCalled, false);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave verifies a checkout by tx_ref when transaction_id is absent", async () => {
+  const originalFetch = global.fetch;
+  const calls = [];
+  global.fetch = async url => {
+    calls.push(String(url));
+    if (String(url).startsWith("https://api.flutterwave.com/v3/transactions/verify_by_reference?")) {
+      return Response.json({ status: "success", data: {
+        id: 987654, status: "successful", tx_ref: "nxf-reference-only-12345678",
+        amount: "19.99", currency: "USD"
+      } });
+    }
+    assert.equal(url, "https://api.flutterwave.com/v3/transactions/987654/verify");
+    return Response.json({ status: "success", data: {
+      id: 987654, status: "successful", tx_ref: "nxf-reference-only-12345678",
+      amount: "19.99", currency: "USD"
+    } });
+  };
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-reference-only-12345678",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(result.verified, true);
+    assert.equal(result.providerTransactionId, "987654");
+    assert.equal(calls.length, 2);
+    assert.match(calls[0], /verify_by_reference\?tx_ref=/);
+  } finally { global.fetch = originalFetch; }
+});
+
+test("Flutterwave reference lookup does not verify a mismatched amount or reference", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => Response.json({ status: "success", data: {
+    id: 987655, status: "successful", tx_ref: "another-reference",
+    amount: "19.99", currency: "USD"
+  } });
+  try {
+    const result = await verifyPayment({
+      provider: "flutterwave", reference: "nxf-reference-only-12345678",
+      expectedAmountMinor: 1999, expectedCurrency: "USD"
+    }, baseEnv);
+    assert.equal(result.verified, false);
+    assert.equal(result.transactionDetailsMatch, false);
   } finally { global.fetch = originalFetch; }
 });
