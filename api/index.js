@@ -43,7 +43,14 @@ const routes = {
   "internal/payment-expiry-reconciliation": require("../lib/handlers/payment-expiry-reconciliation"),
   "internal/cj-auto-refresh": require("../lib/handlers/cj-auto-refresh"),
   "internal/production-db-identity": require("../lib/handlers/internal/production-db-identity"),
-  "policies": require("../lib/handlers/products")
+  "policies": require("../lib/handlers/products"),
+  "seo-home": require("../lib/handlers/seo"),
+  "seo-shop": require("../lib/handlers/seo"),
+  "seo-product": require("../lib/handlers/seo"),
+  "seo-policies": require("../lib/handlers/seo"),
+  "sitemap": require("../lib/handlers/seo"),
+  "robots": require("../lib/handlers/seo"),
+  "feed.xml": require("../lib/handlers/seo")
 };
 
 
